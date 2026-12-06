@@ -1301,10 +1301,19 @@ function usage(): void {
   console.log(dim("agents: 'any-doctor help agents' prints the machine interface (JSON scan, decide, decisions)."));
 }
 
+// The Node releases every runtime dependency supports, which is the range
+// package.json declares. Outside it the parser behind ctx.analysis does not
+// load, so a doctor would run with analysis unavailable instead of failing.
+export const SUPPORTED_NODE = "20.19 or newer in the 20 line, 22.13 or newer in the 22 line, or 24 and newer";
+export function supportedNode(version: string): boolean {
+  const [major, minor] = version.split(".").map(Number);
+  if (major === undefined || minor === undefined || !Number.isInteger(major) || !Number.isInteger(minor)) return false;
+  return major >= 24 || major === 22 && minor >= 13 || major === 20 && minor >= 19;
+}
+
 export async function main(argv: string[] = process.argv.slice(2)): Promise<number> {
-  const major = Number(process.versions.node.split(".")[0]);
-  if (major < 18) {
-    fail("any-doctor requires Node >= 18 — you are running " + process.versions.node);
+  if (!supportedNode(process.versions.node)) {
+    fail(`any-doctor requires Node ${SUPPORTED_NODE} — you are running ${process.versions.node}`);
     return 1;
   }
   const cmd = argv[0];

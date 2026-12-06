@@ -141,7 +141,7 @@ export const fixtures = [
     reported as weaker). One-line findings don't need it.
 
 Zero dependencies, zero imports — a doctor is one self-contained file;
-everything reaches it through `ctx`. Node >= 18.
+everything reaches it through `ctx`. Node 20.19+, 22.13+ or 24+.
 
 ## Rule queries — ask structure, don't parse text
 

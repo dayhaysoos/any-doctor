@@ -1154,3 +1154,24 @@ test("agent surface: all-broken discovery still emits structured JSON", async (t
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test("main: refuses Node releases outside the range the dependencies support", async (t) => {
+  // package.json engines, which is the intersection of the runtime
+  // dependencies' own ranges: ^20.19.0 || ^22.13.0 || >=24.
+  for (const version of ["20.19.0", "20.20.1", "22.13.0", "22.22.2", "24.0.0", "26.5.0", "30.1.0"]) {
+    assert.equal(cli.supportedNode(version), true, version);
+  }
+  for (const version of ["16.20.2", "18.17.1", "18.20.8", "20.18.3", "20.0.0", "21.7.3", "22.12.0", "22.0.0", "23.11.0", "", "v22.13.0", "22"]) {
+    assert.equal(cli.supportedNode(version), false, version);
+  }
+  const engines = JSON.parse(fs.readFileSync(new URL("../package.json", import.meta.url), "utf8")).engines.node;
+  assert.equal(engines, "^20.19.0 || ^22.13.0 || >=24");
+
+  const real = Object.getOwnPropertyDescriptor(process.versions, "node");
+  Object.defineProperty(process.versions, "node", { value: "18.17.1", configurable: true });
+  t.after(() => Object.defineProperty(process.versions, "node", real));
+  const errors = [];
+  t.mock.method(console, "error", (...args) => errors.push(args.join(" ")));
+  assert.equal(await cli.main(["list"]), 1);
+  assert.match(errors.join("\n"), /requires Node 20\.19 .* you are running 18\.17\.1/);
+});
