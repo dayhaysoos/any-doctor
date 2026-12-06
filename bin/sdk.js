@@ -1,4 +1,7 @@
+import { BoundedCache, HOST_LIMITS, HostResourceLimit } from "./host-limits.js";
 import { createHash } from "node:crypto";
+import { StringDecoder } from "node:string_decoder";
+import { DOCTOR_LIMITS, readBoundedFile } from "./doctor-limits.js";
 import { inventory } from "./file-scope.js";
 import * as fs from "fs";
 import * as path from "path";
@@ -36,8 +39,10 @@ export function probeAnalysisAvailable(root) {
 // an explicit path is a doctor's deliberate choice.
 export function buildCtx(root, opts = {}) {
     const findings = [];
-    const sourceCache = new Map();
-    const analysisFiles = new Map();
+    let findingBytes = 0;
+    const sourceCache = new BoundedCache(HOST_LIMITS.sourceCacheBytes);
+    const sourceDigests = new Map();
+    const analysisFiles = new BoundedCache(HOST_LIMITS.sdkModelCacheBytes);
     const narrowings = new Map();
     const customChecks = new Map();
     const execution = { semanticQueries: 0, modelRequests: 0, modelCacheHits: 0 };
@@ -47,6 +52,12 @@ export function buildCtx(root, opts = {}) {
         if (source === undefined) {
             const abs = path.resolve(root, file);
             source = readFileWithin(root, file);
+            const hash = digest(source), previous = sourceDigests.get(file);
+            if (previous !== undefined && previous !== hash)
+                throw new Error(`source changed during analysis: ${file}`);
+            if (previous === undefined && sourceDigests.size >= HOST_LIMITS.inventoryEntries)
+                throw new HostResourceLimit("source digest entries");
+            sourceDigests.set(file, hash);
             sourceCache.set(file, source);
         }
         return source;
@@ -121,15 +132,48 @@ export function buildCtx(root, opts = {}) {
             if (result)
                 return { result, ...(response.subject ? { subject: response.subject } : {}) };
         }
-        catch {
+        catch (error) {
+            if (error instanceof Error && error.message.includes("limit exceeded"))
+                throw error;
             // The public semantic interface converts host/channel failures to
             // explicit uncertainty; a Doctor run never treats absence as known.
         }
         return { result: { version: SEMANTIC_RESULT_VERSION, status: "unknown", reason: "provider-failure" } };
     }
+    function semanticBatch(requests, file) {
+        var _a, _b, _c, _d, _e;
+        if (!Array.isArray(requests) || requests.length > DOCTOR_LIMITS.batchItems)
+            throw new HostResourceLimit("batch items");
+        execution.semanticQueries += requests.length;
+        if (analysisForcedOff)
+            return requests.map(() => ({ semantic: { version: SEMANTIC_RESULT_VERSION, status: "unknown", reason: "analysis-unavailable" } }));
+        const response = runAnalysis({ kind: "semantic-batch", file, sourceDigest: digest(readSource(file)), requests }, root);
+        if (!response.batch || response.batch.length !== requests.length)
+            throw new Error((_a = response.error) !== null && _a !== void 0 ? _a : "invalid semantic batch response");
+        for (const item of response.batch) {
+            execution.modelRequests += (_c = (_b = item.execution) === null || _b === void 0 ? void 0 : _b.modelRequests) !== null && _c !== void 0 ? _c : 0;
+            execution.modelCacheHits += (_e = (_d = item.execution) === null || _d === void 0 ? void 0 : _d.modelCacheHits) !== null && _e !== void 0 ? _e : 0;
+        }
+        return response.batch;
+    }
     const recipes = {};
+    recipes.batch = (file, requests) => {
+        if (!Array.isArray(requests) || requests.length > DOCTOR_LIMITS.batchItems)
+            throw new HostResourceLimit("batch items");
+        const operations = requests.map(item => {
+            if (!item || !Object.hasOwn(RECIPE_DEFINITIONS, item.name) || !item.finding || typeof item.finding.rule !== "string")
+                throw new Error("invalid recipe batch item");
+            return { kind: RECIPE_DEFINITIONS[item.name].kind, expression: item.expression, query: item.query };
+        });
+        return semanticBatch(operations, file).map((response, i) => {
+            const item = requests[i];
+            return reportRecipe(item.name, file, item.query, item.finding, {
+                result: response.semantic, subject: response.subject,
+            });
+        });
+    };
     for (const definition of Object.values(RECIPE_DEFINITIONS)) {
-        recipes[definition.method] = (file, expression, query, finding) => recipe(definition.name, file, expression, query, finding);
+        Object.assign(recipes, { [definition.method]: (file, expression, query, finding) => recipe(definition.name, file, expression, query, finding) });
     }
     const ctx = {
         root,
@@ -168,8 +212,8 @@ export function buildCtx(root, opts = {}) {
                     if (!response.project)
                         throw new Error((_a = response.error) !== null && _a !== void 0 ? _a : "consumer analysis failed");
                     project = response.project;
-                    for (const [file, source] of sourceCache)
-                        if (project.coverage.sourceDigests[file] && digest(source) !== project.coverage.sourceDigests[file])
+                    for (const [file, hash] of sourceDigests)
+                        if (project.coverage.sourceDigests[file] && hash !== project.coverage.sourceDigests[file])
                             throw new Error(`source changed during consumer analysis: ${file}`);
                 }
                 if (!(file in project.files))
@@ -213,6 +257,12 @@ export function buildCtx(root, opts = {}) {
             calls(file) {
                 return cachedAnalysisFile("calls", file);
             },
+            callIdentityBatch(file, requests) {
+                if (!Array.isArray(requests) || requests.length > DOCTOR_LIMITS.batchItems)
+                    throw new HostResourceLimit("batch items");
+                return semanticBatch(requests.map(item => ({ kind: "call-identity", expression: item === null || item === void 0 ? void 0 : item.expression, query: item === null || item === void 0 ? void 0 : item.query })), file)
+                    .map(response => recordUnknown(response.semantic, file, { capability: "identity" }));
+            },
             callIdentity(file, expression, query) {
                 return recordUnknown(semanticRequest("call-identity", file, expression, query).result, file, { capability: "identity" });
             },
@@ -238,6 +288,9 @@ export function buildCtx(root, opts = {}) {
         recipes,
         report: {
             finding(f) {
+                findingBytes += Buffer.byteLength(JSON.stringify(f));
+                if (findings.length >= DOCTOR_LIMITS.reportCount || findingBytes > DOCTOR_LIMITS.reportBytes)
+                    throw new HostResourceLimit("report output");
                 findings.push(f);
             },
             narrowing(n) {
@@ -263,11 +316,13 @@ export function buildCtx(root, opts = {}) {
         },
     };
     function recipe(recipeName, file, expression, query, finding) {
-        var _a;
         const kind = RECIPE_DEFINITIONS[recipeName].kind;
+        return reportRecipe(recipeName, file, query, finding, semanticRequest(kind, file, expression, query));
+    }
+    function reportRecipe(recipeName, file, query, finding, response) {
+        var _a;
         const context = { check: finding.rule, recipe: recipeName };
-        const response = semanticRequest(kind, file, expression, query);
-        let result = response.result;
+        const result = response.result;
         if (result.status === 'known' && result.value === 'report' || result.status === 'unknown' && ((_a = query.reportUnknown) === null || _a === void 0 ? void 0 : _a.includes(result.reason))) {
             const subject = response.subject;
             if (!subject)
@@ -304,9 +359,9 @@ export function buildCtx(root, opts = {}) {
             }
             if (!capabilityNames.length && !recipeDeclarations.length && !narrowings.size)
                 return undefined;
-            for (const [file, source] of sourceCache) {
+            for (const [file, hash] of sourceDigests) {
                 try {
-                    if (digest(readFileWithin(root, file)) !== digest(source))
+                    if (digest(readFileWithin(root, file)) !== hash)
                         recordUnknown({ version: SEMANTIC_RESULT_VERSION, status: 'unknown', reason: 'source-changed' }, file, { capability: 'source-integrity' });
                 }
                 catch {
@@ -346,7 +401,7 @@ function readFileWithin(root, relativePath) {
     }
     if (!withinDir(fs.realpathSync(abs), fs.realpathSync(root)))
         throw new Error(`ctx.files read escapes the repo root: ${relativePath}`);
-    return fs.readFileSync(abs, "utf8");
+    return readBoundedFile(abs, DOCTOR_LIMITS.fileBytes);
 }
 // Rule queries are curated (D20 Stage 1): pattern + inside, nothing else.
 // Validation runs BEFORE the host is asked, and errors teach — an agent
@@ -477,12 +532,16 @@ function runAnalysis(body, root) {
 }
 function readSearchResponse() {
     const chunk = Buffer.alloc(65536);
+    const decoder = new StringDecoder("utf8");
+    let bytes = 0;
     let buffer = "";
     for (;;) {
         const n = fs.readSync(0, chunk, 0, chunk.length, null);
         if (n === 0)
             throw new Error("search host channel closed");
-        buffer += chunk.toString("utf8", 0, n);
+        if ((bytes += n) > DOCTOR_LIMITS.responseBytes)
+            throw new HostResourceLimit("SDK response frame");
+        buffer += decoder.write(chunk.subarray(0, n));
         const nl = buffer.indexOf("\n");
         if (nl !== -1) {
             const line = buffer.slice(0, nl);

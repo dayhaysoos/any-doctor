@@ -1,4 +1,6 @@
 import * as fs from "node:fs";
+import { HOST_LIMITS, HostResourceLimit, syntaxNodeCount } from "./host-limits.js";
+import { DOCTOR_LIMITS, readBoundedFile } from "./doctor-limits.js";
 import * as path from "node:path";
 import { createHash } from "node:crypto";
 import ts from "typescript";
@@ -41,6 +43,7 @@ export interface ProjectConsumers {
     sourceDigests: Record<string, string>;
     durationMs: number;
     sourceBytes: number;
+    work: { syntaxNodes: number; graphEntries: number };
   };
 }
 interface Link {
@@ -54,11 +57,10 @@ interface Module {
   file: string;
   source: string;
   role: FileRole;
-  program: Node;
-  scopes: ReturnType<typeof analyzeSyntax>["scopes"];
   exports: Map<string, Set<string>>;
   links: Link[];
 }
+type SyntaxModule = Module & ReturnType<typeof analyzeSyntax>;
 const codeExtensions = [
   ".ts",
   ".tsx",
@@ -101,11 +103,16 @@ export function projectConsumers(root: string): ProjectConsumers {
   const config = readAnalysisConfig(root);
   const inv = inventory(root, [...codeExtensions, ".json"], config);
   const sources = new Map<string, string>();
-  for (const { file } of inv.files)
-    sources.set(
-      path.resolve(root, file),
-      fs.readFileSync(path.resolve(root, file), "utf8"),
-    );
+  let capturedSourceBytes = 0;
+  for (const { file } of inv.files) {
+    const abs = path.resolve(root, file);
+    const remaining = HOST_LIMITS.projectSourceBytes - capturedSourceBytes;
+    if (fs.statSync(abs).size > remaining) throw new HostResourceLimit("project source bytes");
+    const source = readBoundedFile(abs, Math.min(DOCTOR_LIMITS.fileBytes, remaining));
+    capturedSourceBytes += Buffer.byteLength(source);
+    if (capturedSourceBytes > HOST_LIMITS.projectSourceBytes) throw new HostResourceLimit("project source bytes");
+    sources.set(abs, source);
+  }
   const issues = new Set<string>();
   const fileSet = new Set(sources.keys());
   const directories = new Set<string>([root]);
@@ -329,10 +336,16 @@ export function projectConsumers(root: string): ProjectConsumers {
     }
     return undefined;
   }
+  let graphEntries = 0;
+  const reserveGraphEntry = () => {
+    if (++graphEntries > HOST_LIMITS.graphEntries) throw new HostResourceLimit("project graph entries");
+  };
   function add(id: string, ev: ConsumerEvidence): void {
     const list = origins.get(id)?.evidence;
-    if (list && !list.some((e) => JSON.stringify(e) === JSON.stringify(ev)))
+    if (list && !list.some((e) => JSON.stringify(e) === JSON.stringify(ev))) {
+      reserveGraphEntry();
       list.push(ev);
+    }
   }
   function targetEvidence(
     target: string,
@@ -398,26 +411,29 @@ export function projectConsumers(root: string): ProjectConsumers {
   }
   const lineOf = (m: Module, n: Node) =>
     m.source.slice(0, n.start as number).split("\n").length;
-  // Parse once and retain scope identities for the graph construction lifetime.
+  // Keep global export/link facts, not every AST and scope graph. Each pass
+  // visits the same captured sources; references across files remain global.
   for (const { file, role } of inv.files) {
     if (!codeExtensions.includes(path.extname(file))) continue;
     const source = sources.get(path.resolve(root, file))!;
-    const { program, scopes } = analyzeSyntax(file, source);
-    modules.set(file, {
-      file,
-      source,
-      role,
-      program,
-      scopes,
-      exports: new Map(),
-      links: [],
-    });
+    modules.set(file, { file, source, role, exports: new Map(), links: [] });
   }
-  function origin(m: Module, name: string, exported: string, n: Node): void {
+  let parsedNodes = 0;
+  function* syntaxModules(): Generator<SyntaxModule> {
+    for (const m of modules.values()) {
+      const remaining = Math.min(HOST_LIMITS.astNodes, HOST_LIMITS.projectWorkNodes - parsedNodes);
+      if (remaining <= 0) throw new HostResourceLimit("project AST work");
+      const syntax = analyzeSyntax(m.file, m.source, remaining);
+      parsedNodes += syntaxNodeCount(syntax.program, remaining);
+      yield { ...m, ...syntax };
+    }
+  }
+  function origin(m: SyntaxModule, name: string, exported: string, n: Node): void {
     let locals = localOrigin.get(m.file);
     if (!locals) localOrigin.set(m.file, (locals = new Map()));
     let id = locals.get(name);
     if (!id) {
+      reserveGraphEntry();
       id = m.file + ":" + String(n.start) + ":" + name;
       locals.set(name, id);
       const start = n.start as number;
@@ -436,7 +452,7 @@ export function projectConsumers(root: string): ProjectConsumers {
     origins.get(id)!.exportedNames.push(exported);
     m.exports.set(exported, new Set([id]));
   }
-  for (const m of modules.values()) {
+  for (const m of syntaxModules()) {
     const top = children(m.program);
     const declarations = new Map<string, Node>();
     const imports = new Map<
@@ -587,6 +603,7 @@ export function projectConsumers(root: string): ProjectConsumers {
           const set = m.exports.get(exported) ?? new Set<string>();
           for (const id of ids)
             if (!set.has(id)) {
+              reserveGraphEntry();
               set.add(id);
               changed = true;
             }
@@ -602,7 +619,7 @@ export function projectConsumers(root: string): ProjectConsumers {
         line: link.line,
         detail: `${link.typeOnly ? "type " : ""}re-export as ${link.exported}; dependency even without a final caller`,
       });
-  for (const m of modules.values()) {
+  for (const m of syntaxModules()) {
     options(m.file);
     const parent = new Map<Node, Node>();
     const visit = (n: Node): void => {
@@ -1088,9 +1105,7 @@ export function projectConsumers(root: string): ProjectConsumers {
       children(n).forEach(walk);
     };
     walk(m.program);
-  }
-  // Loader-owned defaults are exposure, never guesses about arbitrary directory helpers.
-  for (const m of modules.values()) {
+    // Loader-owned defaults use the same live syntax; no third parse pass.
     if (/(^|\/)(?:vite|vitest)\.config\.[cm]?[jt]s$/.test(m.file))
       targetEvidence(m.file, "default", {
         kind: "public",
@@ -1237,6 +1252,7 @@ export function projectConsumers(root: string): ProjectConsumers {
       sourceDigests,
       durationMs: performance.now() - started,
       sourceBytes,
+      work: { syntaxNodes: parsedNodes, graphEntries },
     },
   };
 }

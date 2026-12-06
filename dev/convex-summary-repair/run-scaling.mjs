@@ -5,7 +5,9 @@ for(const assignments of [20,80,160,320,1000]){
  const root=path.join(output,String(assignments));fs.mkdirSync(root);
  const source='import {query} from "./_generated/server";\nquery({args:{},handler:async ctx=>{\nlet builder=ctx.db.query("rows");\n'+'builder=builder.filter(q=>q.eq(q.field("x"),1));\n'.repeat(assignments)+'await builder.collect();\n}});\n';fs.writeFileSync(path.join(root,'entry.ts'),source);
  const command=[path.join(candidate,'bin/cli.js'),'run',path.join(candidate,'doctors/convex.mjs'),root,'--format','json'],start=performance.now();
- const run=spawnSync(process.execPath,command,{encoding:'utf8',timeout:20000,maxBuffer:10e6,env:{...process.env,NODE_OPTIONS:'--max-old-space-size=128'}});const wallMs=Math.round(performance.now()-start);
+ // The runner allows 30 seconds per evaluation. This outer watchdog must
+ // leave room for startup and result framing instead of killing it early.
+ const run=spawnSync(process.execPath,command,{encoding:'utf8',timeout:45000,maxBuffer:10e6,env:{...process.env,NODE_OPTIONS:'--max-old-space-size=128'}});const wallMs=Math.round(performance.now()-start);
  fs.writeFileSync(path.join(output,assignments+'.stdout'),run.stdout??'');fs.writeFileSync(path.join(output,assignments+'.stderr'),run.stderr??'');
  let scan;try{scan=JSON.parse(run.stdout);}catch{}
  const narrowed=scan?.groups.flatMap(g=>g.semantic?.narrowed??[])??[];

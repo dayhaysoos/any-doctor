@@ -1,6 +1,8 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { DEFAULT_EXTS, isTestPath, withinDir } from "./contract.js";
+import { DOCTOR_LIMITS, readBoundedFile } from "./doctor-limits.js";
+import { HOST_LIMITS, HostResourceLimit } from "./host-limits.js";
 export function matchesPath(file, pattern) {
     const escaped = pattern
         .replace(/[.+^${}()|[\]\\]/g, "\\$&")
@@ -17,9 +19,22 @@ export function readAnalysisConfig(root) {
     const empty = { exclude: [], generated: [], entryPoints: [] };
     if (!fs.existsSync(file))
         return empty;
+    if (fs.lstatSync(file).isSymbolicLink()) {
+        throw new Error("analysis configuration must not be a symlink");
+    }
     if (!withinDir(fs.realpathSync(file), fs.realpathSync(root)))
         throw new Error("analysis configuration escapes root");
-    const value = JSON.parse(fs.readFileSync(file, "utf8"));
+    let value;
+    try {
+        value = JSON.parse(readBoundedFile(file, DOCTOR_LIMITS.requestBytes));
+    }
+    catch (error) {
+        // JSON's native error can quote file contents, including a credential if a
+        // config alias or a malformed config points at sensitive material.
+        if (error instanceof SyntaxError)
+            throw new Error("invalid any-doctor.analysis.json: malformed JSON");
+        throw error;
+    }
     if (!value || typeof value !== "object" || Array.isArray(value))
         throw new Error("invalid any-doctor.analysis.json");
     for (const [key, items] of Object.entries(value)) {
@@ -47,21 +62,43 @@ export function inventory(root, exts = DEFAULT_EXTS, config = readAnalysisConfig
         ...config.exclude,
     ]);
     const extensions = new Set(exts.map((e) => (e.startsWith(".") ? e : "." + e)));
-    const walk = (dir) => {
-        for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-            const abs = path.join(dir, entry.name), rel = path.relative(root, abs).split(path.sep).join("/");
-            if (entry.name === "node_modules" ||
-                entry.name.startsWith(".") ||
-                config.exclude.some((p) => matchesPath(rel, p)))
-                continue;
-            if (entry.isSymbolicLink()) {
-                exclusions.add(rel + " (symlink)");
-                continue;
+    let visited = 0;
+    let inventoryBytes = 0;
+    const reservePath = (rel) => {
+        inventoryBytes += 96 + rel.length * 2;
+        if (inventoryBytes > HOST_LIMITS.inventoryBytes)
+            throw new HostResourceLimit("inventory path bytes");
+    };
+    const walk = (dir, depth = 0) => {
+        if (depth > 128)
+            throw new HostResourceLimit("directory depth");
+        const handle = fs.opendirSync(dir);
+        try {
+            for (let entry = handle.readSync(); entry !== null; entry = handle.readSync()) {
+                if (++visited > HOST_LIMITS.directoryEntries)
+                    throw new HostResourceLimit("directory entries");
+                const abs = path.join(dir, entry.name), rel = path.relative(root, abs).split(path.sep).join("/");
+                if (entry.name === "node_modules" ||
+                    entry.name.startsWith(".") ||
+                    config.exclude.some((p) => matchesPath(rel, p)))
+                    continue;
+                if (entry.isSymbolicLink()) {
+                    reservePath(rel);
+                    exclusions.add(rel + " (symlink)");
+                    continue;
+                }
+                if (entry.isDirectory())
+                    walk(abs, depth + 1);
+                else if (entry.isFile() && extensions.has(path.extname(rel))) {
+                    if (files.length >= HOST_LIMITS.inventoryEntries)
+                        throw new HostResourceLimit("inventory entries");
+                    reservePath(rel);
+                    files.push({ file: rel, role: fileRole(rel, config) });
+                }
             }
-            if (entry.isDirectory())
-                walk(abs);
-            else if (entry.isFile() && extensions.has(path.extname(rel)))
-                files.push({ file: rel, role: fileRole(rel, config) });
+        }
+        finally {
+            handle.closeSync();
         }
     };
     walk(root);

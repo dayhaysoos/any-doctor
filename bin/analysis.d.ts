@@ -41,7 +41,7 @@ export type Node = {
 };
 export declare function analyzeCalls(file: string, source: string): CallsResult;
 /** Host-only AST/scope seam. Doctors receive bounded derived facts, never ASTs. */
-export declare function analyzeSyntax(file: string, source: string): {
+export declare function analyzeSyntax(file: string, source: string, maxNodes?: number): {
     program: Node;
     scopes: import("@typescript-eslint/scope-manager").ScopeManager;
 };

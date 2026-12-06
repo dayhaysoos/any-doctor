@@ -1,4 +1,6 @@
 import * as fs from "node:fs";
+import { HOST_LIMITS, HostResourceLimit, syntaxNodeCount } from "./host-limits.js";
+import { DOCTOR_LIMITS, readBoundedFile } from "./doctor-limits.js";
 import * as path from "node:path";
 import { createHash } from "node:crypto";
 import ts from "typescript";
@@ -38,8 +40,18 @@ export function projectConsumers(root) {
     const config = readAnalysisConfig(root);
     const inv = inventory(root, [...codeExtensions, ".json"], config);
     const sources = new Map();
-    for (const { file } of inv.files)
-        sources.set(path.resolve(root, file), fs.readFileSync(path.resolve(root, file), "utf8"));
+    let capturedSourceBytes = 0;
+    for (const { file } of inv.files) {
+        const abs = path.resolve(root, file);
+        const remaining = HOST_LIMITS.projectSourceBytes - capturedSourceBytes;
+        if (fs.statSync(abs).size > remaining)
+            throw new HostResourceLimit("project source bytes");
+        const source = readBoundedFile(abs, Math.min(DOCTOR_LIMITS.fileBytes, remaining));
+        capturedSourceBytes += Buffer.byteLength(source);
+        if (capturedSourceBytes > HOST_LIMITS.projectSourceBytes)
+            throw new HostResourceLimit("project source bytes");
+        sources.set(abs, source);
+    }
     const issues = new Set();
     const fileSet = new Set(sources.keys());
     const directories = new Set([root]);
@@ -210,11 +222,18 @@ export function projectConsumers(root) {
         }
         return undefined;
     }
+    let graphEntries = 0;
+    const reserveGraphEntry = () => {
+        if (++graphEntries > HOST_LIMITS.graphEntries)
+            throw new HostResourceLimit("project graph entries");
+    };
     function add(id, ev) {
         var _a;
         const list = (_a = origins.get(id)) === null || _a === void 0 ? void 0 : _a.evidence;
-        if (list && !list.some((e) => JSON.stringify(e) === JSON.stringify(ev)))
+        if (list && !list.some((e) => JSON.stringify(e) === JSON.stringify(ev))) {
+            reserveGraphEntry();
             list.push(ev);
+        }
     }
     function targetEvidence(target, name, ev) {
         var _a;
@@ -259,21 +278,24 @@ export function projectConsumers(root) {
                 add(id, { kind: "uncertain", file: from, line, detail });
     }
     const lineOf = (m, n) => m.source.slice(0, n.start).split("\n").length;
-    // Parse once and retain scope identities for the graph construction lifetime.
+    // Keep global export/link facts, not every AST and scope graph. Each pass
+    // visits the same captured sources; references across files remain global.
     for (const { file, role } of inv.files) {
         if (!codeExtensions.includes(path.extname(file)))
             continue;
         const source = sources.get(path.resolve(root, file));
-        const { program, scopes } = analyzeSyntax(file, source);
-        modules.set(file, {
-            file,
-            source,
-            role,
-            program,
-            scopes,
-            exports: new Map(),
-            links: [],
-        });
+        modules.set(file, { file, source, role, exports: new Map(), links: [] });
+    }
+    let parsedNodes = 0;
+    function* syntaxModules() {
+        for (const m of modules.values()) {
+            const remaining = Math.min(HOST_LIMITS.astNodes, HOST_LIMITS.projectWorkNodes - parsedNodes);
+            if (remaining <= 0)
+                throw new HostResourceLimit("project AST work");
+            const syntax = analyzeSyntax(m.file, m.source, remaining);
+            parsedNodes += syntaxNodeCount(syntax.program, remaining);
+            yield { ...m, ...syntax };
+        }
     }
     function origin(m, name, exported, n) {
         let locals = localOrigin.get(m.file);
@@ -281,6 +303,7 @@ export function projectConsumers(root) {
             localOrigin.set(m.file, (locals = new Map()));
         let id = locals.get(name);
         if (!id) {
+            reserveGraphEntry();
             id = m.file + ":" + String(n.start) + ":" + name;
             locals.set(name, id);
             const start = n.start;
@@ -300,7 +323,7 @@ export function projectConsumers(root) {
         origins.get(id).exportedNames.push(exported);
         m.exports.set(exported, new Set([id]));
     }
-    for (const m of modules.values()) {
+    for (const m of syntaxModules()) {
         const top = children(m.program);
         const declarations = new Map();
         const imports = new Map();
@@ -448,6 +471,7 @@ export function projectConsumers(root) {
                     const set = (_f = m.exports.get(exported)) !== null && _f !== void 0 ? _f : new Set();
                     for (const id of ids)
                         if (!set.has(id)) {
+                            reserveGraphEntry();
                             set.add(id);
                             changed = true;
                         }
@@ -463,7 +487,7 @@ export function projectConsumers(root) {
                 line: link.line,
                 detail: `${link.typeOnly ? "type " : ""}re-export as ${link.exported}; dependency even without a final caller`,
             });
-    for (const m of modules.values()) {
+    for (const m of syntaxModules()) {
         options(m.file);
         const parent = new Map();
         const visit = (n) => {
@@ -886,9 +910,7 @@ export function projectConsumers(root) {
             children(n).forEach(walk);
         };
         walk(m.program);
-    }
-    // Loader-owned defaults are exposure, never guesses about arbitrary directory helpers.
-    for (const m of modules.values()) {
+        // Loader-owned defaults use the same live syntax; no third parse pass.
         if (/(^|\/)(?:vite|vitest)\.config\.[cm]?[jt]s$/.test(m.file))
             targetEvidence(m.file, "default", {
                 kind: "public",
@@ -1010,6 +1032,7 @@ export function projectConsumers(root) {
             sourceDigests,
             durationMs: performance.now() - started,
             sourceBytes,
+            work: { syntaxNodes: parsedNodes, graphEntries },
         },
     };
 }

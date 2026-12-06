@@ -1,4 +1,6 @@
 import { callStructure } from "./call-structure.js";
+import { HOST_LIMITS, HostResourceLimit, syntaxNodeCount } from "./host-limits.js";
+import { DOCTOR_LIMITS } from "./doctor-limits.js";
 import { createRequire } from "module";
 let loaded = null;
 const require_ = createRequire(import.meta.url);
@@ -44,10 +46,12 @@ export function analysisStatus() {
     const stack = loadStack();
     return stack.error !== undefined ? { available: false, reason: stack.error } : { available: true };
 }
-function parseProgram(stack, file, source) {
+function parseProgram(stack, file, source, maxNodes = HOST_LIMITS.astNodes) {
     if (stack.error !== undefined)
         return { ok: false, error: stack.error };
     try {
+        if (Buffer.byteLength(source) > DOCTOR_LIMITS.fileBytes)
+            throw new HostResourceLimit("parser source bytes");
         const lang = /\.tsx$/i.test(file) ? "tsx"
             : /\.(?:jsx?|mjs|cjs)$/i.test(file) ? "jsx"
                 : /\.d\.ts$/i.test(file) ? "dts"
@@ -58,6 +62,7 @@ function parseProgram(stack, file, source) {
             return { ok: false, error: `analysis failed to parse ${file}: ${parsed.errors[0].message}` };
         }
         const program = parsed.program;
+        syntaxNodeCount(program, maxNodes);
         addRanges(program);
         return { ok: true, program };
     }
@@ -526,9 +531,9 @@ export function analyzeCalls(file, source) {
 const FUNCTION_EXPRESSIONS = new Set(["FunctionDeclaration", "FunctionExpression", "ArrowFunctionExpression"]);
 const TRANSPARENT_EXPRESSIONS = new Set(["TSAsExpression", "TSTypeAssertion", "TSNonNullExpression", "TSSatisfiesExpression", "ChainExpression", "ParenthesizedExpression"]);
 /** Host-only AST/scope seam. Doctors receive bounded derived facts, never ASTs. */
-export function analyzeSyntax(file, source) {
+export function analyzeSyntax(file, source, maxNodes = HOST_LIMITS.astNodes) {
     const stack = loadStack();
-    const parsed = parseProgram(stack, file, source);
+    const parsed = parseProgram(stack, file, source, maxNodes);
     if (!parsed.ok)
         throw new Error(parsed.error);
     if (stack.error !== undefined)

@@ -16,7 +16,18 @@ export type RegisteredRecipeProfileDeclaration = {
         query: RecipeQuery<N>;
     };
 }[RegisteredRecipeName];
+export type RecipeBatchItem = {
+    [N in RegisteredRecipeName]: {
+        name: N;
+        expression: ExpressionRef;
+        query: RecipeQuery<N>;
+        finding: RecipeFinding;
+    };
+}[RegisteredRecipeName];
 export type RegisteredRecipeMethods = {
+    /** Up to 128 recipe evaluations for one captured file; reports and uncertainty match individual calls. */
+    batch(file: string, requests: RecipeBatchItem[]): SemanticResult<RecipeDecision>[];
+} & {
     [N in RegisteredRecipeName as typeof RECIPE_DEFINITIONS[N]["method"]]: (file: string, expression: ExpressionRef, query: RecipeQuery<N>, finding: RecipeFinding) => SemanticResult<RecipeDecision>;
 };
 export declare function recipeDefinition(name: RegisteredRecipeName): AnyRecipeDefinition;

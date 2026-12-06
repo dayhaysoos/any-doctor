@@ -122,7 +122,7 @@ test("ctx.files.read refuses to escape the repo root", async () => {
   ].join("\n"));
   const r = await runLoader([traveller, root]);
   assert.equal(r.status, 1);
-  assert.match(r.stderr, /escapes the repo root/);
+  assert.match(r.stderr, /outside source inventory/);
 });
 
 test("ctx.search without a host channel fails loudly, never falls back unconfined", async () => {

@@ -5,10 +5,12 @@ import * as path from "path";
 import { fileURLToPath } from "url";
 import { Cause, Effect, Exit, Schema } from "effect";
 import { fixturesPathFor, modeArgs, RESULT_SENTINEL, SCAFFOLD_TODO, SEARCH_RESULT } from "./contract.js";
-import { scanDoctorFile } from "./capabilities.js";
+import { scanCapabilities } from "./capabilities.js";
 import { analysisStatus } from "./analysis.js";
 import { unsafeRefusalLine } from "./report.js";
-import { handleSearchLine } from "./search-host.js";
+import { acquireAnalysis } from "./analysis-supervisor.js";
+import { StringDecoder } from "node:string_decoder";
+import { DOCTOR_LIMITS as LIMITS, quickjsEnvironment, readBoundedFile } from "./doctor-limits.js";
 // The Runner: the single owner of the doctor-loader protocol. Everything
 // that executes a doctor program — run, verify, meta, count — crosses this
 // interface: the argv shapes (built from a Mode value), the sentinel
@@ -79,28 +81,19 @@ export function causeSummaryLine(e) {
 const DEFAULT_TIMEOUT_MS = 5 * 60 * 1000;
 const META_TIMEOUT_MS = 30 * 1000;
 // Feature probe, run once per process: does this runtime know --permission?
-// Runtimes without it degrade to the static gate alone. Exported so tests
+// QuickJS isolation applies regardless of this host defense. Exported so tests
 // gate on the same answer the runner uses — no copied probes.
 export function supportsPermissionModel() {
     return (probe !== null && probe !== void 0 ? probe : (probe = new Promise((resolve) => {
-        const child = spawn(process.execPath, ["--permission", "-e", "0"], { stdio: "ignore" });
+        const child = spawn(process.execPath, ["--permission", "-e", "0"], { stdio: "ignore", env: quickjsEnvironment() });
         child.on("error", () => resolve(false));
         child.on("close", (code) => resolve(code === 0));
     })));
 }
 let probe;
-// Node's permission model, applied to every doctor execution: filesystem
-// writes, subprocesses, and native addons are denied by the runtime itself
-// — an eval'd, obfuscated, or helper-module payload is stopped by the
-// process, whatever the static scan missed. Reads stay open (reading the
-// repo is a doctor's job); verify mode also writes to the temp dir, where
-// the loader seeds and cleans up fixture sandboxes. --allow-worker exists
-// for the import guard's hook thread only — denials propagate into worker
-// threads (verified: fs write and subprocess are denied inside them).
-// Network is not part of the permission model on current Node; the loader
-// strips the network globals instead. This never throws: an unprobeable
-// runtime just gets no flags.
-const PERMISSION_BASE = ["--permission", "--allow-fs-read=*", "--allow-worker", "--disable-warning=SecurityWarning"];
+// Defense in depth for the trusted Node host. Guest code only runs in QuickJS.
+// Verify additionally needs temporary writes to seed and clean up fixtures.
+const PERMISSION_BASE = ["--permission", "--allow-fs-read=*", "--disable-warning=SecurityWarning"];
 // Exported so the loader tests can spawn children in exactly the
 // configuration production creates — no fictional flag sets.
 export async function permissionArgs(allowTmpWrites) {
@@ -130,35 +123,104 @@ export function denialCapability(stderr) {
         return "native addon";
     return "forbidden capability";
 }
-function spawnLoader(programPath, mode, timeoutMs, nodeFlags) {
+function spawnLoader(programPath, mode, timeoutMs, nodeFlags, signal) {
+    const loader = fileURLToPath(new URL("doctor-loader.mjs", import.meta.url));
+    const child = spawn(process.execPath, [...nodeFlags, loader, ...modeArgs(mode, programPath)], {
+        stdio: ["pipe", "pipe", "pipe", "pipe"],
+        timeout: timeoutMs,
+        env: quickjsEnvironment(),
+    });
+    return collectLoaderOutput(child, mode, signal);
+}
+// The bounded transport accepts a child, never guest source or a loader override.
+// Tests can exercise raw pipe failures without enabling Node execution of doctors.
+export function collectLoaderOutput(child, mode, signal) {
+    const lease = acquireAnalysis();
+    const controller = new AbortController();
     return new Promise((resolve) => {
-        var _a, _b, _c;
-        const loader = fileURLToPath(new URL("doctor-loader.mjs", import.meta.url));
-        const child = spawn(process.execPath, [...nodeFlags, loader, ...modeArgs(mode, programPath)], {
-            stdio: ["pipe", "pipe", "pipe", "pipe"],
-            timeout: timeoutMs,
-        });
+        var _a, _b, _c, _d;
         let stdout = "";
         let stderr = "";
-        (_a = child.stdout) === null || _a === void 0 ? void 0 : _a.on("data", (c) => { stdout += c.toString("utf8"); });
-        (_b = child.stderr) === null || _b === void 0 ? void 0 : _b.on("data", (c) => { stderr += c.toString("utf8"); });
-        // fd 3 carries ctx.search requests; the search host answers on stdin.
+        let failure;
         let pending = "";
-        (_c = child.stdio[3]) === null || _c === void 0 ? void 0 : _c.on("data", (c) => {
+        let stdoutBytes = 0, stderrBytes = 0, requestBytes = 0, responseBytes = 0, lineBytes = 0;
+        const outDecoder = new StringDecoder("utf8"), errDecoder = new StringDecoder("utf8"), requestDecoder = new StringDecoder("utf8");
+        const refuse = (reason, prefix = "doctor output limit exceeded: ") => {
             var _a;
-            pending += c.toString("utf8");
-            let nl;
-            while ((nl = pending.indexOf("\n")) !== -1) {
-                const line = pending.slice(0, nl);
-                pending = pending.slice(nl + 1);
-                const response = handleSearchLine(line, mode);
-                if (response !== null)
-                    (_a = child.stdin) === null || _a === void 0 ? void 0 : _a.write(SEARCH_RESULT + response + "\n");
+            if (failure)
+                return;
+            failure = prefix + reason;
+            stdout = "";
+            stderr = "";
+            pending = "";
+            (_a = child.stdin) === null || _a === void 0 ? void 0 : _a.destroy();
+            child.kill("SIGKILL");
+            controller.abort();
+        };
+        const abort = () => refuse("cancelled");
+        signal === null || signal === void 0 ? void 0 : signal.addEventListener("abort", abort, { once: true });
+        if (signal === null || signal === void 0 ? void 0 : signal.aborted)
+            abort();
+        (_a = child.stdout) === null || _a === void 0 ? void 0 : _a.on("data", (c) => {
+            if (failure)
+                return;
+            if ((stdoutBytes += c.length) > LIMITS.stdoutBytes)
+                return refuse("stdout");
+            stdout += outDecoder.write(c);
+        });
+        (_b = child.stderr) === null || _b === void 0 ? void 0 : _b.on("data", (c) => {
+            if (failure)
+                return;
+            if ((stderrBytes += c.length) > LIMITS.stderrBytes)
+                return refuse("stderr");
+            stderr += errDecoder.write(c);
+        });
+        (_c = child.stdin) === null || _c === void 0 ? void 0 : _c.on("error", () => { }); // The child may close with a response queued.
+        // fd 3 carries ctx.search requests; the search host answers on stdin.
+        let servicing = false;
+        (_d = child.stdio[3]) === null || _d === void 0 ? void 0 : _d.on("data", (c) => {
+            if (failure)
+                return;
+            if (servicing)
+                return refuse("pipelined host request");
+            if ((requestBytes += c.length) > LIMITS.scanRequestBytes)
+                return refuse("host request total");
+            for (const byte of c) {
+                if (byte === 10)
+                    lineBytes = 0;
+                else if (++lineBytes > LIMITS.requestBytes)
+                    return refuse("host request frame");
             }
+            pending += requestDecoder.write(c);
+            const nl = pending.indexOf("\n");
+            if (nl === -1)
+                return;
+            if (nl !== pending.length - 1)
+                return refuse("pipelined host request");
+            const line = pending.slice(0, nl);
+            pending = "";
+            servicing = true;
+            lease.supervisor.request(line, mode, controller.signal).then(response => {
+                var _a;
+                if (failure || controller.signal.aborted)
+                    return;
+                if (response === null) {
+                    servicing = false;
+                    return;
+                }
+                const bytes = Buffer.byteLength(response) + Buffer.byteLength(SEARCH_RESULT) + 1;
+                if (bytes > LIMITS.responseBytes || (responseBytes += bytes) > LIMITS.scanResponseBytes)
+                    return refuse("host response");
+                // One response in flight; release the slot only after the stream drains.
+                (_a = child.stdin) === null || _a === void 0 ? void 0 : _a.write(SEARCH_RESULT + response + "\n", () => { servicing = false; });
+            }, error => refuse(error instanceof Error ? error.message : "analysis worker failed", ""));
         });
         child.on("error", () => resolve({ status: null, stdout, stderr: stderr + "(loader failed to start)" }));
-        child.on("close", (status) => resolve({ status, stdout, stderr }));
-    });
+        child.once("close", () => { controller.abort(); signal === null || signal === void 0 ? void 0 : signal.removeEventListener("abort", abort); });
+        child.on("close", (status) => resolve(failure
+            ? { status: 1, stdout: "", stderr: failure }
+            : { status, stdout: stdout + outDecoder.end(), stderr: stderr + errDecoder.end() }));
+    }).finally(async () => { controller.abort(); await lease.release(); });
 }
 function lastLines(s, n = 8) {
     return s.trim().split("\n").slice(-n).join("\n");
@@ -182,10 +244,14 @@ const execLoader = (programPath, mode, timeoutMs = DEFAULT_TIMEOUT_MS) => Effect
     if (!fs.existsSync(abs)) {
         return yield* new ProgramMissing({ programPath: abs });
     }
-    if (fs.readFileSync(abs, "utf8").includes(SCAFFOLD_TODO)) {
+    const source = yield* Effect.try({
+        try: () => readBoundedFile(abs, LIMITS.sourceBytes),
+        catch: (e) => new DoctorCrashed({ programPath: abs, detail: String(e) }),
+    });
+    if (source.includes(SCAFFOLD_TODO)) {
         return yield* new ScaffoldIncomplete({ filePath: abs });
     }
-    const gate = scanDoctorFile(abs);
+    const gate = scanCapabilities(source);
     if (gate.red.length > 0) {
         return yield* new DoctorUnsafe({
             programPath: abs,
@@ -195,7 +261,7 @@ const execLoader = (programPath, mode, timeoutMs = DEFAULT_TIMEOUT_MS) => Effect
     }
     const nodeFlags = yield* Effect.promise(() => permissionArgs(mode.kind === "verify"));
     const out = yield* Effect.tryPromise({
-        try: () => spawnLoader(abs, mode, timeoutMs, nodeFlags),
+        try: (signal) => spawnLoader(abs, mode, timeoutMs, nodeFlags, signal),
         catch: (e) => new DoctorCrashed({ programPath: abs, detail: String(e) }),
     });
     if (out.status !== 0) {
@@ -209,9 +275,7 @@ const execLoader = (programPath, mode, timeoutMs = DEFAULT_TIMEOUT_MS) => Effect
         return yield* new DoctorCrashed({ programPath: abs, detail: crashSummary(out.stderr || "exit " + out.status) });
     }
     const lines = out.stdout.split("\n");
-    // The last sentinel line wins. A doctor writing directly to
-    // process.stdout can forge a frame — accepted under the bug-not-
-    // adversary trust model (doctor programs are our own agents' output).
+    // Only the trusted loader writes result frames; guests have no stdout API.
     const idx = lines.findLastIndex(l => l.startsWith(RESULT_SENTINEL));
     const stdout = out.stdout.slice(0, 500);
     if (idx === -1) {
@@ -275,7 +339,11 @@ const verifyDoctorE = ({ programPath, fixturesPath }) => Effect.gen(function* ()
     if (!fs.existsSync(fixtures)) {
         return yield* new FixturesMissing({ programPath: abs, fixturesPath: fixtures });
     }
-    if (fs.readFileSync(fixtures, "utf8").includes(SCAFFOLD_TODO)) {
+    const source = yield* Effect.try({
+        try: () => readBoundedFile(fixtures, LIMITS.sourceBytes),
+        catch: (e) => new DoctorCrashed({ programPath: abs, detail: String(e) }),
+    });
+    if (source.includes(SCAFFOLD_TODO)) {
         return yield* new ScaffoldIncomplete({ filePath: fixtures });
     }
     const frame = yield* execLoader(abs, { kind: "verify", fixtures }, DEFAULT_TIMEOUT_MS);
@@ -286,30 +354,33 @@ export async function runDoctor(options) {
 }
 // The cohort primitive: every doctor runs as its own confined child
 // through a bounded pool — doctors are CPU-bound parsers, and an
-// unbounded fan-out contends with the machine's real work (4 measured
-// faster than 9-wide on a busy 10-core laptop). Results keep input
+// unbounded fan-out contends with the machine's real work. Two doctors
+// share one supervised analysis process. Results keep input
 // order; a crash is typed data (RunnerError) and never interrupts its
 // siblings. Concurrency policy is execution policy — it lives here,
 // beside the Doctor-run protocol, and the command layer consumes the
 // facade. onProgress fires as each doctor settles (completion order,
 // not input order) — the live spinner's fuel; nothing else may depend
 // on its timing.
-export const DOCTOR_POOL_SIZE = 4;
+export const DOCTOR_POOL_SIZE = 2;
 export async function runDoctorCohort(options, onProgress) {
-    const exits = await Effect.runPromise(Effect.forEach(options, (o) => Effect.tap(Effect.exit(runDoctorE(o)), (exit) => Effect.sync(() => {
-        var _a;
-        if (onProgress === undefined)
-            return;
-        const ok = Exit.isSuccess(exit);
-        onProgress({
-            total: options.length,
-            programPath: o.programPath,
-            ok,
-            durationMs: ok ? ((_a = exit.value.durationMs) !== null && _a !== void 0 ? _a : 0) : 0,
+    const exits = await Effect.runPromise(Effect.scoped(Effect.gen(function* () {
+        yield* Effect.acquireRelease(Effect.sync(acquireAnalysis), lease => Effect.promise(lease.release));
+        return yield* Effect.forEach(options, (o) => Effect.tap(Effect.exit(runDoctorE(o)), (exit) => Effect.sync(() => {
+            var _a;
+            if (onProgress === undefined)
+                return;
+            const ok = Exit.isSuccess(exit);
+            onProgress({
+                total: options.length,
+                programPath: o.programPath,
+                ok,
+                durationMs: ok ? ((_a = exit.value.durationMs) !== null && _a !== void 0 ? _a : 0) : 0,
+            });
+        })), {
+            concurrency: Math.max(1, Math.min(DOCTOR_POOL_SIZE, options.length)),
         });
-    })), {
-        concurrency: Math.max(1, Math.min(DOCTOR_POOL_SIZE, options.length)),
-    }));
+    })));
     return exits.map((exit, i) => Exit.match(exit, {
         onSuccess: (result) => ({ ok: true, options: options[i], result }),
         onFailure: (cause) => ({ ok: false, options: options[i], cause: squash(cause) }),

@@ -29,7 +29,11 @@ for(const mutation of controls){
  let from,to;
  if(mutation.omit){from='if (!fixtures.length)';to='fixtures[0].expectedSemantic = undefined;\n    '+from;}
  else if(mutation.suppress){from="if (result.status === 'known' && result.value === 'report' || result.status === 'unknown'";to="if (false && result.status === 'known' && result.value === 'report' || result.status === 'unknown'";}
- else {from='return recordUnknown(result, file, context);';to=`if (kind === ${JSON.stringify(mutation.kind)} && (${mutation.condition})) result = ${mutation.value};\n        ${from}`;}
+ else {
+  const binding='const result = response.result;';
+  assert.equal(text.split(binding).length,2,'unique shared recipe result binding');
+  text=text.replace(binding,'let result = response.result;');
+  from='return recordUnknown(result, file, context);';to=`if (RECIPE_DEFINITIONS[recipeName].kind === ${JSON.stringify(mutation.kind)} && (${mutation.condition})) result = ${mutation.value};\n        ${from}`;}
  assert.equal(text.split(from).length,2,`${mutation.id}: unique mutation anchor`);fs.writeFileSync(file,text.replace(from,to));
  const command=[path.join(root,'bin/cli.js'),'verify',path.join(root,mutation.doctor??'doctors/async.mjs'),'--format','json'];
  const run=spawnSync(process.execPath,command,{encoding:'utf8',maxBuffer:20e6});

@@ -244,17 +244,25 @@ function inspectFile(ctx, file, castMatches) {
     ctx.report.narrowing({ check: rule, file, reason: "unsupported-expression", capability });
   };
   const apiCalls = [];
+  let pending = [];
+  const flush = () => {
+    const results = ctx.analysis.callIdentityBatch(file, pending.map(({value, query}) => ({expression: {id:value.id,start:value.start,end:value.end}, query})));
+    for (let i = 0; i < results.length; i++) {
+      const identity = results[i], {api, value} = pending[i];
+      if (identity.status === "unknown") {
+        for (const rule of rulesForApi(api)) narrow(rule, value);
+      } else if (identity.value.matches) apiCalls.push({api, call:value, value});
+    }
+    pending = [];
+  };
   for (const value of flow.values) {
     if (value.kind !== "call" || value.dead) continue;
     for (const { api, query } of API_QUERIES) {
-      const identity = ctx.analysis.callIdentity(file, { id: value.id, start: value.start, end: value.end }, query);
-      if (identity.status === "unknown") {
-        for (const rule of rulesForApi(api)) narrow(rule, value);
-        continue;
-      }
-      if (identity.status === "known" && identity.value.matches) apiCalls.push({ api, call: value, value });
+      pending.push({api, query, value});
+      if (pending.length === 128) flush();
     }
   }
+  if (pending.length) flush();
 
   if (effectFile) {
     checkCasts(ctx, file, raw, castMatches, finding);

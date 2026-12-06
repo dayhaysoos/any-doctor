@@ -7,7 +7,6 @@ const scan = (src) => scanCapabilities(src);
 
 // Gated on the runner's own probe — tests and runtime can't drift.
 const supportsPM = await supportsPermissionModel();
-const canHooks = typeof (await import("node:module")).register === "function";
 
 test("scanner: clean for a ctx-only doctor", () => {
   const r = scan(`
@@ -165,8 +164,7 @@ test("scanner: any import in a doctor is red — doctors are single-file program
   assert.ok(dynamic.red.some(f => f.capability === "import"), "dynamic import");
 });
 
-test("import guard: a computed import that evades the scan is refused by the runtime",
-  { skip: canHooks ? false : "runtime lacks module hooks" }, async () => {
+test("QuickJS: a computed import that evades the scan is refused by the runtime", async () => {
   const fs = await import("node:fs");
   const os = await import("node:os");
   const path = await import("node:path");
@@ -184,8 +182,8 @@ test("import guard: a computed import that evades the scan is refused by the run
   assert.equal(scanDoctorFile(doctor).red.length, 0, "payload evades the static scan — that is the point");
   await assert.rejects(
     runDoctor({ programPath: doctor, targetDir: target }),
-    (e) => e._tag === "DoctorCrashed" && /single self-contained file/.test(e.detail),
-    "the import guard refuses it at resolution time",
+    (e) => e._tag === "DoctorCrashed" && /imports are unavailable/.test(e.detail),
+    "QuickJS refuses guest module resolution",
   );
   fs.rmSync(dir, { recursive: true, force: true });
 });

@@ -43,16 +43,22 @@ export async function doctor(ctx) {
     if (file.endsWith('.fixtures.mjs')) continue;
     const flow=ctx.analysis.calls(file).structure.flow, calls=flow.values.filter(value=>value.kind==='call'&&!value.dead);
     const ref=value=>({id:value.id,start:value.start,end:value.end});
+    let pending = [];
+    const submit = (name, expression, query, finding) => {
+      pending.push({name, expression, query, finding});
+      if (pending.length === 128) { ctx.recipes.batch(file, pending); pending = []; }
+    };
     for(const call of calls){
-      ctx.recipes.requiredOrRecommendedOption(file,ref(call),{
+      submit("required-or-recommended-option",ref(call),{
         call:{globals:['fetch','window.fetch','globalThis.fetch','self.fetch']},option:{option:'signal',sources:['RequestInit','Request']},
       },{rule:'fetch-calls-without-abortsignal'});
-      if(call.member==='map')ctx.recipes.unhandledValue(file,ref(call),{
+      if(call.member==='map')submit("unhandled-value",ref(call),{
         producer:{member:'map',asyncArgument:0,receiver:'array'},consumers:['Promise.all','Promise.allSettled','Promise.any','Promise.race','globalThis.Promise.all','globalThis.Promise.allSettled','globalThis.Promise.any','globalThis.Promise.race'],
       },{rule:'unawaited-async-map'});
-      if(call.target?.root==='setTimeout'||call.target?.members?.at(-1)==='setTimeout')ctx.recipes.resourceWithoutRelease(file,ref(call),{
+      if(call.target?.root==='setTimeout'||call.target?.members?.at(-1)==='setTimeout')submit("resource-without-release",ref(call),{
         acquisition:{globals:['setTimeout','window.setTimeout','globalThis.setTimeout']},owner:{identity:{imports:[{source:'react',names:['useEffect','*.useEffect','default.useEffect']}]},argument:0},release:['clearTimeout','window.clearTimeout','globalThis.clearTimeout'],reportUnknown:['unsupported-expression'],
       },{rule:'uncleared-settimeout-in-effect',message:'No supported matching native cancellation was established in a returned cleanup. Opaque, conditional or reassigned cleanup flow requires source review.'});
     }
+    if (pending.length) ctx.recipes.batch(file, pending);
   }
 }

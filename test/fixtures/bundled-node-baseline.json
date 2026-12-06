@@ -1,0 +1,3935 @@
+{
+  "async.mjs": {
+    "meta": {
+      "meta": {
+        "id": "async",
+        "category": "Async",
+        "severity": "warning",
+        "description": "Review promise-array ownership, effect timer cleanup and request cancellation.",
+        "blindSpots": [
+          "All checks require calls analysis and abstain when it is unavailable; the report exposes narrowed coverage, never a clean bill of health.",
+          "Native globals and React imports are resolved lexically. Cross-file wrappers, monkey-patched globals and arbitrary runtime types are not interpreted.",
+          "Array identity uses literals, declared array parameters and supported array-producing chains. Unknown receivers/transfers abstain; return transfers ownership, not proof of settlement.",
+          "Timer cleanup follows returned functions and direct local helper calls. Conditional cancellation and multiple outstanding writes to one handle remain review cases, not proofs of a leak.",
+          "Fetch options use ordered local properties/spreads and Request constructors. Unknown inputs/options, mutation and escapes abstain; signal presence is not proof that anyone aborts.",
+          "Fixture-named files and default diagnostic extension exclusions remain outside the scan."
+        ],
+        "checks": [
+          {
+            "id": "fetch-calls-without-abortsignal",
+            "revision": 2,
+            "reportingUnit": "occurrence",
+            "needs": [
+              "calls",
+              "identity",
+              "option-presence"
+            ],
+            "onUnknown": "skip",
+            "severity": "info",
+            "recipe": {
+              "name": "required-or-recommended-option",
+              "query": {
+                "call": {
+                  "globals": [
+                    "fetch",
+                    "window.fetch",
+                    "globalThis.fetch",
+                    "self.fetch"
+                  ]
+                },
+                "option": {
+                  "option": "signal",
+                  "sources": [
+                    "RequestInit",
+                    "Request"
+                  ]
+                }
+              }
+            },
+            "description": "Review a native fetch with no established caller cancellation signal.",
+            "claim": "A resolved native fetch whose input and ordered options establish no caller signal, including an explicit null override of an unknown input.",
+            "impact": "Cancellation or a deadline may help bound unnecessary or stalled work; omission alone does not establish a bug.",
+            "why": "Request lifetime requirements differ between server, extension and UI requests. This is a cancellation-policy review candidate.",
+            "fix": "Check the intended request lifetime and caller contract. If cancellation or a deadline is required, preserve forwarded options and provide an appropriate AbortSignal; abort only when the work should stop.",
+            "lookalikes": [
+              "Request or options carrying a signal",
+              "unknown forwarded inputs/options",
+              "unrelated local fetch functions"
+            ]
+          },
+          {
+            "id": "unawaited-async-map",
+            "revision": 2,
+            "reportingUnit": "occurrence",
+            "needs": [
+              "calls",
+              "value-disposition"
+            ],
+            "onUnknown": "skip",
+            "severity": "warning",
+            "recipe": {
+              "name": "unhandled-value",
+              "query": {
+                "producer": {
+                  "member": "map",
+                  "asyncArgument": 0,
+                  "receiver": "array"
+                },
+                "consumers": [
+                  "Promise.all",
+                  "Promise.allSettled",
+                  "Promise.any",
+                  "Promise.race",
+                  "globalThis.Promise.all",
+                  "globalThis.Promise.allSettled",
+                  "globalThis.Promise.any",
+                  "globalThis.Promise.race"
+                ]
+              }
+            },
+            "description": "An array of async-map promises has no supported consumer or ownership transfer.",
+            "claim": "A known array map with an async callback whose result has no supported element consumer or ownership transfer in its lexical flow.",
+            "impact": "Dropped promise results can leave errors unobserved and dependent work running before callbacks finish.",
+            "why": "Awaiting an array, its container or its length does not await the array elements. A combiner consumes its actual iterable, not all values in its source span.",
+            "fix": "If the work must finish here, await Promise.all on the actual promise array and handle errors. For sequential processing, use a for...of loop with await inside; merely removing async does not make asynchronous work sequential. Preserve intentional ownership transfers.",
+            "lookalikes": [
+              "returned promise arrays",
+              "aliases passed to a native combiner",
+              "per-element awaits",
+              "unrelated map methods",
+              "unresolved transfers"
+            ]
+          },
+          {
+            "id": "uncleared-settimeout-in-effect",
+            "revision": 2,
+            "reportingUnit": "occurrence",
+            "needs": [
+              "calls",
+              "identity",
+              "resource-lifetime"
+            ],
+            "onUnknown": "skip",
+            "severity": "warning",
+            "recipe": {
+              "name": "resource-without-release",
+              "query": {
+                "acquisition": {
+                  "globals": [
+                    "setTimeout",
+                    "window.setTimeout",
+                    "globalThis.setTimeout"
+                  ]
+                },
+                "owner": {
+                  "identity": {
+                    "imports": [
+                      {
+                        "source": "react",
+                        "names": [
+                          "useEffect",
+                          "*.useEffect",
+                          "default.useEffect"
+                        ]
+                      }
+                    ]
+                  },
+                  "argument": 0
+                },
+                "release": [
+                  "clearTimeout",
+                  "window.clearTimeout",
+                  "globalThis.clearTimeout"
+                ],
+                "reportUnknown": [
+                  "unsupported-expression"
+                ]
+              }
+            },
+            "description": "Review an effect timer with no matching cancellation in its returned cleanup.",
+            "claim": "A native setTimeout reachable from a resolved React effect has no supported returned-cleanup cancellation of its actual handle.",
+            "impact": "The callback may outlive the effect that scheduled it; whether that is wrong depends on the intended lifetime.",
+            "why": "A matching name or an uncalled helper does not cancel this timer. React runs the returned cleanup on replacement or unmount.",
+            "fix": "If this timer belongs to the effect lifetime, retain its handle and cancel that handle from returned cleanup. Preserve deliberate completion, rescheduling and cancellation guards; inspect unresolved helper or handle flow before editing.",
+            "lookalikes": [
+              "qualified native cleanup of the same handle",
+              "returned cleanup helpers",
+              "local API lookalikes",
+              "shadowed handles"
+            ]
+          }
+        ]
+      }
+    },
+    "findings": [
+      {
+        "rule": "fetch-calls-without-abortsignal",
+        "file": "src/services/chat.ts",
+        "line": 8,
+        "column": 20,
+        "evidence": {
+          "endLine": 8,
+          "endColumn": 72
+        }
+      },
+      {
+        "rule": "fetch-calls-without-abortsignal",
+        "file": "src/services/user.ts",
+        "line": 5,
+        "column": 22,
+        "evidence": {
+          "endLine": 5,
+          "endColumn": 47
+        }
+      },
+      {
+        "rule": "fetch-calls-without-abortsignal",
+        "file": "src/utils/sync.ts",
+        "line": 10,
+        "column": 2,
+        "evidence": {
+          "endLine": 10,
+          "endColumn": 53
+        }
+      }
+    ],
+    "semantic": {
+      "protocolVersion": 1,
+      "provider": {
+        "id": "any-doctor/syntax-flow",
+        "version": "1",
+        "available": true,
+        "dependencies": [
+          {
+            "id": "oxc-parser",
+            "version": "0.149.0"
+          },
+          {
+            "id": "@typescript-eslint/scope-manager",
+            "version": "8.70.0"
+          }
+        ]
+      },
+      "capabilities": [
+        {
+          "name": "calls",
+          "available": true
+        },
+        {
+          "name": "identity",
+          "available": true
+        },
+        {
+          "name": "option-presence",
+          "available": true
+        },
+        {
+          "name": "value-disposition",
+          "available": true
+        },
+        {
+          "name": "resource-lifetime",
+          "available": true
+        }
+      ],
+      "recipes": [
+        {
+          "check": "fetch-calls-without-abortsignal",
+          "name": "required-or-recommended-option",
+          "available": true
+        },
+        {
+          "check": "unawaited-async-map",
+          "name": "unhandled-value",
+          "available": true
+        },
+        {
+          "check": "uncleared-settimeout-in-effect",
+          "name": "resource-without-release",
+          "available": true
+        }
+      ],
+      "narrowed": [
+        {
+          "check": "fetch-calls-without-abortsignal",
+          "recipe": "required-or-recommended-option",
+          "reason": "unresolved-identity",
+          "occurrences": 1,
+          "files": [
+            {
+              "file": "src/hooks/useChat.ts",
+              "occurrences": 1
+            }
+          ]
+        },
+        {
+          "check": "unawaited-async-map",
+          "recipe": "unhandled-value",
+          "reason": "unsupported-expression",
+          "occurrences": 1,
+          "files": [
+            {
+              "file": "src/services/chat.ts",
+              "occurrences": 1
+            }
+          ]
+        }
+      ],
+      "incomplete": true,
+      "execution": {
+        "semanticQueries": 30,
+        "modelRequests": 6,
+        "modelCacheHits": 30
+      }
+    },
+    "results": [
+      {
+        "name": "reports a fetch call without options",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "reports options that omit signal",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "accepts an explicit signal property among other options",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "accepts a shorthand signal property",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "reports a nested signal that is not a RequestInit signal",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "accepts known options carrying a signal property",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "commented-out map(async) lookalike is not flagged",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "string-literal map(async) lookalike is not flagged",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "unawaited map(async) is flagged",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "Promise.all-consumed result is not flagged",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "await on the promise array does not settle it — flagged",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "per-element for-of consumption is recognized — not flagged",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "unavailable analysis abstains: src/for-of.ts",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "an inline for-of over the mapped array with awaited elements is not flagged",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "a same-named binding in another scope cannot silence this one",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "unavailable analysis abstains: src/shadow-off.ts",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "a never-reassigned let binding is checked like a const — flagged",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "a reassigned binding is inconclusive and skipped",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "unavailable analysis abstains: src/off-a.ts",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "unavailable analysis abstains: src/off-b.ts",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "unavailable analysis abstains: src/off-bare.ts",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "unavailable analysis abstains: src/off-await-array.ts",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "unavailable analysis abstains: src/off-one-line.ts",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "unavailable analysis abstains: src/off-opt-bound.ts",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "allSettled-consumed result in a later batch loop is not flagged",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "consumption on the declaration's own line is seen",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "a map(async) wrapped in Promise.all at the declaration is not flagged",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "a bare discarded map(async) with no binding is flagged",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "a bare map(async) in an else branch is flagged",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "an optional-chained bare map(async) is flagged",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "an optional-chained bound map(async) with no consumer is flagged",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "await directly on the mapped array does not settle it — flagged",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "an async-function callback in a dropped binding is flagged",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "a bare async-function map statement is flagged",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "an async-function map consumed by a combiner is not flagged",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "reports an assigned timeout without cleanup",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "allows cleanup of the assigned timeout",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "reports only the timer missing from multi-timer cleanup",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "reports an unassigned timer despite unrelated cleanup",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "ignores timeout lookalikes outside effects and in comments",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "unresolved effect identity: reports an assigned timeout without cleanup",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "unresolved effect identity: reports only the timer missing from multi-timer cleanup",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "unresolved effect identity: reports an unassigned timer despite unrelated cleanup",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "locations: fetch-calls-without-abortsignal",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "locations: unawaited-async-map",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "locations: uncleared-settimeout-in-effect",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "challenge profile: required-or-recommended-option / fetch-calls-without-abortsignal / genuine absence positive",
+        "ok": true,
+        "missing": [],
+        "unexpected": [],
+        "semantic": {
+          "expected": "complete",
+          "actual": "complete"
+        }
+      },
+      {
+        "name": "challenge profile: required-or-recommended-option / fetch-calls-without-abortsignal / present option lookalike",
+        "ok": true,
+        "missing": [],
+        "unexpected": [],
+        "semantic": {
+          "expected": "complete",
+          "actual": "complete"
+        }
+      },
+      {
+        "name": "challenge profile: required-or-recommended-option / fetch-calls-without-abortsignal / shadowed call identity",
+        "ok": true,
+        "missing": [],
+        "unexpected": [],
+        "semantic": {
+          "expected": "complete",
+          "actual": "complete"
+        }
+      },
+      {
+        "name": "challenge profile: required-or-recommended-option / fetch-calls-without-abortsignal / immutable call alias",
+        "ok": true,
+        "missing": [],
+        "unexpected": [],
+        "semantic": {
+          "expected": "complete",
+          "actual": "complete"
+        }
+      },
+      {
+        "name": "challenge profile: required-or-recommended-option / fetch-calls-without-abortsignal / unknown options with positive neighbor",
+        "ok": true,
+        "missing": [],
+        "unexpected": [],
+        "semantic": {
+          "expected": "narrowed",
+          "actual": "narrowed"
+        }
+      },
+      {
+        "name": "challenge profile: required-or-recommended-option / fetch-calls-without-abortsignal / two same-line occurrences",
+        "ok": true,
+        "missing": [],
+        "unexpected": [],
+        "semantic": {
+          "expected": "complete",
+          "actual": "complete"
+        }
+      },
+      {
+        "name": "challenge profile: required-or-recommended-option / fetch-calls-without-abortsignal / declared call identity: global window.fetch",
+        "ok": true,
+        "missing": [],
+        "unexpected": [],
+        "semantic": {
+          "expected": "complete",
+          "actual": "complete"
+        }
+      },
+      {
+        "name": "challenge profile: required-or-recommended-option / fetch-calls-without-abortsignal / declared call identity: global globalThis.fetch",
+        "ok": true,
+        "missing": [],
+        "unexpected": [],
+        "semantic": {
+          "expected": "complete",
+          "actual": "complete"
+        }
+      },
+      {
+        "name": "challenge profile: required-or-recommended-option / fetch-calls-without-abortsignal / declared call identity: global self.fetch",
+        "ok": true,
+        "missing": [],
+        "unexpected": [],
+        "semantic": {
+          "expected": "complete",
+          "actual": "complete"
+        }
+      },
+      {
+        "name": "challenge profile: required-or-recommended-option / fetch-calls-without-abortsignal / analysis unavailable",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "challenge profile: unhandled-value / unawaited-async-map / genuine positive",
+        "ok": true,
+        "missing": [],
+        "unexpected": [],
+        "semantic": {
+          "expected": "complete",
+          "actual": "complete"
+        }
+      },
+      {
+        "name": "challenge profile: unhandled-value / unawaited-async-map / valid lookalike and shadowed producer",
+        "ok": true,
+        "missing": [],
+        "unexpected": [],
+        "semantic": {
+          "expected": "complete",
+          "actual": "complete"
+        }
+      },
+      {
+        "name": "challenge profile: unhandled-value / unawaited-async-map / ownership transfer",
+        "ok": true,
+        "missing": [],
+        "unexpected": [],
+        "semantic": {
+          "expected": "complete",
+          "actual": "complete"
+        }
+      },
+      {
+        "name": "challenge profile: unhandled-value / unawaited-async-map / unsupported receiver with positive neighbor",
+        "ok": true,
+        "missing": [],
+        "unexpected": [],
+        "semantic": {
+          "expected": "narrowed",
+          "actual": "narrowed"
+        }
+      },
+      {
+        "name": "challenge profile: unhandled-value / unawaited-async-map / two same-line occurrences",
+        "ok": true,
+        "missing": [],
+        "unexpected": [],
+        "semantic": {
+          "expected": "complete",
+          "actual": "complete"
+        }
+      },
+      {
+        "name": "challenge profile: unhandled-value / unawaited-async-map / analysis unavailable",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "challenge profile: resource-without-release / uncleared-settimeout-in-effect / genuine unreleased positive",
+        "ok": true,
+        "missing": [],
+        "unexpected": [],
+        "semantic": {
+          "expected": "complete",
+          "actual": "complete"
+        }
+      },
+      {
+        "name": "challenge profile: resource-without-release / uncleared-settimeout-in-effect / shadowed acquisition with positive neighbor",
+        "ok": true,
+        "missing": [],
+        "unexpected": [],
+        "semantic": {
+          "expected": "complete",
+          "actual": "complete"
+        }
+      },
+      {
+        "name": "challenge profile: resource-without-release / uncleared-settimeout-in-effect / immutable handle alias release",
+        "ok": true,
+        "missing": [],
+        "unexpected": [],
+        "semantic": {
+          "expected": "complete",
+          "actual": "complete"
+        }
+      },
+      {
+        "name": "challenge profile: resource-without-release / uncleared-settimeout-in-effect / different handle does not release acquisition",
+        "ok": true,
+        "missing": [],
+        "unexpected": [],
+        "semantic": {
+          "expected": "complete",
+          "actual": "complete"
+        }
+      },
+      {
+        "name": "challenge profile: resource-without-release / uncleared-settimeout-in-effect / supported local cleanup transfer",
+        "ok": true,
+        "missing": [],
+        "unexpected": [],
+        "semantic": {
+          "expected": "complete",
+          "actual": "complete"
+        }
+      },
+      {
+        "name": "challenge profile: resource-without-release / uncleared-settimeout-in-effect / unsupported cleanup transfer with positive neighbor",
+        "ok": true,
+        "missing": [],
+        "unexpected": [],
+        "semantic": {
+          "expected": "narrowed",
+          "actual": "narrowed"
+        }
+      },
+      {
+        "name": "challenge profile: resource-without-release / uncleared-settimeout-in-effect / two same-line occurrences",
+        "ok": true,
+        "missing": [],
+        "unexpected": [],
+        "semantic": {
+          "expected": "complete",
+          "actual": "complete"
+        }
+      },
+      {
+        "name": "challenge profile: resource-without-release / uncleared-settimeout-in-effect / declared acquisition identity: global window.setTimeout",
+        "ok": true,
+        "missing": [],
+        "unexpected": [],
+        "semantic": {
+          "expected": "complete",
+          "actual": "complete"
+        }
+      },
+      {
+        "name": "challenge profile: resource-without-release / uncleared-settimeout-in-effect / declared acquisition identity: global globalThis.setTimeout",
+        "ok": true,
+        "missing": [],
+        "unexpected": [],
+        "semantic": {
+          "expected": "complete",
+          "actual": "complete"
+        }
+      },
+      {
+        "name": "challenge profile: resource-without-release / uncleared-settimeout-in-effect / declared owner identity: namespace import react *.useEffect",
+        "ok": true,
+        "missing": [],
+        "unexpected": [],
+        "semantic": {
+          "expected": "complete",
+          "actual": "complete"
+        }
+      },
+      {
+        "name": "challenge profile: resource-without-release / uncleared-settimeout-in-effect / declared owner identity: default import member react default.useEffect",
+        "ok": true,
+        "missing": [],
+        "unexpected": [],
+        "semantic": {
+          "expected": "complete",
+          "actual": "complete"
+        }
+      },
+      {
+        "name": "challenge profile: resource-without-release / uncleared-settimeout-in-effect / declared release identity: window.clearTimeout",
+        "ok": true,
+        "missing": [],
+        "unexpected": [],
+        "semantic": {
+          "expected": "complete",
+          "actual": "complete"
+        }
+      },
+      {
+        "name": "challenge profile: resource-without-release / uncleared-settimeout-in-effect / declared release identity: globalThis.clearTimeout",
+        "ok": true,
+        "missing": [],
+        "unexpected": [],
+        "semantic": {
+          "expected": "complete",
+          "actual": "complete"
+        }
+      },
+      {
+        "name": "challenge profile: resource-without-release / uncleared-settimeout-in-effect / analysis unavailable",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "shared innocent corpus (12 files)",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "location coverage: fetch-calls-without-abortsignal",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "location coverage: unawaited-async-map",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "location coverage: uncleared-settimeout-in-effect",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      }
+    ]
+  },
+  "convex.mjs": {
+    "meta": {
+      "meta": {
+        "id": "convex",
+        "description": "Convex discipline: indexed reads, bounded collects, query clocks, discarded promises, validated args, awaited writes, honest runtime boundaries.",
+        "severity": "warning",
+        "category": "convex",
+        "blindSpots": [
+          "All checks require shared calls and structural value facts; without analysis they abstain. Parse or adapter failures remain loud.",
+          "Convex policy follows current 1.x registration/context contracts, checked against official documentation and retained Convex 1.32.0 evidence. Custom registration wrappers, cross-file implementations and arbitrary type aliases are unresolved; future major APIs need re-evaluation.",
+          "Registrations resolve named/namespace imports, immutable aliases, direct functions and local handler/config bindings. Reassigned bindings and dynamic configuration properties cannot establish absence of validators.",
+          "Database identity comes from registered context parameters, aliases/destructuring, or imported Convex context/database type annotations on helpers, including local aliases and Pick projections. Type annotations state a contract, not runtime type proof. Untyped cross-file helpers are not inferred.",
+          "Query chains follow single expression receiver links; search-index ranges, schema validity, data size and measured cost are not modeled. Unknown returned ranges narrow only the affected check; they are not findings. Immutable stored builders retain their chain; reassignment narrows the affected read.",
+          "Clock rules cover direct registered handlers and immutable clock aliases, not nested or delegated helper clocks. Discard checks establish immediate discarded results, not eventual settlement of returned, passed or stored promises.",
+          "Public API candidates do not establish intended audience or authorization. Unbound api-shaped references and unresolved expressions carrying generated API provenance narrow coverage; no client-caller absence inference is made.",
+          "Presence fields and known dedicated table names are bounded conventions, not measurements of update rate or fanout. Other segmentation schemes remain review candidates.",
+          "Spread findings concern top-level field copying, not mass assignment. Validation and server-selection evidence is described when available; arbitrary field ownership is not proven.",
+          "Loop observations require a direct await and same-function loop ancestry; stored-then-awaited calls and interprocedural execution are not followed. Retry/backoff and cursor dependencies must be preserved.",
+          "Diagnostic files are .ts/.tsx/.js/.jsx/.mjs under normal authored/test/generated scope; .mts/.cts/.cjs exports remain outside diagnostics. Fixture-named target files are skipped."
+        ],
+        "checks": [
+          {
+            "id": "filter-table-scan",
+            "needs": [
+              "calls"
+            ],
+            "onUnknown": "skip",
+            "reportingUnit": "occurrence",
+            "description": "A database filter without an index may scan many documents to find matching results.",
+            "severity": "warning",
+            "revision": 2,
+            "impact": "Without an index restriction, finding matching results may read many table documents. Cost grows with the scanned candidate set, even when few results are returned.",
+            "why": "A post-read filter does not establish an index range, so few returned results need not mean few reads.",
+            "fix": "Review read volume and existing schema indexes. Move suitable predicates into an index range when it preserves filtering and order.",
+            "claim": "A binding-resolved Convex database query uses filter without an index or search index.",
+            "lookalikes": [
+              "chains with withIndex",
+              "unrelated database-shaped objects, array filters and shadowed bindings"
+            ]
+          },
+          {
+            "id": "index-without-range",
+            "needs": [
+              "calls"
+            ],
+            "onUnknown": "skip",
+            "reportingUnit": "occurrence",
+            "description": "An indexed collect with a proven absence of a returned range restriction.",
+            "severity": "warning",
+            "revision": 3,
+            "impact": "Selecting index order alone does not restrict the candidate set. Actual cardinality and returned-range uncertainty need review.",
+            "why": "Only supported returned range relationships count; an unrelated or unreachable range call is not a bound.",
+            "fix": "Review the returned range and move suitable predicates into it. Preserve complete processing; use pagination or resumable batches when all records are required.",
+            "claim": "A resolved Convex indexed collect has no returned range restriction; unsupported callback flow is coverage uncertainty.",
+            "lookalikes": [
+              "multi-line callbacks with real bounds",
+              "take/first/unique terminators"
+            ]
+          },
+          {
+            "id": "query-clock-reactivity",
+            "description": "A direct query clock read: review time-dependent subscription behavior.",
+            "severity": "warning",
+            "revision": 2,
+            "needs": [
+              "calls"
+            ],
+            "onUnknown": "skip",
+            "reportingUnit": "occurrence",
+            "claim": "A global Date.now() call directly inside an import-resolved Convex query handler.",
+            "lookalikes": [
+              "mutation expiry timestamps",
+              "action clocks",
+              "shadowed Date",
+              "nested or unresolved helper functions"
+            ],
+            "impact": "Time passing does not itself rerun a subscribed query; time-dependent results may become stale and cache reuse can suffer.",
+            "why": "Convex query reactivity follows database changes, not the wall clock.",
+            "fix": "Preserve server-authoritative expiration and authorization checks. For time-driven UI refresh, consider scheduled state transitions or a trusted coarse time mechanism; never substitute an untrusted client timestamp for server enforcement."
+          },
+          {
+            "id": "transaction-clock-duration",
+            "description": "Subtracting two Date.now() readings in one transaction produces zero elapsed time.",
+            "severity": "warning",
+            "revision": 2,
+            "needs": [
+              "calls"
+            ],
+            "onUnknown": "skip",
+            "reportingUnit": "occurrence",
+            "claim": "A subtraction of two global Date.now() calls, or immutable direct aliases, in the same import-resolved query/mutation handler.",
+            "lookalikes": [
+              "historical timestamps or expiry cutoffs",
+              "action duration measurement",
+              "random branching",
+              "reassigned timestamps"
+            ],
+            "impact": "The transaction clock is fixed at function start, so this calculation cannot measure work duration.",
+            "why": "Both operands read the same transaction-start timestamp. Math.random is a seeded sequence and is not diagnosed.",
+            "fix": "Measure wall-clock duration outside the transaction; preserve server-authoritative expiration checks."
+          },
+          {
+            "id": "unbounded-collect",
+            "needs": [
+              "calls"
+            ],
+            "onUnknown": "skip",
+            "reportingUnit": "occurrence",
+            "description": "A Convex collect without an observed result limit or index range: review growth.",
+            "severity": "warning",
+            "revision": 2,
+            "impact": "This collect may read a growing candidate set. Current size and latency are not measured, and an index range alone does not prove small cardinality.",
+            "why": "The observed chain has no supported bound; the application must establish that full collection stays appropriately small.",
+            "fix": "Check expected growth and completeness requirements. Use pagination or resumable batches for full processing; use a result limit only when intentionally returning a subset.",
+            "claim": "A .collect() on a chain with no take, no paginate, and no bounding index range.",
+            "lookalikes": [
+              "collect bounded by an index range",
+              "collect bounded by take"
+            ]
+          },
+          {
+            "id": "index-filter-combo",
+            "needs": [
+              "calls"
+            ],
+            "onUnknown": "skip",
+            "reportingUnit": "occurrence",
+            "claim": "A .withIndex() chain - range-narrowed or result-bounded - whose same chain also calls .filter().",
+            "lookalikes": [
+              "multi-field indexes serving both bounds"
+            ],
+            "description": "An indexed chain that also filters - a multi-field index candidate whether the index is range-narrowed or the results are bounded.",
+            "severity": "info",
+            "revision": 2,
+            "impact": "If many candidates fail the filter, a suitable compound index may reduce reads. No bottleneck or result cardinality was measured.",
+            "why": "This chain combines an index with a post-read filter. Its benefit depends on selectivity, ordering and workload.",
+            "fix": "Measure candidate reads and review whether an existing or new compound index preserves ordering and predicates. Keep the filter when the bounded workload makes it appropriate."
+          },
+          {
+            "id": "presence-patch-on-shared-document",
+            "reportingUnit": "occurrence",
+            "description": "A presence field (lastSeen/heartbeat-shaped) patched onto a document.",
+            "severity": "info",
+            "revision": 2,
+            "impact": "If this document is widely read and updated frequently, presence writes can cause subscription invalidation. Frequency and fanout are not established.",
+            "why": "The patch writes a presence-shaped field. Explicit dedicated heartbeats/presence-table targets are spared.",
+            "fix": "Check target table, update frequency and readers. Keep deliberate segmentation; consider a separate presence document only when sharing causes meaningful invalidation.",
+            "claim": "A binding-resolved Convex patch sets a canonical presence field, without an established dedicated presence-table target.",
+            "lookalikes": [
+              "presence segmented into its own table"
+            ],
+            "needs": [
+              "calls"
+            ],
+            "onUnknown": "skip"
+          },
+          {
+            "id": "missing-args-validator",
+            "reportingUnit": "occurrence",
+            "description": "A query/mutation/action defined without argument validators.",
+            "severity": "warning",
+            "revision": 2,
+            "impact": "Public functions without runtime validators can receive unexpected client arguments. Internal functions are not client-callable and validators there are optional.",
+            "why": "Registration identity and actual configuration properties establish validator presence independently of names, order or shorthand. TypeScript types alone do not validate runtime input.",
+            "fix": "Add suitable argument validators to public functions, including an empty object for no-arg functions. For internal functions, consider validators as an optional contract; do not describe their absence as client exposure.",
+            "claim": "An import-resolved Convex query, mutation or action registration has no args property in a resolved config, or uses the direct-handler form.",
+            "lookalikes": [
+              "chrome.tabs.query and other namespaced APIs",
+              "explicit args: {}"
+            ],
+            "needs": [
+              "calls"
+            ],
+            "onUnknown": "skip"
+          },
+          {
+            "id": "public-api-in-server-call",
+            "reportingUnit": "occurrence",
+            "description": "A server-side run call referencing the public api namespace - a review candidate; namespace alone does not establish an authorization flaw.",
+            "severity": "info",
+            "revision": 3,
+            "impact": "Public references may be intentionally shared with clients. This call does not establish accidental exposure or an authorization flaw.",
+            "why": "Server use does not establish server-only intent. An unresolved global api reference narrows coverage and is not a finding.",
+            "fix": "Review intended callers and authorization. Preserve required frontend/public access; use an internal endpoint only when server-only intent is established. Absence of discovered client calls does not establish that intent.",
+            "claim": "A resolved Convex context run call references the generated public api namespace; unresolved identity is coverage uncertainty.",
+            "lookalikes": [
+              "functions legitimately consumed by both client and server"
+            ],
+            "needs": [
+              "calls"
+            ],
+            "onUnknown": "skip"
+          },
+          {
+            "id": "write-in-query",
+            "reportingUnit": "occurrence",
+            "description": "A write, scheduler, or mutation/action call inside a query.",
+            "severity": "warning",
+            "revision": 2,
+            "impact": "Queries are read-only transactions - the write methods do not exist on a query's context, so the function fails on its first real call rather than at deploy time. ctx.runQuery IS allowed (same read snapshot); only mutations, actions, and scheduling are forbidden.",
+            "why": "A query body runs inside a deterministic read transaction: its context carries db reads, auth and storage, runQuery, nothing else. Writes and scheduling belong in a mutation.",
+            "fix": "Move the write into a mutation the client or an action invokes; if the read and the write must be atomic, the whole operation is a mutation that reads first.",
+            "claim": "A resolved query context invokes a database write, scheduler operation, runMutation or runAction.",
+            "lookalikes": [
+              "ctx.runQuery inside queries"
+            ],
+            "needs": [
+              "calls"
+            ],
+            "onUnknown": "skip"
+          },
+          {
+            "id": "db-in-action",
+            "reportingUnit": "occurrence",
+            "description": "ctx.db used inside an action.",
+            "severity": "warning",
+            "revision": 2,
+            "impact": "Actions have no db on their context - the call throws at runtime, usually on the first request that reaches that path.",
+            "why": "Actions run outside the transaction: their context offers runQuery/runMutation/runAction, scheduler, storage and auth. Database access goes through a function the action invokes.",
+            "fix": "Replace ctx.db.<x> with await ctx.runQuery(...) for reads or await ctx.runMutation(...) for writes.",
+            "claim": "A resolved action context invokes a database method, although actions do not provide db.",
+            "lookalikes": [
+              "ctx.runQuery/runMutation from actions"
+            ],
+            "needs": [
+              "calls"
+            ],
+            "onUnknown": "skip"
+          },
+          {
+            "id": "unawaited-convex-call",
+            "description": "A known Promise-returning Convex context call is discarded as a standalone expression.",
+            "severity": "warning",
+            "revision": 3,
+            "needs": [
+              "calls"
+            ],
+            "onUnknown": "skip",
+            "reportingUnit": "occurrence",
+            "claim": "A direct discarded call to a Promise-returning method available on the resolved Convex context; uncertain context identity narrows coverage.",
+            "lookalikes": [
+              "returned callbacks",
+              "arguments to helpers",
+              "stored promises",
+              "query builders",
+              "shadowed context bindings"
+            ],
+            "impact": "Discarding the promise can lose errors or leave work unfinished when the function returns.",
+            "why": "This call's result is an expression statement; nearby awaits do not receive it.",
+            "fix": "Await or return this promise. For broader flow checks use typescript-eslint/no-floating-promises."
+          },
+          {
+            "id": "node-runtime-transaction",
+            "reportingUnit": "occurrence",
+            "description": "A query or mutation defined in a \"use node\" file.",
+            "severity": "warning",
+            "revision": 2,
+            "impact": "Deploy fails: queries and mutations must run in Convex's deterministic runtime, which is what makes their transaction guarantees replayable.",
+            "why": "\"use node\" opts the file into the Node runtime, which only actions can use. Queries and mutations must be deterministic so re-execution produces identical results.",
+            "fix": "Split the file: keep the query/mutation in the default runtime and move the Node-dependent work into an action it schedules.",
+            "claim": "An import-resolved query or mutation registration occurs in a file with a structural use node directive.",
+            "lookalikes": [
+              "actions in use-node files"
+            ],
+            "needs": [
+              "calls"
+            ],
+            "onUnknown": "skip"
+          },
+          {
+            "id": "sequential-run-in-loop",
+            "reportingUnit": "occurrence",
+            "description": "A run call awaited inside a for/while loop - a batching review candidate; deliberate retry loops (OCC with backoff) share this shape.",
+            "severity": "info",
+            "revision": 2,
+            "impact": "Awaiting each iteration can serialize latency. Transaction and commit behavior depends on run method and calling context; queries can share a read snapshot.",
+            "why": "This particular call is awaited in the loop. Retry, backoff, cursor dependency and bounded incremental work can require sequential execution.",
+            "fix": "First check retries, ordering, cursor dependencies and per-call limits. Preserve deliberate sequential work. Batch or use bounded concurrency only for independent work when transaction semantics and completeness remain correct.",
+            "claim": "A resolved Convex context runQuery, runMutation or runAction call is directly awaited in a loop body in the same function.",
+            "lookalikes": [
+              "deliberate OCC retry loops with backoff"
+            ],
+            "needs": [
+              "calls"
+            ],
+            "onUnknown": "skip"
+          },
+          {
+            "id": "spread-into-patch",
+            "reportingUnit": "occurrence",
+            "description": "ctx.db.patch/replace called with a spread - a review candidate; presence alone does not prove client-controlled fields.",
+            "severity": "info",
+            "revision": 2,
+            "impact": "The patch copies fields from another value. This is not evidence of arbitrary client-controlled writes: validators, selected server fields and deliberate state copies may already constrain them.",
+            "why": "Top-level object spread is an observable field-copy operation. Runtime object validators reject undeclared keys; field ownership and authorization need separate review.",
+            "fix": "Review the copied fields and their runtime validators and ownership rules. Preserve intentional server selection and existing-state copies; change field selection only if unintended writable fields are demonstrated.",
+            "claim": "A resolved Convex patch or replace receives an object with a top-level spread; nested object and array spreads are excluded.",
+            "lookalikes": [
+              "validated server-built objects spread deliberately"
+            ],
+            "needs": [
+              "calls"
+            ],
+            "onUnknown": "skip"
+          }
+        ]
+      }
+    },
+    "findings": [],
+    "semantic": {
+      "protocolVersion": 1,
+      "provider": {
+        "id": "any-doctor/syntax-flow",
+        "version": "1",
+        "available": true,
+        "dependencies": [
+          {
+            "id": "oxc-parser",
+            "version": "0.149.0"
+          },
+          {
+            "id": "@typescript-eslint/scope-manager",
+            "version": "8.70.0"
+          }
+        ]
+      },
+      "capabilities": [
+        {
+          "name": "calls",
+          "available": true
+        }
+      ],
+      "recipes": [],
+      "narrowed": [],
+      "incomplete": false,
+      "execution": {
+        "semanticQueries": 0,
+        "modelRequests": 6,
+        "modelCacheHits": 0
+      }
+    },
+    "results": [
+      {
+        "name": "flags .filter() with no .withIndex()",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "accepts .withIndex() with a range expression",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "bounded result after index filter is still an index review candidate",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "flags .withIndex() with no range expression",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "flags .withIndex(name, q => ...) whose callback never calls q.eq",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "accepts .withIndex() with q.gt range",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "accepts .withIndex() with no range when .take() bounds the read",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "accepts useQuery without assuming backend result size",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "accepts usePaginatedQuery",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "accepts subtraction of a historical timestamp argument",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "accepts seeded random branching",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "accepts expiration against a stored historical timestamp",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "accepts Date.now() in a plain (non-Convex) function",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "accepts Date.now() passed in as a mutation argument",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "ignores clock lookalikes inside comments and strings",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "accepts a stored timestamp (safe to store)",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "accepts a stored random value (safe to store)",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "unbounded-collect: whole-table collect with no bound",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "unbounded-collect: index range bounds the collect",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "unbounded-collect: take bounds the collect",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "index-filter-combo: withIndex narrowed then filtered",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "index-filter-combo: multi-field index serves both bounds",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "presence-patch: lastSeen patched onto a user document",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "presence-patch: segmented into its own table",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "missing-args-validator: flags a public mutation with no args config",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "missing-args-validator: accepts an explicit args object",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "missing-args-validator: flags internal functions too (validators carry the types)",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "public-api-in-server-call: flags ctx.runMutation pointing at the public api tree",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "public-api-in-server-call: accepts the internal namespace",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "write-in-query: flags an insert inside a query",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "write-in-query: accepts the same write in a mutation",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "db-in-action: flags ctx.db.get inside an action",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "db-in-action: accepts runQuery from an action",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "unawaited-convex-call: flags a bare ctx.db.patch statement",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "unawaited-convex-call: accepts the awaited form",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "unawaited-convex-call: accepts a returned ctx call",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "node-runtime-transaction: flags a true directive before imports",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "node-runtime-transaction: accepts an action in a use-node file",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "sequential-run-in-loop: flags awaited runMutation inside a for loop",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "sequential-run-in-loop: accepts ctx.db writes looped inside one mutation",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "spread-into-patch: flags a client-controlled spread merged into patch",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "spread-into-patch: accepts explicitly named fields",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "audit: runAction members of an awaited Promise.all are consumed",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "audit: patch promises pushed to an array then awaited together",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "audit: clock math inside an internalAction is exempt (actions have a live clock)",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "audit: ctx.runQuery inside a query is legal (same read snapshot)",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "audit: a real range callback with internal statements bounds the read",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "audit: chrome.tabs.query is not a Convex function",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "audit: one multi-line chain is one unbounded-collect finding",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "independent control: bare patch must be reported",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "unrelated Promise.all must not consume an earlier patch",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "two identical discarded calls on one line are distinct occurrences",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "unrelated await before a discard is not consumption",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "wrapped returned callbacks and promise arguments are not direct discards",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "a callback block really discards its call",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "shadowed context and builder-only calls are not promise findings",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "transparent type assertion preserves a discarded call",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "disabled analysis does not guess at discarded calls",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "two transaction duration calculations are distinct occurrences",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "query clock reports reactivity for each direct read",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "mutation expiry cutoff and seeded randomness remain valid",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "actions have a live clock",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "shadowed Date and nested clocks do not imply query-time execution",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "mutable timestamp origin is unknown",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "disabled analysis does not infer query clock ownership",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "unrelated factory and shadowed imported factory are not Convex context",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "locations: filter-table-scan identical chains in separate functions",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "locations: index-without-range identical chains in separate functions",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "locations: unbounded-collect identical chains in separate functions",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "locations: index-filter-combo identical chains in separate functions",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "two whole-table reads on one line remain separate findings",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "a query builder without execution is not a scan",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "degraded query analysis abstains rather than guessing chains",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "locations: presence-patch-on-shared-document two separate statements",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "locations: write-in-query two separate statements",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "locations: db-in-action two separate statements",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "locations: public-api-in-server-call two separate statements",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "locations: spread-into-patch two separate statements",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "locations: sequential-run-in-loop two separate statements",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "locations: missing validators on two declarations",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "locations: two transaction declarations in Node runtime",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "original unsupported control: node-runtime-transaction: flags a query defined in a use-node file",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "original unsupported control: locations: filter-table-scan identical chains in separate functions",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "original unsupported control: locations: index-without-range identical chains in separate functions",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "original unsupported control: locations: unbounded-collect identical chains in separate functions",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "original unsupported control: locations: index-filter-combo identical chains in separate functions",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "original unsupported control: two whole-table reads on one line remain separate findings",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "all checks abstain without analysis, including former text-only checks",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "unresolved API abstains: public-api-in-server-call: flags ctx.runMutation pointing at the public api tree",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "unresolved API abstains: locations: public-api-in-server-call two separate statements",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "shared innocent corpus (12 files)",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "location coverage: filter-table-scan",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "location coverage: index-without-range",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "location coverage: query-clock-reactivity",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "location coverage: transaction-clock-duration",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "location coverage: unbounded-collect",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "location coverage: index-filter-combo",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "location coverage: presence-patch-on-shared-document",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "location coverage: missing-args-validator",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "location coverage: public-api-in-server-call",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "location coverage: write-in-query",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "location coverage: db-in-action",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "location coverage: unawaited-convex-call",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "location coverage: node-runtime-transaction",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "location coverage: sequential-run-in-loop",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "location coverage: spread-into-patch",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      }
+    ]
+  },
+  "deepgram.mjs": {
+    "meta": {
+      "meta": {
+        "id": "deepgram",
+        "description": "Find proven Deepgram endpoint, transport, request-shape, host, and browser credential mistakes.",
+        "severity": "warning",
+        "category": "deepgram",
+        "blindSpots": [
+          "Checks use bounded same-file call and value facts. Cross-file builders, reassignment, mutation, and opaque helpers narrow an established Deepgram candidate.",
+          "Raw API checks query native fetch or WebSocket identity only after a statically known official Deepgram URL establishes relevance. Dynamic URLs, unrelated URLs, custom proxies, Dedicated, and self-hosted hosts are outside the candidate set.",
+          "SDK checks cover direct clients created by DeepgramClient or createClient from @deepgram/sdk and direct browser-package calls, constructors, or AgentProvider JSX. Arbitrary wrapper factories and cross-module configuration are not resolved.",
+          "The browser credential check reports nonempty literal apiKey values and recognized VITE_ or NEXT_PUBLIC_ environment values. Other nonliteral credentials and unresolved JSX prop spreads narrow.",
+          "Runtime response behavior, audio bytes, pricing, access, callback order, retries, keepalives, and self-hosted sizing are outside this doctor."
+        ],
+        "checks": [
+          {
+            "id": "endpoint-model-mismatch",
+            "revision": 5,
+            "reportingUnit": "occurrence",
+            "needs": [
+              "calls",
+              "identity",
+              "value-path"
+            ],
+            "onUnknown": "narrow",
+            "severity": "warning",
+            "description": "Deepgram endpoint or provider settings conflict with the model family or schema.",
+            "claim": "A proven Deepgram streaming endpoint, SDK namespace, or browser-agent provider has a statically known model from an incompatible family, a statically known non-string type/version/model field, or a fully known /v2/speak configuration omits its required model.",
+            "impact": "Deepgram rejects the request or cannot serve the selected model family.",
+            "why": "Flux STT requires listen v2, Flux TTS requires speak v2, Aura requires speak v1, Voice Agent provider versions must match their model families, and provider type/version/model fields are strings.",
+            "fix": "Use an object provider with string type/version/model fields, change the endpoint or provider version together with the model so the product family agrees, and provide a Flux TTS model on speak v2.",
+            "lookalikes": [
+              "Nova on listen v1",
+              "Flux STT on listen v2",
+              "Aura on speak v1",
+              "Custom proxy URLs",
+              "Unrelated clients with model fields"
+            ],
+            "blindSpots": [
+              "Dynamic models and opaque option objects narrow after Deepgram provenance is established. SDK Voice Agent Settings are followed only from a bounded same-file agent.v1 connection; custom aliases implemented outside the file are not executed."
+            ]
+          },
+          {
+            "id": "unsupported-streaming-option",
+            "revision": 3,
+            "reportingUnit": "occurrence",
+            "needs": [
+              "calls",
+              "identity",
+              "value-path"
+            ],
+            "onUnknown": "narrow",
+            "severity": "warning",
+            "description": "Deepgram streaming transport receives an unsupported static option.",
+            "claim": "A proven Deepgram WebSocket or SDK streaming connection has a statically present option that its selected listen or speak transport does not support.",
+            "impact": "The WebSocket handshake can fail, or the requested analysis may be silently absent.",
+            "why": "Flux listen excludes the v1 language option and restricts language_hint to flux-general-multi, Nova streaming excludes detect_language and most intelligence overlays, and Flux TTS streaming accepts only raw audio encodings and no batch-only options.",
+            "fix": "Remove the unsupported option or move the workload to the Deepgram endpoint and transport that supports it.",
+            "lookalikes": [
+              "detect_entities on Nova streaming",
+              "Batch REST intelligence",
+              "Raw Flux TTS encodings",
+              "Same option names on unrelated sockets"
+            ],
+            "blindSpots": [
+              "Opaque URL parameters and option objects narrow. Mid-session Configure message validation is outside this check."
+            ]
+          },
+          {
+            "id": "invalid-read-request",
+            "revision": 3,
+            "reportingUnit": "occurrence",
+            "needs": [
+              "calls",
+              "identity",
+              "value-path"
+            ],
+            "onUnknown": "narrow",
+            "severity": "warning",
+            "description": "A fully known Deepgram /v1/read request has an invalid static shape.",
+            "claim": "A proven raw or SDK Read request is fully known and omits language, enables no supported analysis feature, uses detect_entities, supplies both or neither text and url, or uses a non-POST raw method.",
+            "impact": "Deepgram rejects the Read request instead of producing text analysis.",
+            "why": "Read is POST-only, requires language and at least one supported feature, accepts exactly one text source, and does not support entity detection.",
+            "fix": "Send POST /v1/read with language, one supported feature, and exactly one of text or url; remove detect_entities.",
+            "lookalikes": [
+              "Audio intelligence on /v1/listen",
+              "Valid text or url Read requests",
+              "Opaque request builders",
+              "Unrelated analyze methods"
+            ],
+            "blindSpots": [
+              "Raw text/plain bodies and remote URL content types are not classified. Opaque or mutated request objects narrow."
+            ]
+          },
+          {
+            "id": "wrong-deepgram-host",
+            "revision": 2,
+            "reportingUnit": "occurrence",
+            "needs": [
+              "calls",
+              "identity"
+            ],
+            "onUnknown": "narrow",
+            "severity": "warning",
+            "description": "A literal official Deepgram host cannot serve the proven API path.",
+            "claim": "A native fetch or WebSocket uses a statically known official Deepgram global or regional host with an incompatible proven path.",
+            "impact": "The request reaches the wrong Deepgram service and returns a connection or not-found error.",
+            "why": "Global Voice Agent paths use agent.deepgram.com, other global APIs use api.deepgram.com, and regional hosts do not serve Projects management paths.",
+            "fix": "Use agent.deepgram.com for global /v1/agent paths, api.deepgram.com for other global APIs and Projects, or a documented regional api host for regional data-plane APIs.",
+            "lookalikes": [
+              "Regional Voice Agent on api.<region>.deepgram.com",
+              "Dedicated and self-hosted endpoints",
+              "Custom proxies",
+              "Non-Deepgram URLs"
+            ],
+            "blindSpots": [
+              "Dynamically constructed URLs and custom hosts are outside the raw candidate set."
+            ]
+          },
+          {
+            "id": "browser-api-key-exposure",
+            "revision": 3,
+            "reportingUnit": "occurrence",
+            "needs": [
+              "calls",
+              "identity",
+              "value-path"
+            ],
+            "onUnknown": "narrow",
+            "severity": "error",
+            "description": "A proven Deepgram browser package receives a long-lived or public API key.",
+            "claim": "A direct @deepgram/agents, @deepgram/react, @deepgram/ui, or @deepgram/agents-widget call, constructor, or JSX element receives auth.apiKey whose value is a nonempty literal or a public browser environment variable.",
+            "impact": "Anyone who loads the browser bundle can recover and bill against the exposed Deepgram credential.",
+            "why": "Deepgram browser agents authenticate with server-minted short-lived tokens through tokenFactory; apiKey is for server-side or local use.",
+            "fix": "Mint a short-lived token on an authenticated server route and pass a tokenFactory that fetches it.",
+            "lookalikes": [
+              "tokenFactory",
+              "Server-side @deepgram/sdk clients",
+              "Opaque credentials",
+              "Non-public server environment variables",
+              "Unrelated apiKey properties"
+            ],
+            "blindSpots": [
+              "Cross-module config factories are not resolved. Nonliteral apiKey values without a recognized public browser environment identity narrow rather than report."
+            ]
+          }
+        ]
+      }
+    },
+    "findings": [],
+    "semantic": {
+      "protocolVersion": 1,
+      "provider": {
+        "id": "any-doctor/syntax-flow",
+        "version": "1",
+        "available": true,
+        "dependencies": [
+          {
+            "id": "oxc-parser",
+            "version": "0.149.0"
+          },
+          {
+            "id": "@typescript-eslint/scope-manager",
+            "version": "8.70.0"
+          }
+        ]
+      },
+      "capabilities": [
+        {
+          "name": "calls",
+          "available": true
+        },
+        {
+          "name": "identity",
+          "available": true
+        },
+        {
+          "name": "value-path",
+          "available": true
+        }
+      ],
+      "recipes": [],
+      "narrowed": [],
+      "incomplete": false,
+      "execution": {
+        "semanticQueries": 0,
+        "modelRequests": 6,
+        "modelCacheHits": 0
+      }
+    },
+    "results": [
+      {
+        "name": "reports raw endpoint model family mismatches",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "keeps unrelated unresolved calls and non-Deepgram URLs outside the raw candidate set",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "preserves raw findings through established native global aliases",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "official URLs with unresolved raw identity abstain",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "preserves a definite raw finding beside official-URL identity uncertainty",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "reports SDK endpoint model mismatches through stable clients",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "keeps valid endpoint and model neighbors quiet",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "preserves legacy whole-file stability while retaining a definite SDK neighbor",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "reports unsupported raw streaming options",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "reports documented listen version option conflicts for raw and SDK sockets",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "accepts language hints only on the multilingual Flux model",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "reports unsupported SDK streaming options after ordered spreads",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "resolves static computed Deepgram option properties",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "reports fully known invalid raw Read requests",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "reports fully known invalid SDK Read requests",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "keeps valid Read requests quiet",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "keeps official v5 flattened Read requests with local text quiet",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "keeps official prerecorded Flux SDK requests quiet while rejecting streaming v1",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "reports wrong global and regional Deepgram hosts",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "keeps correct regional and custom hosts quiet",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "recognizes the ws package as a server WebSocket transport",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "reports browser package literal API keys",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "reports browser package API keys passed through JSX",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "nested opaque transfer narrows instead of claiming the credential remains unchanged",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "browser config mutation narrows without suppressing a definite neighbor",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "JSX config transfer remains conservative beside a definite neighbor",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "reports browser API keys through namespace JSX and ordered prop spreads",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "keeps JSX token factories and unrelated JSX props quiet",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "preserves a definite JSX credential finding beside an unresolved prop spread",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "keeps token factories server SDK keys and unrelated apiKey fields quiet",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "keeps browser hooks that do not accept agent configuration quiet",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "reports voice provider version and model mismatches",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "applies the explicit Deepgram provider v1 default for listen and speak",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "reports statically known malformed Voice Agent provider shapes without crashing",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "reports SDK Voice Agent Settings mismatches through stable connection and settings aliases",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "keeps valid and unrelated sendSettings methods quiet",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "preserves a definite Settings finding beside an escaped connection",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "accepts lowercase POST for native Read fetch",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "keeps shadowed globals local clients and unrelated models quiet",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "ordered overrides preserve effective option identity",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "preserves a definite finding beside opaque candidates",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "analysis-off abstains without speculative findings",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "shared innocent corpus (12 files)",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "location coverage: endpoint-model-mismatch",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "location coverage: unsupported-streaming-option",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "location coverage: invalid-read-request",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "location coverage: wrong-deepgram-host",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "location coverage: browser-api-key-exposure",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      }
+    ]
+  },
+  "effect-v4-kitlangton.mjs": {
+    "meta": {
+      "meta": {
+        "id": "effect-v4-kitlangton",
+        "description": "Effect v4 discipline: typed errors over hand-rolled tags, Config over direct env reads, named Effect.fn, deterministic generators, validated boundaries, no casts that silence the type system. The mechanical rules of the kitlangton Effect skill, enforced.",
+        "severity": "warning",
+        "category": "effect",
+        "blindSpots": [
+          "Scope: syntax-only checks run only in files with a parser-resolved reference imported from effect or effect/...; Effect idioms routed through re-exporting wrappers are not covered.",
+          "Generated .d.ts files are skipped entirely: tsc renders tagged-error base classes as Schema.Class<...> in declarations even when source uses the sanctioned APIs, so declaration scanning would re-report every synthesized class.",
+          "Fixture-named files (*.fixtures.mjs) in the target are skipped: they are doctor test data, not target source.",
+          "process.env: boundary and startup code (CLI switches, bootstrap scripts) legitimately reads the environment directly - the check cannot tell application logic from boundaries.",
+          "Cause-level recovery is flagged wholesale at info severity: deliberately inspecting defects via the cause channel is legitimate; the check records the default, not a proof of misuse.",
+          "Effect.fn names are classified when the first argument is a direct static value. Aliased or dynamic names narrow instead of being reported as definitely unnamed.",
+          "Layer.mergeAll/provideMerge have legitimate composition uses; like all merge-tools findings this is the skill's default recorded, not a defect proven.",
+          "sleep-in-test only fires when test files are scanned: any-doctor's default run excludes them — pass --include-tests to check test discipline.",
+          "zod checks apply to files importing zod - a superset of the effect-importing files; z.record discipline is ecosystem-wide, not effect-gated.",
+          "Date.now is checked inside the exact direct same-file generator passed to a resolved Effect.gen call. Nested callbacks, aliased generators, generators returned by opaque helpers, and generators defined in another module are not treated as the Effect.gen body.",
+          "All checks depend on the shared JS/TS analysis provider and narrow to silence when it is unavailable or cannot resolve a candidate identity.",
+          "Judgment rules from the same skill (thin handlers, idempotent-only retry, business rules out of transports) are semantic and stay with review - this doctor enforces only the mechanical subset."
+        ],
+        "checks": [
+          {
+            "id": "type-silencing-cast",
+            "description": "`as any`, a double cast, or a non-null assertion used in Effect code.",
+            "severity": "warning",
+            "revision": 2,
+            "reportingUnit": "occurrence",
+            "needs": [
+              "calls"
+            ],
+            "onUnknown": "narrow",
+            "impact": "The cast disables exactly the guarantee Effect's types exist to give - that every failure is typed and every value's context is known. The next reader inherits an unsound spot that neither the compiler nor the runtime will ever flag.",
+            "why": "Effect's type system is the discipline: errors are values, contexts are tracked. The Effect skill's first Do Not names this directly - no `as any`, no non-null assertions, no unchecked casts to silence typing problems.",
+            "fix": "Answer the type instead: narrow with Schema decoding at the boundary, model the absence (Option/nullable field) instead of asserting it away, or scope one `Effect.castTo`-style escape with a comment if it is truly unavoidable.",
+            "claim": "`as any`, a double cast, or a non-null assertion in a file importing effect.",
+            "lookalikes": [
+              "casts in non-effect files"
+            ]
+          },
+          {
+            "id": "schema-class-as-default",
+            "description": "Schema.Class / Schema.TaggedClass used for application data modeling.",
+            "severity": "warning",
+            "revision": 2,
+            "reportingUnit": "occurrence",
+            "needs": [
+              "calls",
+              "identity"
+            ],
+            "onUnknown": "narrow",
+            "impact": "Class-based schemas pull inheritance and identity semantics into what is usually a plain record, and they accrete: one class schema becomes the base of a hierarchy the codebase never needed.",
+            "why": "The Effect skill's model is records as `Schema.Struct(...)` plus a same-name interface, with tagged variants reserved for boundary-crossing unions - Schema.Class and Schema.TaggedClass are explicitly not the default modeling pattern.",
+            "fix": "Model the record with Schema.Struct({...}) and an interface of the same name; reach for Schema.TaggedStruct/TaggedUnion only at boundaries that need discriminants.",
+            "claim": "Schema.Class / Schema.TaggedClass referenced in an effect-importing file.",
+            "lookalikes": [
+              "Schema.Struct as the record model"
+            ]
+          },
+          {
+            "id": "handrolled-tagged-error",
+            "description": "A _tag error class hand-rolled (extends Error with a _tag, or Data.TaggedError) instead of Schema.TaggedErrorClass.",
+            "severity": "warning",
+            "revision": 2,
+            "reportingUnit": "occurrence",
+            "needs": [
+              "calls",
+              "identity",
+              "spans",
+              "bindings"
+            ],
+            "onUnknown": "narrow",
+            "impact": "Hand-rolled error classes drift from the schema ecosystem: no decoder at boundaries, no derived interface, and each one re-implements tagging slightly differently - exhaustiveness checking gets weaker the more exist.",
+            "why": "The skill's rule: expected typed failures are `Schema.TaggedErrorClass`; do not hand-roll `_tag` error classes when it fits.",
+            "fix": "Declare the failure with Schema.TaggedErrorClass<Name>()(\"Name\", { field: Schema.String }) - it carries the tag, the payload schema, and the interface in one definition.",
+            "claim": "A class extending Error declaring its own _tag, or Data.TaggedError, in an effect-importing file.",
+            "lookalikes": [
+              "Schema.TaggedErrorClass"
+            ]
+          },
+          {
+            "id": "cause-level-recovery",
+            "description": "Effect.catchCause / catchAllCause / sandbox used where typed-error recovery is the default.",
+            "severity": "info",
+            "revision": 2,
+            "reportingUnit": "occurrence",
+            "needs": [
+              "calls",
+              "identity"
+            ],
+            "onUnknown": "narrow",
+            "impact": "Cause-level recovery sees defects (failures the code was not prepared for) as recoverable, which quietly swallows programming errors into fallback paths instead of letting them surface.",
+            "why": "The skill's ordering: typed-error recovery first; cause-level recovery only when the boundary truthfully wants defects too. This check records every cause-level use at info severity because the legitimate cases exist.",
+            "fix": "Recover on the typed tag (catchTag / catchAll over the error union); reserve cause-level handling for boundaries that genuinely observe defects (logging, supervision).",
+            "claim": "Effect.catchCause/catchAllCause/sandbox usage — the skill's default, recorded at info.",
+            "lookalikes": [
+              "deliberate cause inspection in supervision/logging"
+            ]
+          },
+          {
+            "id": "direct-process-env-read",
+            "description": "process.env read directly inside Effect application code.",
+            "severity": "warning",
+            "revision": 2,
+            "reportingUnit": "occurrence",
+            "needs": [
+              "calls"
+            ],
+            "onUnknown": "narrow",
+            "impact": "Env reads scattered through logic cannot be overridden in tests, differ between layers, and hide configuration from the ConfigProvider - the app's settings become untestable ambient state.",
+            "why": "The skill's core default: runtime configuration is read through `Config` recipes in layers, not direct process.env access in application logic.",
+            "fix": "Declare Config.schema/redacted/string for the variable, read it with yield* inside the owning layer, and swap ConfigProvider layers in tests.",
+            "claim": "A process.env read in an effect-importing file.",
+            "lookalikes": [
+              "boundary and startup code reading config explicitly"
+            ]
+          },
+          {
+            "id": "unnamed-effect-fn",
+            "description": "Effect.fn defined without a span/tracing name.",
+            "severity": "warning",
+            "revision": 2,
+            "reportingUnit": "occurrence",
+            "needs": [
+              "calls",
+              "identity"
+            ],
+            "onUnknown": "narrow",
+            "impact": "Unnamed Effect.fn functions show up in traces and stack frames as anonymous noise - the observability the API exists to provide is silently discarded.",
+            "why": "The skill: public service methods and non-trivial internal methods are defined with `Effect.fn(\"Domain.operation\")` - the name is the point; Effect.fnUntraced is the explicit opt-out, not the default.",
+            "fix": "Pass the dotted name first: Effect.fn(\"User.load\")((userId) => ...) - or use Effect.fnUntraced deliberately when span metadata is intentionally unnecessary.",
+            "claim": "A resolved Effect.fn call whose first argument is absent or established as a non-string value.",
+            "lookalikes": [
+              "Effect.fnUntraced (the sanctioned unnamed form)",
+              "multiline names",
+              "dynamic values that may be strings"
+            ]
+          },
+          {
+            "id": "date-now-in-gen",
+            "description": "Date.now() called inside an Effect.gen body.",
+            "severity": "warning",
+            "revision": 2,
+            "reportingUnit": "occurrence",
+            "needs": [
+              "calls",
+              "identity"
+            ],
+            "onUnknown": "narrow",
+            "impact": "The generator reads wall-clock time directly, so the workflow is untestable with TestClock and non-reproducible across runs - time-sensitive branches flip depending on when the code executes.",
+            "why": "Effect generators run against the runtime's Clock service precisely so time can be controlled (TestClock in tests); Date.now() steps around that contract. The ecosystem's rule: read time through Clock, or pass it in.",
+            "fix": "yield* Clock.currentTimeMillisNow() (TestClock controls it in tests), or accept the timestamp as a parameter from the caller.",
+            "claim": "A resolved global Date.now() call inside the exact generator function passed to a resolved Effect.gen call.",
+            "lookalikes": [
+              "Date.now outside generators",
+              "time read through Clock"
+            ]
+          },
+          {
+            "id": "zod-single-record",
+            "description": "z.record called with a single argument.",
+            "severity": "warning",
+            "revision": 2,
+            "reportingUnit": "occurrence",
+            "needs": [
+              "calls",
+              "identity"
+            ],
+            "onUnknown": "narrow",
+            "impact": "The single-argument form leaves the record's keys unconstrained - a schema that validates values but accepts any key shape, which is exactly the drift the boundary was meant to stop.",
+            "why": "z.record's single-argument call is the legacy loose form; the explicit form names both halves of the contract (z.record(keySchema, valueSchema)) and keeps key validation honest. In Effect apps, boundary validation is the discipline - Schema or zod, either way both halves are named.",
+            "fix": "Name both halves: z.record(z.string(), valueType) - or migrate the boundary to Effect Schema (Schema.Struct plus decoding at the edge).",
+            "claim": "A resolved zod record call with exactly one non-spread argument.",
+            "lookalikes": [
+              "explicit key+value schemas",
+              "spread arguments with unresolved arity"
+            ]
+          },
+          {
+            "id": "sleep-in-test",
+            "description": "Effect.sleep used inside a test file.",
+            "severity": "warning",
+            "revision": 2,
+            "reportingUnit": "occurrence",
+            "needs": [
+              "calls",
+              "identity"
+            ],
+            "onUnknown": "narrow",
+            "impact": "Real sleeps make tests slow and flaky: they encode a guess about timing instead of a synchronization fact, so they pass until the machine is busy - then fail spuriously.",
+            "why": "The skill's testing rule: no arbitrary Effect.sleep in tests when a deterministic primitive is available - TestClock controls time, and Deferred/Queue/Latch/Ref synchronize for real.",
+            "fix": "Advance time with TestClock, or synchronize on a Deferred/Latch the code under test completes; sleep only when pacing itself is the behavior under test.",
+            "claim": "Effect.sleep in a test-named file.",
+            "lookalikes": [
+              "deterministic TestClock synchronization"
+            ]
+          },
+          {
+            "id": "blind-layer-merge",
+            "description": "Layer.mergeAll / provideMerge used as a make-it-compile composition tool.",
+            "severity": "info",
+            "revision": 2,
+            "reportingUnit": "occurrence",
+            "needs": [
+              "calls",
+              "identity"
+            ],
+            "onUnknown": "narrow",
+            "impact": "Merging everything blurs which layer provides which dependency; requirement errors surface as far-away runtime resolution failures instead of close-to-the-code build errors.",
+            "why": "The skill names these as blind make-it-compile tools: composition should express the dependency structure, not flatten it. Recorded at info severity because legitimate merges exist.",
+            "fix": "Express the wiring: build layers from their dependencies (Layer.provide / composition at the layer that needs them) so the graph is readable in code.",
+            "claim": "Layer.mergeAll or provideMerge usage — the skill's default, recorded at info.",
+            "lookalikes": [
+              "legitimate dependency-structure composition"
+            ]
+          }
+        ]
+      }
+    },
+    "findings": [
+      {
+        "rule": "zod-single-record",
+        "file": "src/schemas/user.ts",
+        "line": 4,
+        "column": 8,
+        "evidence": {
+          "endLine": 4,
+          "endColumn": 28
+        }
+      }
+    ],
+    "semantic": {
+      "protocolVersion": 1,
+      "provider": {
+        "id": "any-doctor/syntax-flow",
+        "version": "1",
+        "available": true,
+        "dependencies": [
+          {
+            "id": "oxc-parser",
+            "version": "0.149.0"
+          },
+          {
+            "id": "@typescript-eslint/scope-manager",
+            "version": "8.70.0"
+          }
+        ]
+      },
+      "capabilities": [
+        {
+          "name": "calls",
+          "available": true
+        },
+        {
+          "name": "identity",
+          "available": true
+        },
+        {
+          "name": "spans",
+          "available": true
+        },
+        {
+          "name": "bindings",
+          "available": true
+        }
+      ],
+      "recipes": [],
+      "narrowed": [],
+      "incomplete": false,
+      "execution": {
+        "semanticQueries": 84,
+        "modelRequests": 6,
+        "modelCacheHits": 84
+      }
+    },
+    "results": [
+      {
+        "name": "type-silencing-cast: flags `as any` in an effect file",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "type-silencing-cast: flags a double cast in an effect file",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "type-silencing-cast: flags a non-null assertion in an effect file",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "type-silencing-cast: accepts `as any` in a file that is not Effect code (scope gate)",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "schema-class-as-default: flags Schema.Class for app data modeling",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "schema-class-as-default: accepts Schema.Struct as the record model",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "handrolled-tagged-error: flags a class extending Error with its own _tag",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "handrolled-tagged-error: flags the Data.TaggedError class builder",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "handrolled-tagged-error: accepts Schema.TaggedErrorClass",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "cause-level-recovery: flags catchAllCause where typed recovery is the default",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "cause-level-recovery: accepts typed-error recovery",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "direct-process-env-read: flags process.env inside application logic",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "direct-process-env-read: accepts Config as the read path",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "unnamed-effect-fn: flags Effect.fn without a tracing name",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "unnamed-effect-fn: accepts the named form",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "sleep-in-test: flags Effect.sleep inside a test file",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "sleep-in-test: flags case-variant test file names (Spec.Test.ts)",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "sleep-in-test: exact-case-only directory (src/Test/) is not a test file",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "sleep-in-test: accepts deterministic synchronization",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "blind-layer-merge: flags Layer.mergeAll as the composition tool",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "blind-layer-merge: accepts a layer built from its dependencies",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "date-now-in-gen: Date.now directly in an Effect.gen body is flagged",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "date-now-in-gen: containment in a nested callback does not imply execution",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "date-now-in-gen: a string lookalike and bare Date.now outside generators stay silent",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "date-now-in-gen: a non-generator Effect.gen callback is not a span",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "zod-single-record: a single value schema is flagged",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "zod-single-record: a generic record with a multiline single argument is flagged",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "zod-single-record: explicit key and value schemas are accepted",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "zod-single-record: static bracket access resolves to the same zod API",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "locations: two type-silencing casts in one Effect file",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "locations: two Schema class builders",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "locations: exact class spans preserve two hand-rolled tags",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "locations: two cause-level recovery calls",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "locations: two direct process environment reads",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "locations: two unnamed Effect functions",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "locations: two global clocks in one resolved generator",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "locations: two single-argument zod records",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "locations: two sleeps in a test",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "locations: two blind layer merges",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "shared identity follows Effect API aliases and multiline names",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "shadowed API lookalikes stay silent",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "dynamic Effect names and generator factories narrow instead of becoming definite findings",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "Data.TaggedError usage outside a class remains visible",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "a nested class tag is not attributed to its outer Error class",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "analysis-off narrows every semantic Effect check to silence",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "shared innocent corpus (12 files)",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "location coverage: type-silencing-cast",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "location coverage: schema-class-as-default",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "location coverage: handrolled-tagged-error",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "location coverage: cause-level-recovery",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "location coverage: direct-process-env-read",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "location coverage: unnamed-effect-fn",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "location coverage: date-now-in-gen",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "location coverage: zod-single-record",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "location coverage: sleep-in-test",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "location coverage: blind-layer-merge",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      }
+    ]
+  },
+  "openrouter.mjs": {
+    "meta": {
+      "meta": {
+        "id": "openrouter",
+        "description": "Review OpenRouter request lifetimes, model pins, stream parsing and retry policy.",
+        "severity": "warning",
+        "category": "openrouter",
+        "blindSpots": [
+          "All checks require calls analysis; omitted providers abstain with explicit narrowing and null score/grade.",
+          "Local lexical aliases, fixed properties and bounded templates are supported. Mutation, opaque transfers and unresolved choices retain check-specific uncertainty.",
+          "SDK imports and explicit configuration establish declared provenance, not a proof of installed SDK behavior or runtime environment overrides.",
+          "Stream checks cover chat-completion shapes and supported raw reader transformations. Cross-module handlers and custom parsers are not executed.",
+          "Retry checks cover response-dependent loops; arbitrary callbacks are opaque. Header consultation does not prove backoff correctness.",
+          "Default diagnostic extension and generated/test exclusions remain; .mts, .cts and .cjs are outside default scope. Fixture-named files are skipped."
+        ],
+        "checks": [
+          {
+            "id": "midstream-error-ignored",
+            "revision": 2,
+            "reportingUnit": "occurrence",
+            "needs": [
+              "calls",
+              "value-path"
+            ],
+            "onUnknown": "narrow",
+            "severity": "warning",
+            "description": "OpenRouter stream content is accepted without a prior same-chunk error exclusion.",
+            "claim": "A supported chat stream delta is written, returned or passed onward without a dominating exclusion of the same chunk error shape.",
+            "impact": "A midstream failure can be mistaken for a successful empty or partial reply.",
+            "why": "Chat completion error events can retain HTTP 200; an unrelated or later error check does not protect this content consumer.",
+            "fix": "Handle the same chunk error before accepting its content, preserving existing error propagation and partial-result policy.",
+            "lookalikes": [
+              "Prior same-chunk error exits",
+              "Other streams or objects",
+              "Unused content reads"
+            ],
+            "blindSpots": [
+              "Opaque chunk handlers and reassigned or conditional flow narrow. Library error guarantees and cross-file handlers are not executed."
+            ]
+          },
+          {
+            "id": "sse-comment-parse-crash",
+            "revision": 2,
+            "reportingUnit": "occurrence",
+            "needs": [
+              "calls",
+              "value-path"
+            ],
+            "onUnknown": "narrow",
+            "severity": "warning",
+            "description": "OpenRouter SSE comment lines can reach a handwritten JSON parser.",
+            "claim": "A native JSON.parse receives a line from a supported OpenRouter SSE reader without a preceding effective comment exclusion.",
+            "impact": "Legal keep-alive comments can interrupt stream parsing.",
+            "why": "SSE framing distinguishes data fields from colon-prefixed comments; unrelated guards do not filter this line.",
+            "fix": "Use a spec-compliant framing parser or exclude comments and non-data fields on this path before parsing payloads.",
+            "lookalikes": [
+              "Data-prefix guards",
+              "Comment exclusions",
+              "SDK or eventsource-parser framing",
+              "Non-stream response JSON"
+            ],
+            "blindSpots": [
+              "Opaque parser helpers, transforms and mutated line flow narrow; no cross-module execution."
+            ]
+          },
+          {
+            "id": "missing-abort-signal",
+            "revision": 2,
+            "reportingUnit": "occurrence",
+            "needs": [
+              "calls",
+              "identity",
+              "option-presence",
+              "value-path"
+            ],
+            "onUnknown": "narrow",
+            "severity": "info",
+            "description": "Review an OpenRouter request without an established caller cancellation signal.",
+            "claim": "A native fetch or supported chat client call with OpenRouter provenance and no established caller signal in its ordered request options.",
+            "impact": "Cancellation or a deadline may limit unwanted work; omission alone does not prove a bug or continued billing.",
+            "why": "OpenRouter cancellation depends on streaming and provider support, as well as the caller actually aborting.",
+            "fix": "Review the intended request lifetime and forward a signal if required; preserve intentional background work.",
+            "lookalikes": [
+              "Local fetch functions",
+              "Other providers",
+              "Signals forwarded through options or Request objects"
+            ],
+            "blindSpots": [
+              "Unknown inputs, reassignment and opaque options abstain. SDK cancellation contracts are checked separately from native RequestInit."
+            ]
+          },
+          {
+            "id": "retry-after-ignored",
+            "revision": 2,
+            "reportingUnit": "occurrence",
+            "needs": [
+              "calls",
+              "value-path"
+            ],
+            "onUnknown": "narrow",
+            "severity": "info",
+            "description": "Review a raw OpenRouter retry path with no corresponding Retry-After consultation.",
+            "claim": "A native OpenRouter request in a response-dependent retry loop has no supported corresponding response-header read on the failure path.",
+            "impact": "A retry policy may ignore server-provided delay guidance and repeat requests too quickly.",
+            "why": "Retry-After can be present on retryable responses; an unrelated header read does not consult this response.",
+            "fix": "Review retry eligibility and backoff for this response, honoring a valid Retry-After when provided while preserving budgets and cancellation.",
+            "lookalikes": [
+              "SDK-managed retries",
+              "Batch loops",
+              "Unrelated catch blocks",
+              "Corresponding failure-path header reads"
+            ],
+            "blindSpots": [
+              "Opaque callbacks, unresolved response identity and conditional header consultation narrow; reading a header is not proof of correct waiting."
+            ]
+          },
+          {
+            "id": "hardcoded-dated-model-slug",
+            "revision": 2,
+            "reportingUnit": "occurrence",
+            "needs": [
+              "calls",
+              "value-path"
+            ],
+            "onUnknown": "narrow",
+            "severity": "info",
+            "description": "Review a concrete model pin selected for OpenRouter.",
+            "claim": "A version-looking concrete model literal in a supported OpenRouter request or model-factory selection.",
+            "impact": "A pin preserves reproducibility but requires deliberate availability and upgrade decisions.",
+            "why": "Maintained latest aliases trade fixed model behavior for automatic upgrades; neither choice is universally better.",
+            "fix": "Confirm that the pin is intentional and available; consider a documented maintained alias only if changing model behavior is acceptable.",
+            "lookalikes": [
+              "Logs and pricing tables",
+              "Other providers",
+              "Maintained aliases",
+              "URLs, dates, filenames and labels"
+            ],
+            "blindSpots": [
+              "Computed, reassigned and externally supplied model selections narrow. Cross-file configuration is not evaluated."
+            ]
+          }
+        ]
+      }
+    },
+    "findings": [],
+    "semantic": {
+      "protocolVersion": 1,
+      "provider": {
+        "id": "any-doctor/syntax-flow",
+        "version": "1",
+        "available": true,
+        "dependencies": [
+          {
+            "id": "oxc-parser",
+            "version": "0.149.0"
+          },
+          {
+            "id": "@typescript-eslint/scope-manager",
+            "version": "8.70.0"
+          }
+        ]
+      },
+      "capabilities": [
+        {
+          "name": "calls",
+          "available": true
+        },
+        {
+          "name": "value-path",
+          "available": true
+        },
+        {
+          "name": "identity",
+          "available": true
+        },
+        {
+          "name": "option-presence",
+          "available": true
+        }
+      ],
+      "recipes": [],
+      "narrowed": [
+        {
+          "check": "missing-abort-signal",
+          "capability": "calls",
+          "reason": "unsupported-expression",
+          "occurrences": 3,
+          "files": [
+            {
+              "file": "src/services/chat.ts",
+              "occurrences": 1
+            },
+            {
+              "file": "src/services/user.ts",
+              "occurrences": 1
+            },
+            {
+              "file": "src/utils/sync.ts",
+              "occurrences": 1
+            }
+          ]
+        }
+      ],
+      "incomplete": true,
+      "execution": {
+        "semanticQueries": 4,
+        "modelRequests": 6,
+        "modelCacheHits": 4
+      }
+    },
+    "results": [
+      {
+        "name": "midstream: delta consumed with no error check anywhere in the file",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "midstream: an error check before consumption silences it",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "sse: hand-rolled data-line loop with no comment guard",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "sse: comment lines skipped before parsing",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "abort: openrouter fetch whose statement passes no signal",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "abort: signal threaded through the same statement",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "retry: attempt loop around an openrouter call with no Retry-After",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "retry: Retry-After read before waiting",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "slug: dated model slug hardcoded",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "slug: ~latest alias survives provider removals",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "gate: no openrouter context, nothing to check",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "abort: two native calls retain distinct positions",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "slug: two actual model selections",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "sse: two unfiltered parse occurrences",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "midstream: two same-stream content consumers",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "midstream: aliased stream options are observed at the request call",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "retry: two response-dependent retry requests",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "all checks abstain with provider omitted",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "shared innocent corpus (12 files)",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "location coverage: midstream-error-ignored",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "location coverage: sse-comment-parse-crash",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "location coverage: missing-abort-signal",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "location coverage: retry-after-ignored",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "location coverage: hardcoded-dated-model-slug",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      }
+    ]
+  },
+  "slop.mjs": {
+    "meta": {
+      "meta": {
+        "id": "slop",
+        "description": "LLM slop discipline: duplicated helpers, dead exports and unread bindings, hostname-sniffed environments, careless text matching, collapsed boolean states. Born from 1,368 Bugbot findings across 182 reviewed PRs.",
+        "severity": "warning",
+        "category": "slop",
+        "blindSpots": [
+          "Helpers: named function declarations/expressions only. Matching AST structure preserves literals; signatures do not count toward the minimum three executable statements and 25 body nodes. Captured bindings and contracts can differ. Doctor programs and generated output are exempt.",
+          "Exports: host-resolved module identities include tests, generated consumers, types, barrels and declared public entries. No consumer found is bounded to the captured inventory and supported resolution; unresolved namespaces/configuration abstain. See analysisCoverage for scan-specific limits. Undeclared external/framework loading remains a review question.",
+          "Bindings: the analysis engine resolves value, JSX and type positions. A masked whole-word guard conservatively preserves unsupported identifier uses without letting comments, strings or regex literals manufacture usage. Parameter and catch bindings are not checked.",
+          "Hostname: shared call/branch facts cover .includes()/startsWith against known environment tokens on host/URL-ish receivers when a branch visibly returns or assigns a URL-shaped identifier; URL parsing, DNS suffix checks, and configured-base-URL-first flows are not.",
+          "Substring matches: shared value facts cover logical OR trees whose direct literal arguments overlap by prefix on the same lexical receiver; aliased literals and a single unbounded stem that silently matches longer words are not seen.",
+          "Boolean collapse: shared value facts require a local ?? initializer with no intervening modeled write and a later `=== true ?`; switches, reassignment, explicit typeof branches, and interprocedural defaults are not recognized.",
+          "Abbreviation regexes: only direct bare 2-5 letter case-insensitive regex literals used as the actual .test() receiver or .match() argument are flagged; aliased and compiled RegExp objects are not seen.",
+          "Declaration files (.d.ts) are skipped entirely: they declare types, not behavior - a `declare const` is a contract, not a dead binding.",
+          "All eight checks use shared analysis facts; without the JS/TS provider they narrow to silence and the report says so."
+        ],
+        "checks": [
+          {
+            "id": "identical-helper-body-in-two-modules",
+            "description": "A substantial function has matching source structure in another module - a consolidation review candidate.",
+            "severity": "info",
+            "revision": 2,
+            "reportingUnit": "occurrence",
+            "impact": "Matching implementations can drift independently when a change reaches only one copy. Review whether they share a contract before deciding whether consolidation would reduce maintenance work.",
+            "why": "The parameter/body syntax matches with literal values preserved. Captured bindings, side effects and domain ownership may differ, so matching structure does not establish equivalent behavior.",
+            "fix": "Compare contracts, captured bindings, side effects and future ownership before considering a shared implementation. Intentional copies may remain; matching source structure does not prove behavioral equivalence.",
+            "claim": "A nontrivial function has matching AST source structure (literal contents preserved, comments and formatting ignored) in another module; captured values and contracts may differ.",
+            "lookalikes": [
+              "intentional domain-separated copies",
+              "bodies below three statements or 25 syntax nodes",
+              "doctor programs and build artifacts (exempt)"
+            ],
+            "needs": [
+              "structures"
+            ],
+            "onUnknown": "narrow"
+          },
+          {
+            "id": "environment-guessed-from-hostname-substring",
+            "description": "Environment routing decided by a hostname substring with a fixed fallback.",
+            "severity": "info",
+            "revision": 2,
+            "reportingUnit": "occurrence",
+            "needs": [
+              "calls"
+            ],
+            "onUnknown": "narrow",
+            "impact": "Every deployment host the substring does not anticipate falls through to the fallback environment - production traffic silently using local/dev settings, or vice versa. The corpus caught this 8 times across 2 PRs.",
+            "why": "Guessing environment from `host.includes(\"staging\")` encodes a naming convention as a behavior switch; opaque custom domains and renamed deployments break the guess with no error anywhere.",
+            "fix": "Read the environment from configuration (an explicit env var or build-time constant) and treat unknown values as errors, with the hostname heuristic at most a last-resort default.",
+            "claim": "A hostname substring test whose branch assigns or returns a URL-shaped constant.",
+            "lookalikes": [
+              "QA guards that throw",
+              "config that reads an explicit env var first"
+            ]
+          },
+          {
+            "id": "boolean-collapsed-into-three-state",
+            "description": "A nullish-defaulted boolean collapsed into a two-way ternary that feeds a three-state domain.",
+            "severity": "info",
+            "revision": 2,
+            "reportingUnit": "occurrence",
+            "needs": [
+              "calls"
+            ],
+            "onUnknown": "narrow",
+            "impact": "false from 'not detected' and false from 'explicitly refused' become the same state - downstream logic treats unknown as negative, 8 findings across 4 PRs in the corpus.",
+            "why": "`x ?? detect()` yields boolean | undefined, but `x === true ? A : B` maps both false and undefined to B. The three-state union was written knowing the difference; the collapse forgets it.",
+            "fix": "Branch on the actual three states: `typeof x === \"boolean\" ? (x ? A : B) : C` - or model the source as an explicit tri-state from the start.",
+            "claim": "A ?? -defaulted boolean later branched with `=== true ?` to two outcomes.",
+            "lookalikes": [
+              "typeof-guarded three-state branches",
+              "booleans with no nullish default"
+            ]
+          },
+          {
+            "id": "prefix-overlapping-substring-match",
+            "description": "An OR-chain of substring tests whose literals overlap by prefix.",
+            "severity": "warning",
+            "revision": 2,
+            "reportingUnit": "occurrence",
+            "needs": [
+              "calls"
+            ],
+            "onUnknown": "narrow",
+            "impact": "`includes(\"referral\") || includes(\"refer\")` also matches 'reference', 'referee', 'preferred' - the classifier accepts unrelated words and the stem list grows by accretion. 5 findings across 5 PRs.",
+            "why": "The shorter stem subsumes the longer one entirely and both subsume words nobody meant. Substring matching has no word boundary, so every added stem widens the net silently.",
+            "fix": "Match whole tokens: split the text and compare exact membership, or use a word-bounded regex (\\breferral\\b) - one explicit list, no accidental vocabulary.",
+            "claim": "An OR-chain of substring tests whose literals overlap by prefix.",
+            "lookalikes": [
+              "non-overlapping literals",
+              "word-bounded regexes"
+            ]
+          },
+          {
+            "id": "export-without-any-consumer",
+            "description": "An exported binding with no consumer found within supported coverage - a review candidate.",
+            "severity": "info",
+            "revision": 2,
+            "reportingUnit": "occurrence",
+            "impact": "Likely dead public surface: code that looks load-bearing, is maintained, reviewed, and shipped - but no consumer was found. The corpus caught this 5 times across 4 PRs.",
+            "why": "Generated code over-exports ('might be useful'), and nothing in the toolchain reports an export with zero consumers. The host resolves supported consumer edges by module identity and exposes coverage limits; this is a candidate, not a verdict.",
+            "fix": "Review whether this export is intentional or externally/framework consumed; declare entryPoints in any-doctor.analysis.json where appropriate. Only change it after checking side effects and contracts. This finding does not authorize deleting its module or initializer.",
+            "needs": [
+              "consumers"
+            ],
+            "claim": "An authored exported binding with no observed local, runtime, test, type or re-export consumer, public exposure, or affected uncertainty in the host snapshot.",
+            "lookalikes": [
+              "entry-point files",
+              "test-only consumers (always reference evidence)",
+              "namespace member usage",
+              "string-built references"
+            ],
+            "onUnknown": "narrow"
+          },
+          {
+            "id": "named-import-without-reference",
+            "description": "A named import with zero references (value, JSX, and type positions all resolve) and no textual trace.",
+            "severity": "warning",
+            "revision": 1,
+            "reportingUnit": "occurrence",
+            "impact": "Dead dependency surface: the import suggests usage the module does not have, and removing the last real import from a module can change its initialization order. 5 findings across 3 PRs.",
+            "why": "Imports accumulate during generation and refactoring; TypeScript only reports these with noUnusedLocals enabled, which most repos never turn on. The identity engine resolves JSX and type-position references, and a whole-word occurrence guard backstops what no resolver sees - a finding means BOTH layers found nothing.",
+            "fix": "Remove the specifier (keep the import statement if other specifiers remain or the module has side effects).",
+            "needs": [
+              "bindings"
+            ],
+            "claim": "A named import with zero references (value, JSX, and type positions all resolve) and no whole-word trace in the file.",
+            "lookalikes": [
+              "type-position usage",
+              "JSX usage",
+              "string-built references"
+            ],
+            "onUnknown": "narrow"
+          },
+          {
+            "id": "unread-local-binding",
+            "description": "A non-exported local binding that is never read anywhere in its file.",
+            "severity": "info",
+            "revision": 2,
+            "reportingUnit": "occurrence",
+            "impact": "Computation whose result nobody uses - constants, derived values, whole call results assigned and forgotten. The corpus found these as rate-limit constants and computed guards left behind by refactors.",
+            "why": "Bindings created for a plan the code abandoned. Side-effecting initializers are deliberately exempt (the call may matter even when the value does not).",
+            "fix": "Delete the binding; if its initializer has side effects, keep the expression and drop the assignment.",
+            "needs": [
+              "bindings",
+              "calls"
+            ],
+            "claim": "A non-exported, non-excluded, non-underscore local binding never read in its file, with a side-effect-free initializer.",
+            "lookalikes": [
+              "object-rest exclusions",
+              "side-effecting initializers",
+              "underscore-prefixed names",
+              "exported bindings"
+            ],
+            "onUnknown": "narrow"
+          },
+          {
+            "id": "unanchored-abbreviation-regex",
+            "description": "A short case-insensitive regex tested against text without word boundaries.",
+            "severity": "info",
+            "revision": 2,
+            "reportingUnit": "occurrence",
+            "needs": [
+              "calls"
+            ],
+            "onUnknown": "narrow",
+            "impact": "/ai/i matches 'said', 'wait', 'chair' - an abbreviation filter that accepts common words wholesale. 4 findings across 4 PRs.",
+            "why": "Short stems need boundaries; without them the regex is a substring test wearing a regex costume, and case-insensitivity widens it further.",
+            "fix": "Anchor it: /\\bai\\b/i - or match against whole tokens after splitting.",
+            "claim": "A 2-5 letter case-insensitive regex without anchors or word boundaries used with .test()/.match().",
+            "lookalikes": [
+              "word-bounded patterns",
+              "patterns six letters or longer"
+            ]
+          }
+        ]
+      }
+    },
+    "findings": [
+      {
+        "rule": "export-without-any-consumer",
+        "file": "src/hooks/useChat.ts",
+        "line": 4,
+        "column": 7,
+        "message": "candidate: no consumer found for useChat within supported captured coverage (including tests, generated modules, types and re-exports). Exclusions: node_modules/**, .*/**. Undeclared external/framework usage and module side effects require review; this is not deletion authorization."
+      },
+      {
+        "rule": "named-import-without-reference",
+        "file": "src/hooks/useChat.ts",
+        "line": 1
+      },
+      {
+        "rule": "export-without-any-consumer",
+        "file": "src/lib/ai/client.ts",
+        "line": 4,
+        "column": 13,
+        "message": "candidate: no consumer found for openai within supported captured coverage (including tests, generated modules, types and re-exports). Exclusions: node_modules/**, .*/**. Undeclared external/framework usage and module side effects require review; this is not deletion authorization."
+      },
+      {
+        "rule": "export-without-any-consumer",
+        "file": "src/lib/ai/client.ts",
+        "line": 5,
+        "column": 13,
+        "message": "candidate: no consumer found for anthropic within supported captured coverage (including tests, generated modules, types and re-exports). Exclusions: node_modules/**, .*/**. Undeclared external/framework usage and module side effects require review; this is not deletion authorization."
+      },
+      {
+        "rule": "export-without-any-consumer",
+        "file": "src/schemas/user.ts",
+        "line": 3,
+        "column": 13,
+        "message": "candidate: no consumer found for userSchema within supported captured coverage (including tests, generated modules, types and re-exports). Exclusions: node_modules/**, .*/**. Undeclared external/framework usage and module side effects require review; this is not deletion authorization."
+      },
+      {
+        "rule": "export-without-any-consumer",
+        "file": "src/services/chat.ts",
+        "line": 6,
+        "column": 7,
+        "message": "candidate: no consumer found for summarize within supported captured coverage (including tests, generated modules, types and re-exports). Exclusions: node_modules/**, .*/**. Undeclared external/framework usage and module side effects require review; this is not deletion authorization."
+      },
+      {
+        "rule": "export-without-any-consumer",
+        "file": "src/utils/sync.ts",
+        "line": 1,
+        "column": 7,
+        "message": "candidate: no consumer found for syncLocal within supported captured coverage (including tests, generated modules, types and re-exports). Exclusions: node_modules/**, .*/**. Undeclared external/framework usage and module side effects require review; this is not deletion authorization."
+      },
+      {
+        "rule": "export-without-any-consumer",
+        "file": "src/utils/sync.ts",
+        "line": 9,
+        "column": 7,
+        "message": "candidate: no consumer found for prefetch within supported captured coverage (including tests, generated modules, types and re-exports). Exclusions: node_modules/**, .*/**. Undeclared external/framework usage and module side effects require review; this is not deletion authorization."
+      },
+      {
+        "rule": "export-without-any-consumer",
+        "file": "src/utils/sync.ts",
+        "line": 13,
+        "column": 7,
+        "message": "candidate: no consumer found for hydrate within supported captured coverage (including tests, generated modules, types and re-exports). Exclusions: node_modules/**, .*/**. Undeclared external/framework usage and module side effects require review; this is not deletion authorization."
+      }
+    ],
+    "semantic": {
+      "protocolVersion": 1,
+      "provider": {
+        "id": "any-doctor/syntax-flow",
+        "version": "1",
+        "available": true,
+        "dependencies": [
+          {
+            "id": "oxc-parser",
+            "version": "0.149.0"
+          },
+          {
+            "id": "@typescript-eslint/scope-manager",
+            "version": "8.70.0"
+          }
+        ]
+      },
+      "capabilities": [
+        {
+          "name": "structures",
+          "available": true
+        },
+        {
+          "name": "calls",
+          "available": true
+        },
+        {
+          "name": "consumers",
+          "available": true
+        },
+        {
+          "name": "bindings",
+          "available": true
+        }
+      ],
+      "recipes": [],
+      "narrowed": [],
+      "incomplete": false,
+      "execution": {
+        "semanticQueries": 0,
+        "modelRequests": 12,
+        "modelCacheHits": 6
+      }
+    },
+    "results": [
+      {
+        "name": "suppresses a two-statement generic slug helper even with a long signature",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "degraded: duplicate check abstains without syntax facts",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "accepts same-named helpers with different bodies",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "accepts trivial bodies and doctors/ directory copies",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "flags environment routing from a hostname substring",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "accepts environment read from explicit configuration",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "flags a nullish-defaulted boolean collapsed into a two-way ternary",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "accepts an explicit three-state branch",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "flags OR-chained substring literals that overlap by prefix",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "accepts non-overlapping literals and word-bounded regexes",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "flags a short unanchored case-insensitive stem used with .test()",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "accepts word-bounded and long patterns",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "flags an exported helper no file imports or references",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "accepts an exported helper imported by another module",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "accepts an exported helper used within its own module",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "entry-point files are exempt from dead-export",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "without the identity engine the check narrows to silence",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "flags a named import never referenced in its module",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "accepts imports used in value or type positions",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "without the identity engine unused imports narrow to silence",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "flags a never-read local constant",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "accepts a read binding and exempts side-effect initializers",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "without the identity engine unread locals narrow to silence",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "reviewer: JSX component use after a closing tag is a reference",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "reviewer: destructured export consumed elsewhere",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "reviewer: intentional object-rest field exclusion is not unread",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "reviewer: semicolon inside type annotation is still one export",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "reviewer: dynamic import consumes the module's exports",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "reviewer: a throwing QA guard is not environment routing",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "reviewer: helpers differing only in literal values are not identical",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "default scope: test consumers count but test diagnostics do not",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "locations: two substantial validation copies in one file and another module",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "locations: two exports in a module",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "locations: two unread locals",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "locations: two unused named imports",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "locations: two overlapping substring lines",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "locations: two hostname routing lines",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "locations: two boolean collapse lines",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "locations: two unbounded abbreviation lines",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "shared call facts preserve hostname routing across formatting",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "shared value facts preserve overlapping substring chains across lines",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "overlapping substrings on different receivers stay silent",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "shared value facts preserve multiline tri-state collapse",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "a later boolean write prevents a stale tri-state finding",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "multiline side-effecting initializers are not unread values",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "regex check follows the actual multiline test receiver",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "an unrelated abbreviation literal beside another test stays silent",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "shared innocent corpus (12 files)",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "location coverage: identical-helper-body-in-two-modules",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "location coverage: environment-guessed-from-hostname-substring",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "location coverage: boolean-collapsed-into-three-state",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "location coverage: prefix-overlapping-substring-match",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "location coverage: export-without-any-consumer",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "location coverage: named-import-without-reference",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "location coverage: unread-local-binding",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      },
+      {
+        "name": "location coverage: unanchored-abbreviation-regex",
+        "ok": true,
+        "missing": [],
+        "unexpected": []
+      }
+    ]
+  }
+}

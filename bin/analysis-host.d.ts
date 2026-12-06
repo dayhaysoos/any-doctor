@@ -13,8 +13,21 @@ export interface AnalysisRequestBody {
     sourceDigest?: unknown;
     expression?: unknown;
     query?: unknown;
+    requests?: unknown;
+}
+export interface SemanticResponse {
+    semantic: SemanticResult<IdentityValue | {
+        matches: boolean;
+    } | ValuePathValue | ValueDisposition | ResourceLifetime | OptionPresence | RecipeDecision>;
+    execution?: {
+        modelRequests: number;
+        modelCacheHits: number;
+    };
+    subject?: SourceRange;
 }
 export type AnalysisResponse = {
+    batch: SemanticResponse[];
+} | {
     project: ProjectConsumers;
 } | {
     structures: FunctionStructure[];
@@ -28,16 +41,7 @@ export type AnalysisResponse = {
     file: AnalysisSpans;
 } | {
     file: AnalysisCalls;
-} | {
-    semantic: SemanticResult<IdentityValue | {
-        matches: boolean;
-    } | ValuePathValue | ValueDisposition | ResourceLifetime | OptionPresence | RecipeDecision>;
-    execution?: {
-        modelRequests: number;
-        modelCacheHits: number;
-    };
-    subject?: SourceRange;
-} | {
+} | SemanticResponse | {
     error: string;
 };
 export declare function handleAnalysisRequest(req: AnalysisRequestBody, mode: Mode, analyzer?: Analyzer, status?: Status, spansAnalyzer?: SpansAnalyzer, callsAnalyzer?: typeof analyzeCalls): AnalysisResponse;

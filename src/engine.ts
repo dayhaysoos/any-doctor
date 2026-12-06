@@ -1,3 +1,5 @@
+import { DOCTOR_LIMITS } from "./doctor-limits.js";
+import { HOST_LIMITS } from "./host-limits.js";
 import { spawnSync } from "child_process";
 import * as fs from "fs";
 import { createRequire } from "module";
@@ -139,13 +141,13 @@ export type EngineResult = { ok: true; matches: RawSgMatch[] } | { ok: false; er
 // an ast-grep bug instead of a buffer bug. The ceiling exists so a runaway
 // pattern (matching near-every node of a monorepo) fails loudly here
 // instead of buffering without end.
-const MAX_BUFFER_BYTES = 256 * 1024 * 1024;
+const MAX_BUFFER_BYTES = DOCTOR_LIMITS.responseBytes;
 
 // ast-grep renamed its binary; old installs only have `sg`. Try the new
 // name first (no deprecation warning on stderr), fall back once. The
 // spawn options are one const so the fallback cannot drift from the
 // first try.
-const SPAWN_OPTS = { encoding: "utf8" as const, timeout: 120000, maxBuffer: MAX_BUFFER_BYTES };
+const SPAWN_OPTS = { encoding: "utf8" as const, timeout: HOST_LIMITS.operationMs, maxBuffer: MAX_BUFFER_BYTES };
 
 function invoke(args: string[], root: string) {
   const bundled = resolveAstGrepBinary();

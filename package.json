@@ -17,7 +17,8 @@
     "build": "tsc -p tsconfig.json && node -e \"const fs=require('fs');['bin/cli.js','bin/doctor-loader.mjs'].forEach(f=>fs.chmodSync(f,0o755))\"",
     "prepublishOnly": "npm run build && npm test",
     "pretest": "npm run build",
-    "test": "node --test"
+    "test": "node --test --test-concurrency=4",
+    "test:security": "npm run build && node --test test/quickjs-prototype.test.mjs test/quickjs-cleanup.test.mjs test/quickjs-limits.test.mjs"
   },
   "files": [
     "bin",
@@ -43,6 +44,7 @@
     "eslint-scope": "^9.1.2",
     "eslint-visitor-keys": "^5.0.1",
     "get-east-asian-width": "1.6.0",
+    "quickjs-emscripten": "0.32.0",
     "typescript": "^5.9.3"
   },
   "optionalDependencies": {

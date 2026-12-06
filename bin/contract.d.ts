@@ -462,6 +462,13 @@ export interface DoctorCtx {
         callIdentity(file: string, expression: ExpressionRef, query: IdentityQuery): SemanticResult<{
             matches: boolean;
         }>;
+        /** Up to 128 independent questions against one captured file, in input order. */
+        callIdentityBatch(file: string, requests: {
+            expression: ExpressionRef;
+            query: IdentityQuery;
+        }[]): SemanticResult<{
+            matches: boolean;
+        }>[];
         /** Resolve one static property path through supported local aliases and
          * ordered object spreads as it exists at an exact observation site. */
         valueAtPath(file: string, subject: ExpressionRef, query: ValuePathQuery): SemanticResult<ValuePathValue>;

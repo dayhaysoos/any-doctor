@@ -1,1 +1,1 @@
-export declare function confineProcess(): void;
+export {};

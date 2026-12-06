@@ -1,3 +1,5 @@
+import { boundedJson } from "./host-limits.js";
+import { DOCTOR_LIMITS } from "./doctor-limits.js";
 import { readAnalysisConfig, fileRole, matchesPath } from "./file-scope.js";
 import * as path from "path";
 import { decodeSearchOp, includeTestsFor, isTestPath, SEARCH_REQUEST, searchBase, withinBase } from "./contract.js";
@@ -31,7 +33,7 @@ export function handleSearchLine(line, mode, engine = runEngine) {
     if ("error" in decoded)
         return JSON.stringify({ error: decoded.error });
     if (decoded.op === "analysis") {
-        return JSON.stringify(handleAnalysisRequest({ kind: req.kind, file: req.file, root: req.root, sourceDigest: req.sourceDigest, expression: req.expression, query: req.query }, mode));
+        return boundedJson(handleAnalysisRequest({ kind: req.kind, file: req.file, root: req.root, sourceDigest: req.sourceDigest, expression: req.expression, query: req.query, requests: req.requests }, mode), DOCTOR_LIMITS.responseBytes - 1024);
     }
     const language = typeof req.language === "string" ? req.language : "TypeScript";
     const query = decoded.op === "rule"
@@ -45,7 +47,7 @@ export function handleSearchLine(line, mode, engine = runEngine) {
     const config = readAnalysisConfig(root);
     const eligible = r.matches.filter(m => fileRole(matchRel(root, m), config) !== "generated" && !config.exclude.some(p => matchesPath(matchRel(root, m), p)));
     const matches = (mode.kind === "verify" && req.includeTests === false ? false : includeTestsFor(mode)) ? eligible : eligible.filter((m) => !isTestPath(matchRel(root, m)));
-    return JSON.stringify({ matches });
+    return boundedJson({ matches }, DOCTOR_LIMITS.responseBytes - 1024);
 }
 // Engine paths arrive root-prefixed or already root-relative; either way
 // the predicate answers on the path relative to the search root. A match

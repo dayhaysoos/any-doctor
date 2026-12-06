@@ -14,7 +14,7 @@ export declare function authoringCatalog(): {
         purpose: string;
         limits?: string[];
         outcomes?: string[];
-        name: "bindings" | "calls" | "identity" | "option-presence" | "resource-lifetime" | "value-disposition" | "consumers" | "spans" | "value-path" | "structures";
+        name: "calls" | "bindings" | "identity" | "option-presence" | "resource-lifetime" | "value-disposition" | "consumers" | "spans" | "value-path" | "structures";
     }[];
     recipes: {
         requires: string[];

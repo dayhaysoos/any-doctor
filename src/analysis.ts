@@ -1,4 +1,6 @@
 import { callStructure } from "./call-structure.js";
+import { HOST_LIMITS, HostResourceLimit, syntaxNodeCount } from "./host-limits.js";
+import { DOCTOR_LIMITS } from "./doctor-limits.js";
 import { createRequire } from "module";
 import { AnalysisFile, AnalysisSpans, AnalysisCalls, CallInfo, CallTarget, FunctionInfo, OperandInfo, SourceRange, BindingInfo, BindingRef, SpanInfo } from "./contract.js";
 
@@ -97,9 +99,10 @@ export type SpansResult = { ok: true; file: AnalysisSpans } | { ok: false; error
 // reporting when present), and the range fields eslint-scope expects.
 type ParsedProgram = { ok: true; program: Node } | { ok: false; error: string };
 
-function parseProgram(stack: LoadedStack, file: string, source: string): ParsedProgram {
+function parseProgram(stack: LoadedStack, file: string, source: string, maxNodes: number = HOST_LIMITS.astNodes): ParsedProgram {
   if (stack.error !== undefined) return { ok: false, error: stack.error };
   try {
+    if (Buffer.byteLength(source) > DOCTOR_LIMITS.fileBytes) throw new HostResourceLimit("parser source bytes");
     const lang = /\.tsx$/i.test(file) ? "tsx"
       : /\.(?:jsx?|mjs|cjs)$/i.test(file) ? "jsx"
       : /\.d\.ts$/i.test(file) ? "dts"
@@ -110,6 +113,7 @@ function parseProgram(stack: LoadedStack, file: string, source: string): ParsedP
       return { ok: false, error: `analysis failed to parse ${file}: ${parsed.errors[0].message}` };
     }
     const program = parsed.program as Node;
+    syntaxNodeCount(program, maxNodes);
     addRanges(program as Record<string, unknown>);
     return { ok: true, program };
   } catch (e) {
@@ -532,9 +536,9 @@ const FUNCTION_EXPRESSIONS = new Set(["FunctionDeclaration", "FunctionExpression
 const TRANSPARENT_EXPRESSIONS = new Set(["TSAsExpression", "TSTypeAssertion", "TSNonNullExpression", "TSSatisfiesExpression", "ChainExpression", "ParenthesizedExpression"]);
 
 /** Host-only AST/scope seam. Doctors receive bounded derived facts, never ASTs. */
-export function analyzeSyntax(file: string, source: string) {
+export function analyzeSyntax(file: string, source: string, maxNodes: number = HOST_LIMITS.astNodes) {
   const stack = loadStack();
-  const parsed = parseProgram(stack, file, source);
+  const parsed = parseProgram(stack, file, source, maxNodes);
   if (!parsed.ok) throw new Error(parsed.error);
   if (stack.error !== undefined) throw new Error(stack.error);
   try {

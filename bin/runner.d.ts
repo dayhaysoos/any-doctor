@@ -1,5 +1,6 @@
+import { type ChildProcess } from "child_process";
 import { Cause, Schema } from "effect";
-import { DoctorMeta, RunResult, VerifyRunResult } from "./contract.js";
+import { DoctorMeta, Mode, RunResult, VerifyRunResult } from "./contract.js";
 declare const ProgramMissing_base: Schema.Class<ProgramMissing, Schema.TaggedStruct<"ProgramMissing", {
     readonly programPath: Schema.String;
 }>, Cause.YieldableError>;
@@ -53,12 +54,18 @@ export interface MetaRead {
     meta: DoctorMeta | null;
     cause?: RunnerError;
 }
+export interface LoaderOutput {
+    status: number | null;
+    stdout: string;
+    stderr: string;
+}
 export declare function supportsPermissionModel(): Promise<boolean>;
 export declare function permissionArgs(allowTmpWrites: boolean): Promise<string[]>;
 export declare function deniedByPermissionModel(stderr: string): boolean;
 export declare function denialCapability(stderr: string): string;
+export declare function collectLoaderOutput(child: ChildProcess, mode: Mode, signal?: AbortSignal): Promise<LoaderOutput>;
 export declare function runDoctor(options: RunOptions): Promise<RunResult>;
-export declare const DOCTOR_POOL_SIZE = 4;
+export declare const DOCTOR_POOL_SIZE = 2;
 export type CohortRun = {
     ok: true;
     options: RunOptions;

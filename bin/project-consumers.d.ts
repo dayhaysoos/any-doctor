@@ -21,6 +21,10 @@ export interface ProjectConsumers {
         sourceDigests: Record<string, string>;
         durationMs: number;
         sourceBytes: number;
+        work: {
+            syntaxNodes: number;
+            graphEntries: number;
+        };
     };
 }
 /** One graph per SDK scan. All reads are captured before graph construction. */

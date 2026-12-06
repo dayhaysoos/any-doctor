@@ -1,3 +1,5 @@
+import { BoundedCache, HOST_LIMITS, HostResourceLimit, measureData } from "./host-limits.js";
+import { DOCTOR_LIMITS, readBoundedFile } from "./doctor-limits.js";
 import { createHash } from "node:crypto";
 import { projectConsumers } from "./project-consumers.js";
 import { functionStructures } from "./function-structure.js";
@@ -8,12 +10,12 @@ import { analysisStatus, analyzeBindings, analyzeSpans, analyzeCalls, semanticPr
 import { callIdentityResult, identityResult, optionPresenceResult, recipeEvaluationRuntime, resourceLifetimeResult, valueAtPathResult, valueDispositionResult } from "./doctor-sdk.js";
 import { RECIPE_DEFINITIONS } from "./recipe-definitions.js";
 import { parseIdentityQuery, parseOptionQuery } from "./semantic-query-parsers.js";
-// One cache per host process. The host lives in the runner process, so
+// One bounded cache per supervised host process, so
 // the lifetime is the any-doctor invocation; across a cohort's doctors
 // the same unchanged file answers from memory.
-const modelCache = new Map();
-const callsCache = new Map();
-const spansCache = new Map();
+const modelCache = new BoundedCache(HOST_LIMITS.modelCacheBytes / 3);
+const callsCache = new BoundedCache(HOST_LIMITS.modelCacheBytes / 3);
+const spansCache = new BoundedCache(HOST_LIMITS.modelCacheBytes / 3);
 // Test seam: the model cache is keyed by content digest for the process
 // lifetime; tests bust it between cases. Invisible to slop's
 // default run. Consumer graphs include test evidence independently.
@@ -44,7 +46,6 @@ const semanticHandlers = {
     ...recipeSemanticHandlers,
 };
 export function handleAnalysisRequest(req, mode, analyzer = analyzeBindings, status = analysisStatus, spansAnalyzer = analyzeSpans, callsAnalyzer = analyzeCalls) {
-    var _a;
     const base = searchBase(mode);
     const root = typeof req.root === "string" ? path.resolve(req.root) : "";
     if (base === "" || !withinBase(root, base)) {
@@ -56,6 +57,42 @@ export function handleAnalysisRequest(req, mode, analyzer = analyzeBindings, sta
         return s.available
             ? { available: true, ...(provider ? { provider } : {}) }
             : { available: false, reason: s.reason, ...(provider ? { provider } : {}) };
+    }
+    if (req.kind === "semantic-batch") {
+        if (!Array.isArray(req.requests) || req.requests.length > DOCTOR_LIMITS.batchItems)
+            throw new HostResourceLimit("batch items");
+        if (typeof req.file !== "string" || !req.file)
+            return { error: "batch needs a file" };
+        // Validate the complete operation list before reading or computing a model.
+        const operations = req.requests.map(item => {
+            if (!item || typeof item !== "object" || typeof item.kind !== "string" || !Object.hasOwn(semanticHandlers, item.kind))
+                throw new Error("invalid semantic batch operation");
+            const expression = parseExpression(item.expression);
+            const evaluate = semanticHandlers[item.kind](item.query);
+            return { expression, evaluate };
+        });
+        if (!status().available)
+            return { batch: operations.map(() => ({ semantic: { version: SEMANTIC_RESULT_VERSION, status: "unknown", reason: "analysis-unavailable" } })) };
+        if (typeof req.sourceDigest !== "string")
+            return { error: "batch requires source digest" };
+        const abs = path.resolve(root, req.file);
+        if (!withinDir(abs, root))
+            return { error: "analysis file outside root" };
+        const model = cachedModel(abs, root, callsCache, callsAnalyzer, req.file, req.sourceDigest);
+        const batch = [];
+        let bytes = 0;
+        for (const operation of operations) {
+            const result = evaluateSemantic(req.file, operation.expression, operation.evaluate, model);
+            bytes += measureData(result, DOCTOR_LIMITS.responseBytes - bytes, false);
+            batch.push(result);
+        }
+        // Preserve per-question reuse statistics: only the first question can
+        // acquire a model; later questions reuse that same captured model.
+        for (let i = 1; i < batch.length; i++) {
+            if (batch[i].execution)
+                batch[i].execution = { modelRequests: 0, modelCacheHits: "error" in model ? 0 : 1 };
+        }
+        return { batch };
     }
     const semantic = typeof req.kind === "string" && Object.hasOwn(semanticHandlers, req.kind)
         ? semanticHandlers[req.kind] : undefined;
@@ -76,7 +113,7 @@ export function handleAnalysisRequest(req, mode, analyzer = analyzeBindings, sta
             const abs = path.resolve(root, req.file);
             if (!withinDir(abs, root) || !withinDir(fs.realpathSync(abs), fs.realpathSync(root)))
                 return { error: "analysis file outside root" };
-            const digest = createHash("sha256").update(fs.readFileSync(abs)).digest("hex");
+            const digest = createHash("sha256").update(readBoundedFile(abs, DOCTOR_LIMITS.fileBytes)).digest("hex");
             if (digest !== req.sourceDigest)
                 return { error: `source changed during analysis: ${req.file}` };
         }
@@ -95,7 +132,7 @@ export function handleAnalysisRequest(req, mode, analyzer = analyzeBindings, sta
             const abs = path.resolve(root, req.file);
             if (!withinDir(abs, root) || !withinDir(fs.realpathSync(abs), fs.realpathSync(root)))
                 return { error: "structure file is outside root" };
-            return { structures: functionStructures(req.file, fs.readFileSync(abs, "utf8")) };
+            return { structures: functionStructures(req.file, readBoundedFile(abs, DOCTOR_LIMITS.fileBytes)) };
         }
         catch (e) {
             return { error: String(e) };
@@ -113,25 +150,9 @@ export function handleAnalysisRequest(req, mode, analyzer = analyzeBindings, sta
             const expression = parseExpression(req.expression);
             const evaluate = semantic(req.query);
             if (!expression || !evaluate)
-                return {
-                    semantic: { version: SEMANTIC_RESULT_VERSION, status: "unknown", reason: "unsupported-expression" },
-                    execution: { modelRequests: 0, modelCacheHits: 0 },
-                };
+                return { semantic: { version: SEMANTIC_RESULT_VERSION, status: "unknown", reason: "unsupported-expression" } };
             const model = cachedModel(abs, root, callsCache, callsAnalyzer, req.file, req.sourceDigest);
-            if ("error" in model)
-                return {
-                    semantic: { version: SEMANTIC_RESULT_VERSION, status: "unknown", reason: model.sourceChanged ? "source-changed" : "provider-failure" },
-                    execution: { modelRequests: model.sourceChanged ? 0 : 1, modelCacheHits: 0 },
-                };
-            const execution = { modelRequests: model.cacheHit ? 0 : 1, modelCacheHits: model.cacheHit ? 1 : 0 };
-            const value = (_a = model.file.structure.flow.values.find(item => item.id === expression.id && item.start === expression.start && item.end === expression.end)) !== null && _a !== void 0 ? _a : model.file.structure.flow.values.find(item => item.start === expression.start && item.end === expression.end);
-            const subject = value === undefined ? undefined : rangeOf(value);
-            try {
-                return { semantic: evaluate(req.file, model.source, model.file, expression), execution, ...(subject ? { subject } : {}) };
-            }
-            catch {
-                return { semantic: { version: SEMANTIC_RESULT_VERSION, status: "unknown", reason: "provider-failure" }, execution, ...(subject ? { subject } : {}) };
-            }
+            return evaluateSemantic(req.file, expression, evaluate, model);
         }
         if (req.kind === "bindings") {
             const model = cachedModel(abs, root, modelCache, analyzer, req.file, typeof req.sourceDigest === "string" ? req.sourceDigest : undefined);
@@ -145,6 +166,28 @@ export function handleAnalysisRequest(req, mode, analyzer = analyzeBindings, sta
         return "error" in model ? model : { file: model.file };
     }
     return { error: `unknown analysis kind ${JSON.stringify(req.kind)} — known kinds: ${["available", "bindings", "spans", "calls", "project", "structures", ...Object.keys(semanticHandlers)].join(", ")}` };
+}
+function evaluateSemantic(file, expression, evaluate, model) {
+    var _a;
+    if (!expression || !evaluate)
+        return { semantic: { version: SEMANTIC_RESULT_VERSION, status: "unknown", reason: "unsupported-expression" } };
+    if ("error" in model) {
+        if (model.error.includes("limit exceeded"))
+            throw new HostResourceLimit("semantic model admission");
+        return { semantic: { version: SEMANTIC_RESULT_VERSION, status: "unknown", reason: model.sourceChanged ? "source-changed" : "provider-failure" },
+            execution: { modelRequests: model.sourceChanged ? 0 : 1, modelCacheHits: 0 } };
+    }
+    const execution = { modelRequests: model.cacheHit ? 0 : 1, modelCacheHits: model.cacheHit ? 1 : 0 };
+    const value = (_a = model.file.structure.flow.values.find(item => item.id === expression.id && item.start === expression.start && item.end === expression.end)) !== null && _a !== void 0 ? _a : model.file.structure.flow.values.find(item => item.start === expression.start && item.end === expression.end);
+    const subject = value === undefined ? undefined : rangeOf(value);
+    try {
+        return { semantic: evaluate(file, model.source, model.file, expression), execution, ...(subject ? { subject } : {}) };
+    }
+    catch (error) {
+        if (error instanceof HostResourceLimit)
+            throw error;
+        return { semantic: { version: SEMANTIC_RESULT_VERSION, status: "unknown", reason: "provider-failure" }, execution, ...(subject ? { subject } : {}) };
+    }
 }
 function parseDispositionQuery(value) {
     if (!value || typeof value !== "object")
@@ -168,26 +211,29 @@ function parseExpression(value) {
 function cachedModel(abs, root, cache, compute, relFile, expectedDigest) {
     let source;
     let digest;
+    // Models contain root-relative file identities. Nested targets can name the
+    // same absolute file differently while sharing this host process.
+    const cacheKey = root + "\0" + abs;
     try {
         if (!withinDir(fs.realpathSync(abs), fs.realpathSync(root)))
             return { error: "analysis file outside root" };
-        source = fs.readFileSync(abs, "utf8");
+        source = readBoundedFile(abs, DOCTOR_LIMITS.fileBytes);
         digest = createHash("sha256").update(source).digest("hex");
         if (expectedDigest !== undefined && digest !== expectedDigest) {
             return { error: `source changed during analysis: ${relFile}`, sourceChanged: true };
         }
-        const cached = cache.get(abs);
+        const cached = cache.get(cacheKey);
         if (cached && cached.digest === digest)
             return { file: cached.file, source, cacheHit: true };
     }
-    catch {
-        return { error: `ctx.analysis failed: cannot read ${relFile}` };
+    catch (error) {
+        return { error: error instanceof Error && /limit exceeded/.test(error.message) ? error.message : `ctx.analysis failed: cannot read ${relFile}` };
     }
     const rel = path.relative(root, abs);
     const r = compute(rel, source);
     if (!r.ok)
         return { error: r.error };
-    cache.set(abs, { digest, file: r.file });
+    cache.set(cacheKey, { digest, file: r.file });
     return { file: r.file, source, cacheHit: false };
 }
 function rangeOf(value) {
