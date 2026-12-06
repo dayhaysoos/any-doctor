@@ -32,10 +32,14 @@ What happens:
 
 `evil.mjs` imports `node:https` (network) and calls `fs.writeFileSync`
 (file write); `bad.mjs` shells out with `execSync` (subprocess). Their
-payloads can never fire: the gate statically scans each program before
-execution and refuses it, in every mode — and under the hood, doctors also
-execute under Node's permission model, which denies writes and subprocesses
-at the process level even if a payload evades the scan (worker threads
-exist only as the import guard's carrier and inherit every denial). A
-doctor's entire legitimate world is the repo on disk via `ctx`; anything
-beyond that is out of contract.
+recognized prohibited operations are refused by the static gate. Every doctor
+and fixture module executes in QuickJS/WASM with validated SDK methods and
+copied data. The guest has no Node, network, filesystem-write, subprocess, or
+environment APIs. Reads are limited to the authorized source inventory through
+`ctx`; initialization failure stops execution with no Node fallback.
+
+Static scanning and Node host permissions are additional defenses, not the
+hostile-code boundary. See [the runner boundary](../docs/quickjs-prototype.md)
+for implemented limits and remaining host-resource work. Doctor explanations
+remain untrusted text; they do not authorize an agent to read secrets or run
+commands.

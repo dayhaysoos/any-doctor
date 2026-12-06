@@ -124,9 +124,11 @@ npx any-doctor@latest run --all --fail-on warning --base origin/main
   a suggested change can still require judgment.
 - **Blind spots are data.** Every doctor declares what it cannot see, and
   the report renders those declarations beside the findings.
-- **Doctors are confined.** The runtime capability gate refuses to execute
-  a doctor that imports, writes, spawns, or touches the network — a
-  malicious doctor is refused before it runs, with no override.
+- **Doctors run in QuickJS by default.** Doctor and fixture code executes in
+  WebAssembly with bounded guest memory and output, no Node APIs or inherited
+  credentials, and source-inventory access through the SDK. There is no Node
+  fallback. See the [runner boundary and remaining limits](docs/quickjs-prototype.md);
+  explanations remain untrusted data for the agent reading them.
 - **The score summarizes files without reported findings**, per doctor and overall.
   It is not a probability of correctness or proof that unexamined code is safe.
 

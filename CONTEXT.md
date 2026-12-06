@@ -117,15 +117,22 @@ diagnostics on stderr.
 
 ## Confinement
 
-The layered policy that makes a doctor program safe to execute. A doctor is
-a single self-contained file: it may not import anything, and everything
-else reaches it through `ctx`. The layers, in order: the static capability
-scan refuses named capabilities before execution; the run happens under
-Node's permission model (writes, subprocesses, and native addons denied;
-worker threads exist only as the import guard's carrier and inherit every
-denial); an import guard refuses every module resolution a doctor attempts;
-and the network globals are deleted from the process before doctor code
-runs. There is no override in any mode.
+Every Doctor and fixture module executes in QuickJS/WASM through the shared
+runner. The guest receives copied JSON and explicit SDK methods, with source
+inventory authorization, memory/output budgets, and no Node, network, or
+environment API. The child has a scrubbed environment. Initialization failures
+stop execution; no opt-out or Node fallback exists. Static scanning and Node
+host permission flags remain additional checks. This supersedes D17's original
+Node import-guard design, which `process.getBuiltinModule()` could bypass.
+
+Search and analysis execute in a separate supervised host process shared by
+active loaders. Its external operation deadline, bounded request queue, source
+and model admission, and bounded caches protect the CLI from synchronous host
+work. These controls do not establish a hard total-memory ceiling on every OS.
+
+See [the runner boundary](docs/quickjs-prototype.md) for exact limits and
+remaining host-resource/filesystem work. Findings can contain malicious text;
+this boundary cannot constrain a separate agent's tools.
 
 ## Finding
 

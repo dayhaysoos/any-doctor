@@ -664,3 +664,21 @@ no files because the population was not measured. Both `onUnknown: "skip"` and
 unmeasured scan. Provider-independent checks continue to run.
 
 A check that submits custom narrowing must declare at least one semantic `needs` capability or a recipe-implied need, including when it omits `capability` from the report. A supplied capability must match one of those needs. Violations fail with `invalid custom narrowing` before serialization.
+
+
+## Bounded semantic batches
+
+`ctx.analysis.callIdentityBatch(file, [{ expression, query }])` answers up to
+128 whole-call identity queries against one captured source model. Results are
+in input order, with the same known/unknown semantics as `callIdentity`.
+
+`ctx.recipes.batch(file, [{ name, expression, query, finding }])` evaluates up to
+128 registered recipes against the same captured file. Use the registered name
+(such as `required-or-recommended-option`), not the camel-case method name.
+Findings and coverage are recorded exactly as with individual recipe calls.
+
+Process successive chunks until all candidates have been covered. Batch size
+is a transport limit, not a repository partition; cross-file consumer analysis
+still uses the complete captured inventory. Every item counts toward finite
+work limits. Oversized batches fail rather than silently truncate. Single-query
+methods remain available.

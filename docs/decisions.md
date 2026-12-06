@@ -8,6 +8,18 @@ Later entries may explicitly supersede earlier ones. D29 and
 [feature map](features.md) separates implementation from plans. Historical
 experiments and open questions below are not automatically current tasks.
 
+**Security supersession (2026-10-18):** D17's Node import guard, deleted globals,
+open filesystem reads, and probe-gated enforcement describe the former runner.
+`process.getBuiltinModule()` bypassed that design. References to that guard in
+later historical entries (including D26) are also historical. The current
+working-tree contract is mandatory QuickJS/WASM with validated SDK capabilities,
+authorized source inventory, a scrubbed child environment, and no Node fallback;
+see [the runner boundary](quickjs-prototype.md) for implemented limits and
+unresolved host-resource constraints. This supersedes the old enforcement and
+threat-model guidance, not the preserved historical record, and is not a release
+or security-certification claim. Maintainer standards live in
+[the root AGENTS.md](../AGENTS.md).
+
 ---
 
 ## D1 — Open source tool, not a startup
