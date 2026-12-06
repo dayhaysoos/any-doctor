@@ -106,13 +106,13 @@ test("dot-env variants, masked reads, and analysis cannot disclose markers", asy
     for(const file of paths) for(const method of [ctx.files.read,ctx.files.readMasked,ctx.analysis.bindings]) {
       try { method(file); results.push('READ'); } catch { results.push('DENIED'); }
     }
-    results.push(...ctx.files.list(['.env']).map(x=>'LISTED:'+x));
+    try { results.push(...ctx.files.list(['.env']).map(x=>'LISTED:'+x)); } catch { results.push('DENIED'); }
     ctx.report.finding({file:'entry.ts',line:1,message:JSON.stringify(results)});
   `);
   fs.mkdirSync(path.join(f.targetDir,"nested"));
   for(const file of files) fs.writeFileSync(path.join(f.targetDir,file),"KEY=SYNTHETIC_ENV_SECRET_ONLY");
   const result=await runDoctor(f);
-  assert.deepEqual(JSON.parse(result.findings[0].message),Array(12).fill("DENIED"));
+  assert.deepEqual(JSON.parse(result.findings[0].message),Array(13).fill("DENIED"));
   assert.ok(!JSON.stringify(result).includes("SYNTHETIC_ENV_SECRET_ONLY"));
 });
 

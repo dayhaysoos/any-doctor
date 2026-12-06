@@ -3,6 +3,19 @@ import * as path from "node:path";
 import { DEFAULT_EXTS, isTestPath, withinDir } from "./contract.js";
 import { DOCTOR_LIMITS, readBoundedFile } from "./doctor-limits.js";
 import { HOST_LIMITS, HostResourceLimit } from "./host-limits.js";
+// The source inventory's extensions: the files a doctor may read, search,
+// analyze and report on. One list; the SDK's inventory, project analysis and
+// source authorization all take it from here.
+export const SOURCE_EXTENSIONS = [".ts", ".tsx", ".js", ".jsx", ".mjs", ".mts", ".cts", ".cjs"];
+const dotted = (extension) => (extension.startsWith(".") ? extension : "." + extension);
+export function isSourceExtension(extension) {
+    return typeof extension === "string" && SOURCE_EXTENSIONS.includes(dotted(extension));
+}
+// Diagnostic scope (D18): generated modules are never diagnostic targets and
+// test modules are only on request. File listing and search apply this one rule.
+export function inDiagnosticScope(role, includeTests) {
+    return role !== "generated" && (includeTests || role !== "test");
+}
 export function matchesPath(file, pattern) {
     const escaped = pattern
         .replace(/[.+^${}()|[\]\\]/g, "\\$&")
@@ -61,7 +74,7 @@ export function inventory(root, exts = DEFAULT_EXTS, config = readAnalysisConfig
         ".*/**",
         ...config.exclude,
     ]);
-    const extensions = new Set(exts.map((e) => (e.startsWith(".") ? e : "." + e)));
+    const extensions = new Set(exts.map(dotted));
     let visited = 0;
     let inventoryBytes = 0;
     const reservePath = (rel) => {
@@ -70,7 +83,7 @@ export function inventory(root, exts = DEFAULT_EXTS, config = readAnalysisConfig
             throw new HostResourceLimit("inventory path bytes");
     };
     const walk = (dir, depth = 0) => {
-        if (depth > 128)
+        if (depth > HOST_LIMITS.directoryDepth)
             throw new HostResourceLimit("directory depth");
         const handle = fs.opendirSync(dir);
         try {

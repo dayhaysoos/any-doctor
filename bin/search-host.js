@@ -1,8 +1,8 @@
 import { boundedJson } from "./host-limits.js";
 import { DOCTOR_LIMITS } from "./doctor-limits.js";
-import { readAnalysisConfig, fileRole, matchesPath } from "./file-scope.js";
+import { readAnalysisConfig, fileRole, inDiagnosticScope, matchesPath } from "./file-scope.js";
 import * as path from "path";
-import { decodeSearchOp, includeTestsFor, isTestPath, SEARCH_REQUEST, searchBase, withinBase } from "./contract.js";
+import { decodeSearchOp, includeTestsFor, isSearchLanguage, SEARCH_REQUEST, searchBase, withinBase } from "./contract.js";
 import { runEngine } from "./engine.js";
 import { handleAnalysisRequest } from "./analysis-host.js";
 // One request line in, one response body out (the SEARCH_RESULT sentinel
@@ -12,7 +12,7 @@ import { handleAnalysisRequest } from "./analysis-host.js";
 // is a loud error, never a silent pattern search. Analysis requests route
 // to the sibling analysis host.
 export function handleSearchLine(line, mode, engine = runEngine) {
-    var _a, _b, _c, _d;
+    var _a, _b, _c, _d, _e;
     if (!line.startsWith(SEARCH_REQUEST))
         return null;
     let req;
@@ -35,25 +35,22 @@ export function handleSearchLine(line, mode, engine = runEngine) {
     if (decoded.op === "analysis") {
         return boundedJson(handleAnalysisRequest({ kind: req.kind, file: req.file, root: req.root, sourceDigest: req.sourceDigest, expression: req.expression, query: req.query, requests: req.requests }, mode), DOCTOR_LIMITS.responseBytes - 1024);
     }
-    const language = typeof req.language === "string" ? req.language : "TypeScript";
+    // Search is a read path. Only source grammars are answered; see SEARCH_LANGUAGES.
+    const language = (_b = req.language) !== null && _b !== void 0 ? _b : "TypeScript";
+    if (!isSearchLanguage(language))
+        return JSON.stringify({ error: "ctx.search failed: unsupported search language" });
     const query = decoded.op === "rule"
-        ? { op: decoded.op, rule: ((_b = req.rule) !== null && _b !== void 0 ? _b : {}) }
+        ? { op: decoded.op, rule: ((_c = req.rule) !== null && _c !== void 0 ? _c : {}) }
         : decoded.op === "rules"
-            ? { op: decoded.op, rules: ((_c = req.rules) !== null && _c !== void 0 ? _c : []) }
-            : { op: decoded.op, pattern: String((_d = req.pattern) !== null && _d !== void 0 ? _d : "") };
+            ? { op: decoded.op, rules: ((_d = req.rules) !== null && _d !== void 0 ? _d : []) }
+            : { op: decoded.op, pattern: String((_e = req.pattern) !== null && _e !== void 0 ? _e : "") };
     const r = engine(query, language, root);
     if (!r.ok)
         return JSON.stringify({ error: r.error });
+    // Diagnostic scope: generated and excluded modules never answer, tests only
+    // on request. The engine already names files root-relative.
     const config = readAnalysisConfig(root);
-    const eligible = r.matches.filter(m => fileRole(matchRel(root, m), config) !== "generated" && !config.exclude.some(p => matchesPath(matchRel(root, m), p)));
-    const matches = (mode.kind === "verify" && req.includeTests === false ? false : includeTestsFor(mode)) ? eligible : eligible.filter((m) => !isTestPath(matchRel(root, m)));
+    const includeTests = mode.kind === "verify" && req.includeTests === false ? false : includeTestsFor(mode);
+    const matches = r.matches.filter(match => inDiagnosticScope(fileRole(match.file, config), includeTests) && !config.exclude.some(pattern => matchesPath(match.file, pattern)));
     return boundedJson({ matches }, DOCTOR_LIMITS.responseBytes - 1024);
-}
-// Engine paths arrive root-prefixed or already root-relative; either way
-// the predicate answers on the path relative to the search root. A match
-// with no file is unclassifiable and stays.
-function matchRel(root, m) {
-    var _a;
-    const f = (_a = m.file) !== null && _a !== void 0 ? _a : "";
-    return f.startsWith(root + path.sep) ? f.slice(root.length + 1) : f;
 }

@@ -12,6 +12,118 @@ export function severityRank(s) {
 // prose; composing from the array is what keeps the copy honest the day
 // this list changes.
 export const DEFAULT_EXTS = [".ts", ".tsx", ".js", ".jsx", ".mjs"];
+// The languages ctx.search may name. Structural search is a read path: any
+// other grammar would let a doctor read configuration, shell and data files
+// that the source inventory never authorized.
+export const SEARCH_LANGUAGES = ["TypeScript", "JavaScript"];
+export function isSearchLanguage(value) {
+    return typeof value === "string" && SEARCH_LANGUAGES.includes(value);
+}
+// Doctor-authored text is untrusted data that ends up on a terminal, in a
+// clipboard and in agent prompts. Remove C0/C1 controls (keeping line feed and
+// tab), line/paragraph separators and bidirectional overrides, so it cannot
+// issue terminal commands or reorder what a reviewer reads.
+const TEXT_CONTROLS = /[\x00-\x08\x0b-\x1f\x7f-\x9f\u2028\u2029\u202a-\u202e\u2066-\u2069]/g;
+export function inertText(text) {
+    return text.replace(TEXT_CONTROLS, "");
+}
+// The same rule for decoded JSON: every string value and object key.
+export function inertData(value) {
+    if (typeof value === "string")
+        return inertText(value);
+    if (Array.isArray(value))
+        return value.map(inertData);
+    if (value !== null && typeof value === "object") {
+        return Object.fromEntries(Object.entries(value).map(([key, item]) => [inertText(key), inertData(item)]));
+    }
+    return value;
+}
+// Doctor-authored data is decoded here, once, where its types are defined.
+// A doctor's meta and findings arrive as copied JSON of unknown shape; later
+// modules (score, gate, report, identity) receive the declared types or the
+// doctor fails with a message naming every wrong field. Fields this contract
+// does not define are left alone: they are inert data.
+const isRecord = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
+const isSeverity = (value) => typeof value === "string" && SEVERITY_ORDER.includes(value);
+const isText = (value) => typeof value === "string";
+const isTextList = (value) => Array.isArray(value) && value.every(isText);
+const isCount = (value, least) => Number.isInteger(value) && Number(value) >= least;
+const severityHint = (value) => `must be one of error|warning|info — got ${JSON.stringify(value)}`;
+function checkProblems(check, at) {
+    if (!isRecord(check))
+        return [`${at} must be an object`];
+    const problems = [];
+    const optional = (key, valid, expected) => {
+        if (check[key] !== undefined && !valid(check[key]))
+            problems.push(`${at}.${key} must be ${expected}`);
+    };
+    if (typeof check.id !== "string" || check.id === "")
+        problems.push(`${at}.id must be a non-empty string`);
+    if (check.severity !== undefined && !isSeverity(check.severity))
+        problems.push(`${at}.severity ${severityHint(check.severity)}`);
+    for (const key of ["description", "impact", "why", "fix", "claim"])
+        optional(key, isText, "a string");
+    for (const key of ["needs", "lookalikes"])
+        optional(key, isTextList, "an array of strings");
+    optional("onUnknown", value => value === "narrow" || value === "skip", `"narrow" or "skip"`);
+    optional("reportingUnit", value => value === "occurrence" || value === "file" || value === "project", `"occurrence", "file" or "project"`);
+    optional("revision", value => typeof value === "number" && Number.isFinite(value), "a number");
+    optional("recipe", isRecord, "an object");
+    return problems;
+}
+/** Every reason `value` is not a DoctorMeta; empty when it is one. */
+export function metaProblems(value) {
+    if (!isRecord(value))
+        return ["missing meta export"];
+    const problems = [];
+    if (typeof value.id !== "string")
+        problems.push("meta.id must be a string");
+    if (typeof value.description !== "string")
+        problems.push("meta.description must be a string");
+    if (!isSeverity(value.severity))
+        problems.push(`meta.severity ${severityHint(value.severity)}`);
+    if (value.category !== undefined && !isText(value.category))
+        problems.push("meta.category must be a string");
+    if (value.blindSpots !== undefined && !isTextList(value.blindSpots))
+        problems.push("meta.blindSpots must be an array of strings");
+    if (value.checks !== undefined) {
+        if (!Array.isArray(value.checks))
+            problems.push("meta.checks must be an array");
+        else
+            value.checks.forEach((check, index) => problems.push(...checkProblems(check, `meta.checks[${index}]`)));
+    }
+    return problems;
+}
+/** Every reason `value` is not a Finding; empty when it is one. */
+export function findingProblems(value) {
+    if (!isRecord(value))
+        return ["finding must be an object"];
+    const problems = [];
+    if (typeof value.file !== "string" || value.file === "")
+        problems.push("file must be a non-empty string");
+    if (!isCount(value.line, 1))
+        problems.push("line must be a 1-based integer");
+    if (value.column !== undefined && !isCount(value.column, 0))
+        problems.push("column must be a 0-based integer");
+    if (value.rule !== undefined && !isText(value.rule))
+        problems.push("rule must be a string");
+    if (value.message !== undefined && !isText(value.message))
+        problems.push("message must be a string");
+    if (value.severity !== undefined && !isSeverity(value.severity))
+        problems.push(`severity ${severityHint(value.severity)}`);
+    if (value.evidence !== undefined) {
+        const evidence = value.evidence;
+        if (!isRecord(evidence))
+            problems.push("evidence must be an object");
+        else {
+            if (!isCount(evidence.endLine, 1))
+                problems.push("evidence.endLine must be a 1-based integer");
+            if (evidence.endColumn !== undefined && !isCount(evidence.endColumn, 0))
+                problems.push("evidence.endColumn must be a 0-based integer");
+        }
+    }
+    return problems;
+}
 // Scaffolds deliberately contain this marker until an author replaces every
 // placeholder. The Runner refuses marked programs and fixtures, so an empty
 // starting point can never be mistaken for a completed doctor.

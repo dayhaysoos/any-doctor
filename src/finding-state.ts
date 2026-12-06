@@ -1,6 +1,7 @@
 import * as fs from "fs";
 import * as path from "path";
 import { createHash } from "crypto";
+import { inertData, inertText } from "./contract.js";
 
 // The finding-state module (lifecycle M2): remembered decisions — a
 // reasoned accepted / not-applicable disposition attached to a finding's
@@ -137,7 +138,17 @@ export function loadDecisions(targetDir: string, readFile: DecisionsReader = rea
       return { ok: false, error: `${p} contains a malformed decision record (key ${JSON.stringify(d.key)}) — decisions were NOT loaded and were NOT reset; fix or remove the file by hand.` };
     }
   }
-  return { ok: true, decisions };
+  // Decision records are text a scanned repository controls, and the CLI
+  // prints them. Apply the display rule here, at the decode, so no surface
+  // has to remember it. The identity key keeps its NUL separators; a key
+  // that carried other controls simply stops matching any finding.
+  return {
+    ok: true,
+    decisions: decisions.map(d => ({
+      ...(inertData(d) as DecisionRecord),
+      key: d.key.split("\u0000").map(inertText).join("\u0000"),
+    })),
+  };
 }
 
 

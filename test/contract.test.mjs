@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-const { compareFindings, decodeSearchOp, RESULT_SENTINEL, PROTOCOL_VERSION, resolveFinding, modeArgs, decodeLoaderArgs } = (await import("../bin/contract.js"));
+const { compareFindings, decodeSearchOp, findingProblems, metaProblems, RESULT_SENTINEL, PROTOCOL_VERSION, resolveFinding, modeArgs, decodeLoaderArgs } = (await import("../bin/contract.js"));
 
 test("Mode round-trip: encoded once, decoded once, identical on both sides", () => {
   const program = "/repo/doctors/x.mjs";
@@ -169,4 +169,62 @@ test("runCommandFor: default and invocation-aware re-run command", async () => {
   const { runCommandFor } = await import("../bin/contract.js");
   assert.equal(runCommandFor("doctors/d.mjs", "src"), 'any-doctor run "doctors/d.mjs" "src"');
   assert.equal(runCommandFor("doctors/d.mjs", "src", 'node "/abs/cli.js"'), 'node "/abs/cli.js" run "doctors/d.mjs" "src"');
+});
+
+// Doctor-authored meta and findings are decoded at the contract. Expectations
+// come from the declared types in contract.ts, not from the decoder's output.
+test("findingProblems accepts every declared finding shape", () => {
+  for (const finding of [
+    { file: "src/a.ts", line: 1 },
+    { file: "src/a.ts", line: 12, column: 0 },
+    { rule: "r", file: "src/a.ts", line: 3, column: 7, message: "m", severity: "warning", evidence: { endLine: 4, endColumn: 0 } },
+    { file: "src/a.ts", line: 3, evidence: { endLine: 3 } },
+    { file: "src/a.ts", line: 1, note: { anything: ["inert"] } },
+  ]) assert.deepEqual(findingProblems(finding), [], JSON.stringify(finding));
+});
+
+test("findingProblems names each wrongly typed field", () => {
+  const cases = [
+    [null, /must be an object/], ["src/a.ts:1", /must be an object/], [[{ file: "a.ts", line: 1 }], /must be an object/],
+    [{ line: 1 }, /file must be/], [{ file: "", line: 1 }, /file must be/], [{ file: 7, line: 1 }, /file must be/],
+    [{ file: "a.ts" }, /line must be/], [{ file: "a.ts", line: 0 }, /line must be/], [{ file: "a.ts", line: 1.5 }, /line must be/],
+    [{ file: "a.ts", line: "1" }, /line must be/], [{ file: "a.ts", line: null }, /line must be/],
+    [{ file: "a.ts", line: 1, column: -1 }, /column must be/], [{ file: "a.ts", line: 1, column: "x" }, /column must be/],
+    [{ file: "a.ts", line: 1, rule: 123 }, /rule must be/], [{ file: "a.ts", line: 1, message: { a: 1 } }, /message must be/],
+    [{ file: "a.ts", line: 1, severity: "critical" }, /severity must be one of error\|warning\|info — got "critical"/],
+    [{ file: "a.ts", line: 1, severity: "ERROR" }, /severity must be/], [{ file: "a.ts", line: 1, severity: null }, /severity must be/],
+    [{ file: "a.ts", line: 1, evidence: "nope" }, /evidence must be an object/],
+    [{ file: "a.ts", line: 1, evidence: {} }, /evidence\.endLine must be/],
+    [{ file: "a.ts", line: 1, evidence: { endLine: 2, endColumn: -3 } }, /evidence\.endColumn must be/],
+  ];
+  for (const [finding, expected] of cases) assert.match(findingProblems(finding).join("; "), expected, JSON.stringify(finding));
+  // Every problem is reported, not only the first.
+  assert.equal(findingProblems({ file: 1, line: 0, severity: "x", rule: 2 }).length, 4);
+});
+
+test("metaProblems accepts declared meta and names each wrongly typed field", () => {
+  const meta = { id: "d", description: "desc", severity: "info" };
+  assert.deepEqual(metaProblems(meta), []);
+  assert.deepEqual(metaProblems({ ...meta, category: "c", blindSpots: ["b"], checks: [
+    { id: "c1" },
+    { id: "c2", description: "d", severity: "error", impact: "i", why: "w", fix: "f", needs: ["calls"], claim: "c",
+      lookalikes: ["l"], onUnknown: "skip", reportingUnit: "file", revision: 2, recipe: { name: "forbidden-call", query: {} }, label: "extra" },
+  ] }), []);
+  const cases = [
+    [undefined, /missing meta export/], [[], /missing meta export/],
+    [{ ...meta, id: 1 }, /meta\.id must be a string/], [{ ...meta, description: null }, /meta\.description must be a string/],
+    [{ id: "d", description: "x" }, /meta\.severity must be one of error\|warning\|info — got undefined/],
+    [{ ...meta, severity: "critical" }, /meta\.severity must be/],
+    [{ ...meta, category: 3 }, /meta\.category/], [{ ...meta, blindSpots: "one" }, /meta\.blindSpots/], [{ ...meta, blindSpots: [1] }, /meta\.blindSpots/],
+    [{ ...meta, checks: {} }, /meta\.checks must be an array/], [{ ...meta, checks: [null] }, /meta\.checks\[0\] must be an object/],
+    [{ ...meta, checks: [{ id: "ok" }, { description: "no id" }] }, /meta\.checks\[1\]\.id must be/],
+    [{ ...meta, checks: [{ id: "c", severity: "critical" }] }, /meta\.checks\[0\]\.severity must be one of/],
+    [{ ...meta, checks: [{ id: "c", why: 1 }] }, /meta\.checks\[0\]\.why must be a string/],
+    [{ ...meta, checks: [{ id: "c", needs: "calls" }] }, /meta\.checks\[0\]\.needs must be an array of strings/],
+    [{ ...meta, checks: [{ id: "c", onUnknown: "ignore" }] }, /meta\.checks\[0\]\.onUnknown/],
+    [{ ...meta, checks: [{ id: "c", reportingUnit: "line" }] }, /meta\.checks\[0\]\.reportingUnit/],
+    [{ ...meta, checks: [{ id: "c", revision: "2" }] }, /meta\.checks\[0\]\.revision/],
+    [{ ...meta, checks: [{ id: "c", recipe: "forbidden-call" }] }, /meta\.checks\[0\]\.recipe/],
+  ];
+  for (const [value, expected] of cases) assert.match(metaProblems(value).join("; "), expected, JSON.stringify(value));
 });

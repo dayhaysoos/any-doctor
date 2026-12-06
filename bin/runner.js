@@ -4,7 +4,7 @@ import * as os from "os";
 import * as path from "path";
 import { fileURLToPath } from "url";
 import { Cause, Effect, Exit, Schema } from "effect";
-import { fixturesPathFor, modeArgs, RESULT_SENTINEL, SCAFFOLD_TODO, SEARCH_RESULT } from "./contract.js";
+import { fixturesPathFor, inertData, inertText, modeArgs, RESULT_SENTINEL, SCAFFOLD_TODO, SEARCH_RESULT } from "./contract.js";
 import { scanCapabilities } from "./capabilities.js";
 import { analysisStatus } from "./analysis.js";
 import { unsafeRefusalLine } from "./report.js";
@@ -264,26 +264,30 @@ const execLoader = (programPath, mode, timeoutMs = DEFAULT_TIMEOUT_MS) => Effect
         try: (signal) => spawnLoader(abs, mode, timeoutMs, nodeFlags, signal),
         catch: (e) => new DoctorCrashed({ programPath: abs, detail: String(e) }),
     });
+    // Guest console output and every doctor-authored string in the result are
+    // untrusted text that callers print. Make them inert here, once, before
+    // any renderer, clipboard or prompt can receive a terminal control sequence.
+    const stderr = inertText(out.stderr);
     if (out.status !== 0) {
-        if (deniedByPermissionModel(out.stderr)) {
+        if (deniedByPermissionModel(stderr)) {
             return yield* new DoctorUnsafe({
                 programPath: abs,
-                capabilities: [denialCapability(out.stderr)],
-                findings: ["the runtime refused a forbidden capability:", ...lastLines(out.stderr, 2).split("\n")],
+                capabilities: [denialCapability(stderr)],
+                findings: ["the runtime refused a forbidden capability:", ...lastLines(stderr, 2).split("\n")],
             });
         }
-        return yield* new DoctorCrashed({ programPath: abs, detail: crashSummary(out.stderr || "exit " + out.status) });
+        return yield* new DoctorCrashed({ programPath: abs, detail: crashSummary(stderr || "exit " + out.status) });
     }
     const lines = out.stdout.split("\n");
     // Only the trusted loader writes result frames; guests have no stdout API.
     const idx = lines.findLastIndex(l => l.startsWith(RESULT_SENTINEL));
-    const stdout = out.stdout.slice(0, 500);
+    const stdout = inertText(out.stdout.slice(0, 500));
     if (idx === -1) {
         return yield* new NoFramedResult({ programPath: abs, stdout });
     }
     let frame;
     try {
-        frame = JSON.parse(lines[idx].slice(RESULT_SENTINEL.length));
+        frame = inertData(JSON.parse(lines[idx].slice(RESULT_SENTINEL.length)));
     }
     catch {
         return yield* new NoFramedResult({ programPath: abs, stdout });

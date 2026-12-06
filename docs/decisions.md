@@ -1375,6 +1375,68 @@ registry interface. Mutation controls target the owning compiled recipe module.
 
 ---
 
+## D34 — Architecture review of the runner boundary: five deepenings, three deferred
+
+**Date:** 2026-12-06
+
+**Context:** After the QuickJS runner landed and an adversarial pass fixed three
+boundary defects, an architecture review weighted toward the recently changed
+runner modules listed eight deepening candidates. The search defect had been a
+read path that skipped the source inventory check, and that check was three
+inline conditions inside the QuickJS bridge with no module of its own. Two
+candidates were confirmed by probes as defects rather than only friction.
+
+**Decision — done on the security branch:**
+
+- **Source authorization is one module** (`src/source-authorization.ts`). Every
+  guest-callable SDK operation declares its file access in a table that is
+  type-checked against `DoctorCtx`; a method added without a declaration does
+  not compile. The bridge keeps transport, deadlines and budgets. The source
+  extension list has one home in `src/file-scope.ts`. Host-side containment
+  checks stay as a second check; the host does not re-walk the inventory per
+  request. `ctx.files.list` refuses a non-source extension instead of answering
+  with an empty list.
+- **The Doctor contract decodes meta and findings.** `metaProblems` and
+  `findingProblems` live beside the types; the loader and source authorization
+  call them. Unknown fields are left as inert data. This fixed a severity
+  outside error|warning|info reaching the score as NaN.
+- **The Engine owns its output dialect.** `runEngine` returns contract Matches
+  with root-relative forward-slash paths; `RawSgMatch` is private. This is
+  D17's stated reason for the module, made true. There is still one backend,
+  so the gain is locality, not substitution.
+- **Limit failures have one writer per side and one pair of readers.**
+  `HostResourceLimit` and `DoctorLimit` construct them; `isLimitFailure` and
+  `isHostLimitFailure` classify them. Inline limit numbers moved into
+  `DOCTOR_LIMITS` and `HOST_LIMITS` with unchanged values.
+- **The display-text rule applies at the decisions decode** as well as the
+  runner's. The dashboard's one-line paint rule (`safeLine`) stays separate: it
+  does a different job, and merging the two was considered and rejected.
+
+**Decision — deferred, with the reason a later review needs:**
+
+- **Locally complete capability definitions and one host-channel protocol**
+  (D33's pattern applied to the six semantic capabilities and three search
+  shapes). Real friction: one capability touches about six files and the wire
+  types are declared separately at each end. Deferred because support for a
+  second language will reshape the analysis kinds and the channel messages;
+  doing it first would mean doing it twice. Revisit when that work starts or
+  when the next capability is added, whichever comes first.
+- **A scan session shared by the CLI and the Dashboard** (capture once, one
+  active-list derivation, the identity-key layout private). Real friction and
+  two real adapters. Deferred because it is outside the runner boundary and
+  Git-shared decisions (M3) will reshape the same code; do it before or with M3.
+- **The Gate owning the crash and skip half of the exit law**, which today
+  lives in `cli.ts`. Small and worthwhile, but not on the runner path; left for
+  the same later pass as the scan session.
+
+**Consequences:** Adding an SDK method now forces a file-access decision at
+compile time, and the rule is testable without QuickJS. Future reviews should
+not re-suggest merging the two text rules or adding a host-side inventory walk
+without new evidence. The three deferred items are open work, not rejected
+designs.
+
+---
+
 ## Historical open questions
 
 Retained from earlier planning. The active lifecycle questions and their owning

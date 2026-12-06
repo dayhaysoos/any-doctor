@@ -53,6 +53,15 @@ export interface ReportGroup {
     findings: Finding[];
 }
 export declare const DEFAULT_EXTS: string[];
+export declare const SEARCH_LANGUAGES: readonly ["TypeScript", "JavaScript"];
+export type SearchLanguage = (typeof SEARCH_LANGUAGES)[number];
+export declare function isSearchLanguage(value: unknown): value is SearchLanguage;
+export declare function inertText(text: string): string;
+export declare function inertData(value: unknown): unknown;
+/** Every reason `value` is not a DoctorMeta; empty when it is one. */
+export declare function metaProblems(value: unknown): string[];
+/** Every reason `value` is not a Finding; empty when it is one. */
+export declare function findingProblems(value: unknown): string[];
 export declare const SCAFFOLD_TODO = "__ANY_DOCTOR_TODO__";
 export interface CrashedDoctor {
     id: string;
@@ -433,11 +442,11 @@ export interface DoctorCtx {
         readMasked(relativePath: string): string;
     };
     search: {
-        pattern(pattern: string, language?: "TypeScript" | "JavaScript"): Match[];
-        rule(query: RuleQuery, language?: "TypeScript" | "JavaScript"): Match[];
+        pattern(pattern: string, language?: SearchLanguage): Match[];
+        rule(query: RuleQuery, language?: SearchLanguage): Match[];
         /** Many named rules, one engine invocation. Matches carry `ruleId`.
          * Prefer this over N `rule()` calls — each call is a process spawn. */
-        rules(queries: NamedRuleQuery[], language?: "TypeScript" | "JavaScript"): Match[];
+        rules(queries: NamedRuleQuery[], language?: SearchLanguage): Match[];
     };
     analysis: {
         /** Honest yes/no: is the identity engine installed? Cheap and cached.

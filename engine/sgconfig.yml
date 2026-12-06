@@ -1,0 +1,8 @@
+# The only ast-grep project configuration Any Doctor uses.
+#
+# ast-grep otherwise discovers sgconfig.yml from the working directory upward,
+# and that file can name a native parser library to load (customLanguages).
+# A scanned repository must not configure the engine, so every invocation
+# passes this file explicitly. Keep it free of customLanguages, ruleDirs
+# entries, utilDirs and languageGlobs.
+ruleDirs: []

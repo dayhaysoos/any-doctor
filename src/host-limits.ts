@@ -16,10 +16,34 @@ export const HOST_LIMITS = Object.freeze({
   sdkModelCacheBytes: 24 * MiB,
   sourceCacheBytes: 8 * MiB,
   cacheEntries: 128,
+  directoryDepth: 128,
+  dataVisits: 2_000_000,
+  dataDepth: 128,
+  astDepth: 256,
 });
 
+// Limit failures cross up to three process boundaries as message text, so the
+// wording is their wire format. The limit classes write it (HostResourceLimit
+// here, DoctorLimit in doctor-limits.ts) and the two functions below are its
+// only readers: no other module matches on limit wording.
+export const LIMIT_PHRASE = "limit exceeded";
+const HOST_LIMIT_PREFIX = `host resource ${LIMIT_PHRASE}:`;
+
 export class HostResourceLimit extends Error {
-  constructor(resource: string) { super(`host resource limit exceeded: ${resource}`); }
+  constructor(resource: string) { super(`${HOST_LIMIT_PREFIX} ${resource}`); }
+}
+
+const failureText = (failure: unknown): string =>
+  failure instanceof Error ? failure.message : typeof failure === "string" ? failure : "";
+
+/** A guest or host limit was exceeded: the work is incomplete and must fail, never read as "unknown". */
+export function isLimitFailure(failure: unknown): boolean {
+  return failureText(failure).includes(LIMIT_PHRASE);
+}
+
+/** A host limit specifically, as an error or as its message after crossing a process. */
+export function isHostLimitFailure(failure: unknown): boolean {
+  return failureText(failure).includes(HOST_LIMIT_PREFIX);
 }
 
 // Preflight plain host data without allocating its JSON representation. Conservative
@@ -39,7 +63,7 @@ export function measureData(value: unknown, maxBytes: number, retention = true):
     }
   };
   const visit = (v: unknown, depth: number): void => {
-    if (++visits > 2_000_000 || depth > 128) throw new HostResourceLimit("data complexity");
+    if (++visits > HOST_LIMITS.dataVisits || depth > HOST_LIMITS.dataDepth) throw new HostResourceLimit("data complexity");
     charge(retention ? 32 : 24); // Covers the longest numeric JSON representation.
     if (typeof v === "string") { string(v); return; }
     if (v === null || v === undefined || typeof v === "boolean" || typeof v === "number") return;
@@ -76,7 +100,7 @@ export function syntaxNodeCount(value: unknown, maxNodes: number = HOST_LIMITS.a
   let count = 0;
   const visit = (node: unknown, depth: number): void => {
     if (!node || typeof node !== "object") return;
-    if (depth > 256) throw new HostResourceLimit("AST depth");
+    if (depth > HOST_LIMITS.astDepth) throw new HostResourceLimit("AST depth");
     if ("type" in node && typeof node.type === "string" && ++count > maxNodes) throw new HostResourceLimit("AST nodes");
     for (const key in node) {
       if (!Object.hasOwn(node, key) || key === "range" || key === "loc") continue;

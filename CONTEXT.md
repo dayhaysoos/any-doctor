@@ -167,7 +167,9 @@ program, many checks.
 
 The interface shared by doctor programs, the runner, the report, the
 fixture harness, and the generator prompt. The single place where the
-shape of ctx, meta, findings, and the runner protocol is defined.
+shape of ctx, meta, findings, and the runner protocol is defined, and where
+doctor-authored meta and findings are decoded: later modules receive the
+declared types or the doctor fails with the wrong field named.
 
 ## Doctor SDK
 
@@ -227,14 +229,29 @@ and `test/`, `tests/`, `__tests__/` directories): tests mimic production
 shapes without being production reads. The one law (`isTestPath`) and
 the one derivation (`includeTestsFor`) live in contract.ts; diagnostic
 inventory and search apply them. Reference evidence includes tests. A Doctor run opts back in with
-`--include-tests`; `ctx.files.read()` is never filtered — an explicit
-path is a deliberate choice. `ctx.files.readMasked()` is the one
+`--include-tests`; `ctx.files.read()` is never test-filtered — an explicit
+path is a deliberate choice, though it must still name a Source inventory entry. `ctx.files.readMasked()` is the one
 masking implementation (comments and strings blanked, offsets and
 length preserved — a masked position addresses the same char in the
 source); doctors carry no private copies — the bundled pack's remaining
 copies migrate on the recorded triggers. Verify defaults to the deliberately seeded
 test scope; fixtures can also exercise ordinary diagnostic defaults.
 See [project consumer facts](docs/project-consumer-analysis.md) for the interfaces.
+
+## Source inventory
+
+The JavaScript and TypeScript files under a target that a doctor may see:
+files with a source extension, outside `node_modules`, hidden names, configured
+exclusions and symlinks. Test and generated modules are in it. It is wider than
+the Diagnostic scope, which decides where findings are sought.
+
+## Source authorization
+
+The rule that a doctor may list, read, search, analyze and report on Source
+inventory entries only, and the one module that applies it
+(`src/source-authorization.ts`). Every guest-callable SDK operation declares
+how it touches files; there is no default. Host-side containment checks remain
+as a second check, not a replacement.
 
 ## Diagnostic scope
 
@@ -291,7 +308,9 @@ The structural-search backend a DoctorCtx uses to answer ctx.search.
 ast-grep is the engine today; the identity engine (ctx.analysis) is its
 second adapter — oxc-parser + eslint-scope, optional by design. Engine
 selection is invisible to doctor programs: one doctor program runs
-unchanged on any engine. One module owns each invocation
+unchanged on any engine. The structural-search module also owns its backend's
+output dialect: callers receive contract Matches with root-relative paths, never
+ast-grep's own shapes. One module owns each invocation
 (src/engine.ts, src/analysis.ts); the search and analysis hosts sit on
 them, and the sdk asks the hosts — there is exactly one path, with no
 unconfined fallback.

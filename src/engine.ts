@@ -4,7 +4,8 @@ import { spawnSync } from "child_process";
 import * as fs from "fs";
 import { createRequire } from "module";
 import * as path from "path";
-import { NamedRuleQuery, RuleQuery } from "./contract.js";
+import { fileURLToPath } from "url";
+import type { Capture, Match, NamedRuleQuery, RuleQuery } from "./contract.js";
 
 // The Engine: the one place that knows how to run ast-grep. The search
 // host sits on it — there is exactly one path from ctx.search to here
@@ -102,9 +103,8 @@ export type EngineQuery =
   | { op: "rule"; rule: RuleQuery }
   | { op: "rules"; rules: NamedRuleQuery[] };
 
-// ast-grep's JSON wire shapes, kept whole (D20 Stage 1: the seam stopped
-// subtracting structure). End ranges and metavariable captures flow
-// through to the sdk's Match mapping.
+// ast-grep's JSON output shapes. They are private to this module: callers
+// receive the contract's Match, so a different backend changes this file only.
 interface RawSgPos {
   line?: number;
   column?: number;
@@ -115,7 +115,7 @@ interface RawSgRange {
   end?: RawSgPos;
 }
 
-export interface RawSgMatch {
+interface RawSgMatch {
   file?: string;
   text?: string;
   lines?: string;
@@ -128,12 +128,12 @@ export interface RawSgMatch {
   };
 }
 
-export interface RawSgCapture {
+interface RawSgCapture {
   text?: string;
   range?: RawSgRange;
 }
 
-export type EngineResult = { ok: true; matches: RawSgMatch[] } | { ok: false; error: string };
+export type EngineResult = { ok: true; matches: Match[] } | { ok: false; error: string };
 
 // One batched query over a real repo emits tens of megabytes of JSON (the
 // async pilot's ten patterns produce 24MB over a 979-file repo) —
@@ -184,17 +184,27 @@ function tooOld(stderr: string): boolean {
   return /--inline-rules|unrecognized subcommand|unexpected argument/.test(stderr);
 }
 
+// ast-grep discovers sgconfig.yml from the working directory upward, and that
+// file can name a native library to load as a custom language. An explicit
+// config disables discovery, so a scanned repository cannot configure the
+// engine. The file ships with the package; without it the engine does not run.
+const ENGINE_CONFIG = fileURLToPath(new URL("../engine/sgconfig.yml", import.meta.url));
+
 export function runEngine(query: EngineQuery, language: string, root: string): EngineResult {
+  if (!fs.existsSync(ENGINE_CONFIG)) {
+    return { ok: false, error: "ctx.search failed: the engine configuration shipped with any-doctor is missing — reinstall any-doctor" };
+  }
   let args: string[];
   if (query.op === "pattern") {
-    args = ["run", "-p", query.pattern, "-l", language, "--json"];
+    args = ["run", "--config", ENGINE_CONFIG, "-p", query.pattern, "-l", language, "--json"];
   } else if (query.op === "rule") {
-    args = ["scan", "--inline-rules", JSON.stringify({ language, rule: toSgRule(query.rule) }), "--json"];
+    args = ["scan", "--config", ENGINE_CONFIG, "--inline-rules", JSON.stringify({ language, rule: toSgRule(query.rule) }), "--json"];
   } else {
     // ast-grep accepts multiple inline rules separated by a `---` line;
     // each match comes back tagged with its rule's id.
     args = [
       "scan",
+      "--config", ENGINE_CONFIG,
       "--inline-rules",
       query.rules.map((r) => JSON.stringify({ id: r.id, language, rule: toSgRule(r) })).join("\n---\n"),
       "--json",
@@ -220,14 +230,15 @@ export function runEngine(query: EngineQuery, language: string, root: string): E
     }
     return { ok: false, error: "ctx.search failed: " + (r.stderr || "ast-grep exited " + r.status) };
   }
-  try {
-    return { ok: true, matches: JSON.parse(String(r.stdout)) as RawSgMatch[] };
-  } catch {
+  let raw: unknown;
+  try { raw = JSON.parse(String(r.stdout)); } catch { raw = undefined; }
+  if (!Array.isArray(raw)) {
     return {
       ok: false,
       error: `ctx.search produced unparseable output from ast-grep — refusing to report a false green. First bytes: ${JSON.stringify(String(r.stdout).slice(0, 120))}`,
     };
   }
+  return { ok: true, matches: toMatches(raw as RawSgMatch[], root) };
 }
 
 // The curated subset, translated to ast-grep's rule dialect. stopBy
@@ -239,4 +250,60 @@ function toSgRule(query: RuleQuery): Record<string, unknown> {
     rule.inside = { pattern: query.inside.pattern, stopBy: query.inside.stopBy ?? "end" };
   }
   return rule;
+}
+
+// ast-grep names files root-prefixed or already root-relative. Doctors and
+// the source inventory name files root-relative with forward slashes; this
+// is the one place that conversion happens.
+function matchFile(file: string, root: string): string {
+  const relative = path.isAbsolute(file) ? path.relative(root, file) : file;
+  return relative.split(path.sep).join("/");
+}
+
+// The engine's raw match becomes the doctor's Match: extent and captures
+// kept, sigils stripped ($$$ARGS arrives as captures.ARGS — an array for
+// multi-metavariables, a single Capture otherwise). Lines are 1-based;
+// columns pass through as the engine reports them, as they always have.
+function toMatches(raw: RawSgMatch[], root: string): Match[] {
+  return raw.map(m => {
+    const captures = capturesOf(m);
+    return {
+      file: matchFile(m.file || "", root),
+      line: (m.range?.start?.line ?? 0) + 1,
+      column: (m.range?.start?.column ?? 1),
+      text: m.text || "",
+      ...(m.ruleId !== undefined ? { ruleId: m.ruleId } : {}),
+      ...(m.range?.end !== undefined ? { endLine: (m.range.end.line ?? 0) + 1, endColumn: m.range.end.column ?? 0 } : {}),
+      ...(captures !== undefined ? { captures } : {}),
+    };
+  });
+}
+
+function capturesOf(m: RawSgMatch): Record<string, Capture | Capture[]> | undefined {
+  const single = m.metaVariables?.single;
+  const multi = m.metaVariables?.multi;
+  if (single === undefined && multi === undefined) return undefined;
+  const out: Record<string, Capture | Capture[]> = {};
+  for (const [key, capture] of Object.entries(single ?? {})) {
+    out[key.replace(/^\$+/, "")] = toCapture(capture);
+  }
+  for (const [key, captures] of Object.entries(multi ?? {})) {
+    // ast-grep's multi-captures include separator tokens (`","` between
+    // arguments) as their own captures — dialect noise the seam absorbs:
+    // a multi-capture array is the captured NODES, never the commas.
+    out[key.replace(/^\$+/, "")] = (captures ?? [])
+      .filter((c) => (c.text ?? "").trim() !== ",")
+      .map(toCapture);
+  }
+  return out;
+}
+
+function toCapture(c: RawSgCapture): Capture {
+  return {
+    text: c.text ?? "",
+    line: (c.range?.start?.line ?? 0) + 1,
+    column: c.range?.start?.column ?? 0,
+    endLine: (c.range?.end?.line ?? 0) + 1,
+    endColumn: c.range?.end?.column ?? 0,
+  };
 }

@@ -1,22 +1,13 @@
-import { boundedJson } from "./host-limits.js";
+import { boundedJson, isHostLimitFailure } from "./host-limits.js";
 // Mandatory guest execution boundary for every doctor and fixture module.
 // Doctor/fixture source is evaluated only in QuickJS. The host retains SDK
 // authority; the guest gets copied JSON and a fixed set of SDK operations.
 import { newQuickJSWASMModuleFromVariant, newVariant, RELEASE_SYNC } from "quickjs-emscripten";
-import { RECIPE_DEFINITIONS } from "./recipe-definitions.js";
+import { authorizeSdk } from "./source-authorization.js";
 import { refreshJobContextPointer } from "./quickjs-memory-compat.js";
-import { DOCTOR_LIMITS as LIMITS, DoctorWorkBudget, readBoundedFile } from "./doctor-limits.js";
+import { DOCTOR_LIMITS as LIMITS, DoctorLimit, DoctorWorkBudget, readBoundedFile } from "./doctor-limits.js";
 const MAX_REQUEST = LIMITS.requestBytes;
 const MAX_RESPONSE = LIMITS.responseBytes;
-const MAX_CALLS = 50000;
-const METHODS = {
-    files: ["list", "inventory", "read", "readMasked"],
-    search: ["pattern", "rule", "rules"],
-    analysis: ["bindings", "spans", "calls", "identity", "callIdentity", "valueAtPath",
-        "valueDisposition", "resourceLifetime", "optionPresence", "consumers", "structures", "callIdentityBatch"],
-    recipes: [...Object.values(RECIPE_DEFINITIONS).map(definition => definition.method), "batch"],
-    report: ["finding", "narrowing"],
-};
 // One WASM instance per loader process (one doctor); each metadata, fixture,
 // and doctor invocation gets a fresh runtime/context with no shared JS state.
 let wasm;
@@ -63,7 +54,7 @@ async function inGuest(run) {
         throw error;
     }
     runtime.setMemoryLimit(LIMITS.wasmBytes);
-    runtime.setMaxStackSize(512 * 1024);
+    runtime.setMaxStackSize(LIMITS.stackBytes);
     let deadline = performance.now() + duration;
     const checkDeadline = Object.assign(() => {
         if (performance.now() >= deadline)
@@ -95,7 +86,7 @@ async function inGuest(run) {
     catch (error) {
         failure = error;
         if (error instanceof Error && [error.message, error.stack].some(value => typeof value === "string" && Buffer.byteLength(value) > LIMITS.diagnosticBytes)) {
-            outputFailure = new Error("QuickJS diagnostic output limit exceeded");
+            outputFailure = new DoctorLimit("diagnostic output");
             failure = outputFailure;
             throw outputFailure;
         }
@@ -126,8 +117,8 @@ function installConsole(vm) {
         if (outputFailure)
             return vm.newString(outputFailure.message);
         logBytes += Buffer.byteLength(text) + 1;
-        if (logBytes > LIMITS.stderrBytes || ++logCount > MAX_CALLS) {
-            outputFailure = new Error("QuickJS console output limit exceeded");
+        if (logBytes > LIMITS.stderrBytes || ++logCount > LIMITS.consoleCalls) {
+            outputFailure = new DoctorLimit("console output");
             return vm.newString(outputFailure.message);
         }
         process.stderr.write(text + "\n");
@@ -142,7 +133,7 @@ function installConsole(vm) {
           if (text.length > ${LIMITS.stderrBytes}) {
             // Send only enough to trip the sticky host budget.
             write('x'.repeat(${LIMITS.stderrBytes + 1}));
-            throw new GuestError('QuickJS console output limit exceeded');
+            throw new GuestError(${JSON.stringify(new DoctorLimit("console output").message)});
           }
         }
         const error = write(text);
@@ -264,7 +255,7 @@ function evaluate(vm, source, checkDeadline) {
 function serializer(vm, maxBytes) {
     return vm.unwrapResult(vm.evalCode(`((stringify, GuestError) => value => {
     const text = stringify({ value });
-    if (text.length > ${maxBytes}) throw new GuestError('QuickJS exported data limit exceeded');
+    if (text.length > ${maxBytes}) throw new GuestError(${JSON.stringify(new DoctorLimit("exported data").message)});
     return text;
   })(JSON.stringify, Error)`));
 }
@@ -273,7 +264,7 @@ function copyOut(vm, stringify, value, maxBytes) {
     try {
         const text = vm.getString(json);
         if (Buffer.byteLength(text) > maxBytes)
-            throw new Error("QuickJS exported data limit exceeded");
+            throw new DoctorLimit("exported data");
         return JSON.parse(text).value;
     }
     finally {
@@ -394,7 +385,7 @@ function guardReports(ctx) {
         const bytes = Buffer.byteLength(boundedJson(value, LIMITS.reportBytes));
         reportBytes += bytes;
         if (++reportCount > LIMITS.reportCount || reportBytes > LIMITS.reportBytes) {
-            outputFailure = new Error("QuickJS report output limit exceeded");
+            outputFailure = new DoctorLimit("report output");
             throw outputFailure;
         }
     };
@@ -403,40 +394,9 @@ function guardReports(ctx) {
     return () => { ctx.report.finding = finding; ctx.report.narrowing = narrowing; };
 }
 function bridge(vm, ctx, checkDeadline) {
-    var _a;
-    // The bridge authorizes source inventory entries only, including test and
-    // generated evidence. Arbitrary files such as .env are not exposed.
-    const allowedFiles = new Set(ctx.files.inventory().files.map(entry => entry.file));
-    const requireFile = (file) => {
-        if (typeof file !== "string" || !allowedFiles.has(file)) {
-            throw new Error("QuickJS: file outside source inventory");
-        }
-    };
-    const methods = new Map();
-    for (const [group, names] of Object.entries(METHODS)) {
-        const object = ctx[group];
-        for (const name of names) {
-            const method = (_a = Object.getOwnPropertyDescriptor(object, name)) === null || _a === void 0 ? void 0 : _a.value;
-            if (typeof method !== "function")
-                throw new Error(`QuickJS: missing SDK operation ${group}.${name}`);
-            methods.set(`${group}.${name}`, (...args) => {
-                if (group === "analysis" || group === "recipes" || (group === "files" && ["read", "readMasked"].includes(name)))
-                    requireFile(args[0]);
-                if (group === "report") {
-                    const finding = args[0];
-                    requireFile(finding === null || finding === void 0 ? void 0 : finding.file);
-                    if (name === "finding" && (!Number.isInteger(finding === null || finding === void 0 ? void 0 : finding.line) || Number(finding === null || finding === void 0 ? void 0 : finding.line) < 1)) {
-                        throw new Error("QuickJS: invalid finding line");
-                    }
-                }
-                const value = method.apply(object, args);
-                if (group === "files" && name === "list")
-                    return value.filter(file => allowedFiles.has(file));
-                return value;
-            });
-        }
-    }
-    methods.set("analysis.available", () => ctx.analysis.available);
+    // Source authorization decides which operations exist and which files they
+    // may touch; this function is transport, budgets and deadlines only.
+    const sdk = authorizeSdk(ctx);
     const work = new DoctorWorkBudget();
     let failure;
     const rpc = vm.newFunction("sdk", (operation, encodedArgs) => {
@@ -452,42 +412,42 @@ function bridge(vm, ctx, checkDeadline) {
             const json = vm.getString(encodedArgs);
             const bytes = Buffer.byteLength(json);
             if (bytes > MAX_REQUEST) {
-                outputFailure = failure = new Error("QuickJS request limit exceeded");
+                outputFailure = failure = new DoctorLimit("request");
                 throw failure;
             }
-            const method = methods.get(name);
-            if (!method)
+            const target = sdk.operation(name);
+            if (!target)
                 throw new Error("QuickJS: unavailable SDK operation");
             const args = JSON.parse(json);
             if (!Array.isArray(args) || args.length > 4)
                 throw new Error("invalid SDK arguments");
-            const scope = typeof args[0] === "string" && allowedFiles.has(args[0]) ? args[0] : "";
-            const batch = name === "analysis.callIdentityBatch" || name === "recipes.batch";
+            const scope = sdk.scopeOf(args);
+            const batch = target.batch;
             if (batch && (!Array.isArray(args[1]) || args[1].length > LIMITS.batchItems)) {
-                outputFailure = new Error("QuickJS batch item limit exceeded");
+                outputFailure = new DoctorLimit("batch item");
                 throw outputFailure;
             }
             try {
                 work.charge(scope, bytes, 0, batch && Array.isArray(args[1]) ? Math.max(1, args[1].length) : 1);
             }
             catch (error) {
-                outputFailure = error instanceof Error ? error : new Error("QuickJS work limit exceeded");
+                outputFailure = error instanceof Error ? error : new DoctorLimit("work");
                 throw outputFailure;
             }
-            const response = checkDeadline.host(() => boundedJson({ value: method(...args) }, MAX_RESPONSE));
+            const response = checkDeadline.host(() => boundedJson({ value: target.invoke(args) }, MAX_RESPONSE));
             const responseSize = Buffer.byteLength(response);
             try {
                 work.charge(scope, 0, responseSize, 0);
             }
             catch (error) {
-                outputFailure = error instanceof Error ? error : new Error("QuickJS work limit exceeded");
+                outputFailure = error instanceof Error ? error : new DoctorLimit("work");
                 throw outputFailure;
             }
             checkDeadline();
             return vm.newString(response);
         }
         catch (error) {
-            if (error instanceof Error && error.message.includes("host resource limit exceeded:"))
+            if (error instanceof Error && isHostLimitFailure(error))
                 outputFailure = failure = error;
             return vm.newString(JSON.stringify({ error: error instanceof Error ? error.message : "SDK operation failed" }));
         }
@@ -502,7 +462,7 @@ function bridge(vm, ctx, checkDeadline) {
         return response.value;
       };
       const ctx = { root };
-      const methods = ${JSON.stringify(METHODS)};
+      const methods = ${JSON.stringify(sdk.groups)};
       for (const group of Object.keys(methods)) {
         const object = {};
         for (const name of methods[group]) object[name] = (...args) => call(group + "." + name, args);

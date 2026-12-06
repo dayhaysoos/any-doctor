@@ -92,7 +92,7 @@ export const fixtures = [
 
 `ctx` is the only capability a doctor has:
 
-- `ctx.files.list(exts?)` → relative paths (default .ts/.tsx/.js/.jsx/.mjs; test-named code files and `test|tests|__tests__/` directories are excluded by default — `--include-tests` scans them; in verify sandboxes test-named seeds are always visible: fixtures are the doctor's own world)
+- `ctx.files.list(exts?)` → relative paths (default .ts/.tsx/.js/.jsx/.mjs; only source extensions are accepted — .ts/.tsx/.js/.jsx/.mjs/.mts/.cts/.cjs — and any other throws; test-named code files and `test|tests|__tests__/` directories are excluded by default — `--include-tests` scans them; in verify sandboxes test-named seeds are always visible: fixtures are the doctor's own world)
 - `ctx.files.read(rel)` → file contents
 - `ctx.files.readMasked(rel)` → contents with comments, strings, AND regex
   literals blanked, offsets and length preserved — the one masking

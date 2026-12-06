@@ -16,9 +16,28 @@ export const HOST_LIMITS = Object.freeze({
     sdkModelCacheBytes: 24 * MiB,
     sourceCacheBytes: 8 * MiB,
     cacheEntries: 128,
+    directoryDepth: 128,
+    dataVisits: 2000000,
+    dataDepth: 128,
+    astDepth: 256,
 });
+// Limit failures cross up to three process boundaries as message text, so the
+// wording is their wire format. The limit classes write it (HostResourceLimit
+// here, DoctorLimit in doctor-limits.ts) and the two functions below are its
+// only readers: no other module matches on limit wording.
+export const LIMIT_PHRASE = "limit exceeded";
+const HOST_LIMIT_PREFIX = `host resource ${LIMIT_PHRASE}:`;
 export class HostResourceLimit extends Error {
-    constructor(resource) { super(`host resource limit exceeded: ${resource}`); }
+    constructor(resource) { super(`${HOST_LIMIT_PREFIX} ${resource}`); }
+}
+const failureText = (failure) => failure instanceof Error ? failure.message : typeof failure === "string" ? failure : "";
+/** A guest or host limit was exceeded: the work is incomplete and must fail, never read as "unknown". */
+export function isLimitFailure(failure) {
+    return failureText(failure).includes(LIMIT_PHRASE);
+}
+/** A host limit specifically, as an error or as its message after crossing a process. */
+export function isHostLimitFailure(failure) {
+    return failureText(failure).includes(HOST_LIMIT_PREFIX);
 }
 // Preflight plain host data without allocating its JSON representation. Conservative
 // UTF-8/escaping accounting also handles lone surrogates. Retention is an estimate
@@ -41,7 +60,7 @@ export function measureData(value, maxBytes, retention = true) {
         }
     };
     const visit = (v, depth) => {
-        if (++visits > 2000000 || depth > 128)
+        if (++visits > HOST_LIMITS.dataVisits || depth > HOST_LIMITS.dataDepth)
             throw new HostResourceLimit("data complexity");
         charge(retention ? 32 : 24); // Covers the longest numeric JSON representation.
         if (typeof v === "string") {
@@ -88,7 +107,7 @@ export function syntaxNodeCount(value, maxNodes = HOST_LIMITS.astNodes) {
     const visit = (node, depth) => {
         if (!node || typeof node !== "object")
             return;
-        if (depth > 256)
+        if (depth > HOST_LIMITS.astDepth)
             throw new HostResourceLimit("AST depth");
         if ("type" in node && typeof node.type === "string" && ++count > maxNodes)
             throw new HostResourceLimit("AST nodes");

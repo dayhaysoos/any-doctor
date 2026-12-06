@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import * as fs from "fs";
+import { spawnSync } from "node:child_process";
 import * as os from "os";
 import * as path from "path";
 
@@ -295,4 +296,48 @@ test("decisions: revision-declaring checks accept their own byte-identical progr
   assert.equal(provenanceCompatible({ revision: 1 }, { revisions: new Map([["doc/rule", 1]]), programDigests: new Map([["doc", "different-bytes"]]) }, "doc/rule"), true);
   assert.equal(provenanceCompatible({ revision: 1 }, { revisions: new Map([["doc/rule", 2]]), programDigests: new Map([["doc", "different-bytes"]]) }, "doc/rule"), false);
   void emptyProvenance;
+});
+
+// The decisions file sits inside the scanned target, so its text is
+// repository-controlled and the CLI prints it. A planted record must not be
+// able to send terminal commands, and an honest record must survive intact.
+const ESC = "\u001b";
+const hostile = {
+  key: "doc/rule\u0000src/a.ts\u0000digest1\u0000ctx\u00000\u0000line",
+  checkKey: `doc/rule${ESC}]0;HIJACK\u0007`, file: `src/a.ts${ESC}[2J`, line: 3, disposition: "accepted",
+  reason: `first line\n\tsecond line${ESC}[1A${ESC}[2K\rrewritten \u202Ereversed`, scope: "local",
+  actor: `agent\u009b31m`, createdAt: `2026-01-01${ESC}[0m`, updatedAt: "2026-01-02",
+};
+const CONTROLS = /[\u0000-\u0008\u000b-\u001f\u007f-\u009f\u2028\u2029\u202a-\u202e\u2066-\u2069]/;
+
+test("decisions: loaded records carry no terminal control characters, and keys still match", () => {
+  const dir = tmpDir();
+  fs.mkdirSync(path.dirname(decisionsPath(dir)), { recursive: true });
+  fs.writeFileSync(decisionsPath(dir), JSON.stringify({ schema: 1, decisions: [hostile] }));
+  const loaded = loadDecisions(dir);
+  assert.equal(loaded.ok, true);
+  const [record] = loaded.decisions;
+  for (const field of ["checkKey", "file", "reason", "actor", "createdAt", "updatedAt"]) assert.doesNotMatch(record[field], CONTROLS, field);
+  // Line breaks and tabs are ordinary text; only the controls are removed.
+  assert.equal(record.reason, "first line\n\tsecond line[1A[2Krewritten reversed");
+  assert.equal(record.checkKey, "doc/rule]0;HIJACK");
+  // The identity key is untouched, so the decision still applies to its finding.
+  assert.equal(record.key, hostile.key);
+  const honest = { ...hostile, checkKey: "doc/rule", file: "src/a.ts", reason: "intentional: see ADR 7\n(kept)", actor: "cli", createdAt: "2026-01-01" };
+  fs.writeFileSync(decisionsPath(dir), JSON.stringify({ schema: 1, decisions: [honest] }));
+  assert.deepEqual(loadDecisions(dir).decisions, [honest]);
+});
+
+test("decisions: a planted decisions file cannot write escape sequences through the CLI", () => {
+  const dir = tmpDir();
+  fs.mkdirSync(path.dirname(decisionsPath(dir)), { recursive: true });
+  fs.writeFileSync(decisionsPath(dir), JSON.stringify({ schema: 1, decisions: [{ ...hostile, key: `k${ESC}[2J\u0000src/a.ts` }] }));
+  const cli = path.resolve(import.meta.dirname, "..", "bin", "cli.js");
+  const run = spawnSync(process.execPath, [cli, "decisions", dir], { encoding: "utf8", env: { ...process.env, NO_COLOR: "1", FORCE_COLOR: "0" } });
+  assert.equal(run.status, 0, run.stderr);
+  const output = run.stdout + run.stderr;
+  assert.match(output, /HIJACK/, "the record is still listed");
+  // The CLI's own dim/reset styling is the only escape allowed to remain.
+  const withoutOwnStyle = output.replaceAll(`${ESC}[2m`, "").replaceAll(`${ESC}[0m`, "");
+  assert.doesNotMatch(withoutOwnStyle, CONTROLS);
 });

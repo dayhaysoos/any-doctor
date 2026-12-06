@@ -1,16 +1,16 @@
-import { BoundedCache, HOST_LIMITS, HostResourceLimit } from "./host-limits.js";
+import { BoundedCache, HOST_LIMITS, HostResourceLimit, isLimitFailure } from "./host-limits.js";
 import { createHash } from "node:crypto";
 import { StringDecoder } from "node:string_decoder";
 import { DOCTOR_LIMITS, readBoundedFile } from "./doctor-limits.js";
-import { inventory } from "./file-scope.js";
+import { inDiagnosticScope, inventory, SOURCE_EXTENSIONS } from "./file-scope.js";
 import type { FileInventory } from "./file-scope.js";
 import type { ProjectConsumers } from "./project-consumers.js";
 import type { FunctionStructure } from "./function-structure.js";
 import * as fs from "fs";
 import * as path from "path";
-import { ANALYSIS_CAPABILITY_NAMES, checkAnalysisNeeds, AnalysisFile, AnalysisSpans, AnalysisCalls, Capture, DEFAULT_EXTS, DoctorCtx, DoctorMeta, ExpressionRef, Finding, IdentityQuery, IdentityValue, Match, NamedRuleQuery, OptionPresence, OptionPresenceQuery, RecipeDecision, RecipeFinding, RecipeName, ResourceLifetime, ResourceLifetimeQuery, RuleQuery, SEARCH_REQUEST, SEARCH_RESULT, SemanticNarrowing, SemanticProviderProvenance, SemanticResult, SemanticRunReport, SEMANTIC_RESULT_VERSION, SourceRange, ValueDisposition, ValueDispositionQuery, ValuePathQuery, ValuePathValue, withinDir } from "./contract.js";
+import { ANALYSIS_CAPABILITY_NAMES, checkAnalysisNeeds, AnalysisFile, AnalysisSpans, AnalysisCalls, DEFAULT_EXTS, DoctorCtx, DoctorMeta, ExpressionRef, Finding, IdentityQuery, IdentityValue, isSearchLanguage, Match, NamedRuleQuery, OptionPresence, OptionPresenceQuery, RecipeDecision, RecipeFinding, RecipeName, ResourceLifetime, ResourceLifetimeQuery, RuleQuery, SEARCH_LANGUAGES, SEARCH_REQUEST, SEARCH_RESULT, SearchLanguage, SemanticNarrowing, SemanticProviderProvenance, SemanticResult, SemanticRunReport, SEMANTIC_RESULT_VERSION, SourceRange, ValueDisposition, ValueDispositionQuery, ValuePathQuery, ValuePathValue, withinDir } from "./contract.js";
 import { maskNonCode } from "./mask.js";
-import { EngineQuery, RawSgCapture, RawSgMatch } from "./engine.js";
+import type { EngineQuery } from "./engine.js";
 import { UNKNOWN_REASONS, type CustomNarrowing } from "./contract.js";
 import { RECIPE_DEFINITIONS, type RecipeHostKind, type RegisteredRecipeQuery } from "./recipe-definitions.js";
 
@@ -41,8 +41,9 @@ export function probeAnalysisAvailable(root: string): boolean {
 // Production posture (D18): ctx.files.list() excludes test paths — tests
 // mimic production shapes without being production reads. The law itself
 // (isTestPath) and the run/verify derivation live in contract.ts; a run
-// opts back in with --include-tests. ctx.files.read() is never filtered:
-// an explicit path is a doctor's deliberate choice.
+// opts back in with --include-tests. ctx.files.read() is never test-filtered:
+// an explicit path is a doctor's deliberate choice. Which files a doctor may
+// name at all is decided by source authorization, before a call reaches here.
 export function buildCtx(root: string, opts: { includeTests?: boolean } = {}): { ctx: DoctorCtx; getFindings(): Finding[]; getAnalysisCoverage(): ProjectConsumers["coverage"] | undefined; getSemanticReport(meta: DoctorMeta): SemanticRunReport | undefined } {
   const findings: Finding[] = [];
   let findingBytes = 0;
@@ -140,7 +141,7 @@ export function buildCtx(root: string, opts: { includeTests?: boolean } = {}): {
       const result = response.semantic as SemanticResult<T> | undefined;
       if (result) return { result, ...(response.subject ? { subject: response.subject } : {}) };
     } catch (error) {
-      if (error instanceof Error && error.message.includes("limit exceeded")) throw error;
+      if (isLimitFailure(error)) throw error;
       // The public semantic interface converts host/channel failures to
       // explicit uncertainty; a Doctor run never treats absence as known.
     }
@@ -183,10 +184,10 @@ export function buildCtx(root: string, opts: { includeTests?: boolean } = {}): {
 
     files: {
       list(exts?: string[]): string[] {
-        return inventory(root, exts).files.filter(f => f.role !== "generated" && (opts.includeTests || f.role !== "test")).map(f => f.file).sort();
+        return inventory(root, exts).files.filter(f => inDiagnosticScope(f.role, opts.includeTests === true)).map(f => f.file).sort();
       },
       inventory(): FileInventory {
-        return fileInventory ??= inventory(root, [".ts", ".tsx", ".js", ".jsx", ".mjs", ".mts", ".cts", ".cjs"]);
+        return fileInventory ??= inventory(root, SOURCE_EXTENSIONS);
       },
 
       read(relativePath: string): string {
@@ -199,15 +200,15 @@ export function buildCtx(root: string, opts: { includeTests?: boolean } = {}): {
     },
 
     search: {
-      pattern(pattern: string, language: "TypeScript" | "JavaScript" = "TypeScript"): Match[] {
+      pattern(pattern: string, language: SearchLanguage = "TypeScript"): Match[] {
         return runSearch({ op: "pattern", pattern }, language, root, opts.includeTests);
       },
 
-      rule(query: RuleQuery, language: "TypeScript" | "JavaScript" = "TypeScript"): Match[] {
+      rule(query: RuleQuery, language: SearchLanguage = "TypeScript"): Match[] {
         return runSearch({ op: "rule", rule: validateRuleQuery(query) }, language, root, opts.includeTests);
       },
 
-      rules(queries: NamedRuleQuery[], language: "TypeScript" | "JavaScript" = "TypeScript"): Match[] {
+      rules(queries: NamedRuleQuery[], language: SearchLanguage = "TypeScript"): Match[] {
         return runSearch({ op: "rules", rules: validateNamedRuleQueries(queries) }, language, root, opts.includeTests);
       },
     },
@@ -336,7 +337,7 @@ export function buildCtx(root: string, opts: { includeTests?: boolean } = {}): {
 
   return { ctx, getFindings: () => findings.slice(), getAnalysisCoverage: () => {
     if(project) {
-      const files=inventory(root,[".ts", ".tsx", ".js", ".jsx", ".mjs", ".mts", ".cts", ".cjs", ".json"]).files;
+      const files=inventory(root,[...SOURCE_EXTENSIONS, ".json"]).files;
       if(JSON.stringify(files)!==JSON.stringify(project.coverage.inventory.files)) throw new Error("source inventory changed during consumer analysis");
       for(const [file,expected] of Object.entries(project.coverage.sourceDigests)) if(digest(readFileWithin(root,file))!==expected) throw new Error(`source changed during consumer analysis: ${file}`);
     }
@@ -373,10 +374,6 @@ export function buildCtx(root: string, opts: { includeTests?: boolean } = {}): {
     const narrowed=[...narrowings.values(),...synthesized];
     return {protocolVersion:SEMANTIC_RESULT_VERSION,provider,capabilities:capabilityNames.map(name=>({name,available:capabilityAvailable(name),...(!capabilityAvailable(name)?{reason:supported.has(name)?unavailableReason:"unsupported analysis capability"}:{})})),recipes:recipeDeclarations.map(item=>({...item,available,...(!available?{reason:unavailableReason}:{})})),narrowed,incomplete:narrowed.length>0,execution:{...execution}};
   } };
-}
-
-function escapeRegExp(s: string): string {
-  return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
 // The one read with one guard: an explicit path is a doctor's deliberate
@@ -496,11 +493,14 @@ function levenshtein(a: string, b: string): number {
 // engine's own complaint — the author debugs the real message, not a
 // flattened one.
 interface SearchResponse {
-  matches?: RawSgMatch[];
+  matches?: Match[];
   error?: string;
 }
 
-function runSearch(query: EngineQuery, language: "TypeScript" | "JavaScript", root: string, includeTests?: boolean): Match[] {
+function runSearch(query: EngineQuery, language: SearchLanguage, root: string, includeTests?: boolean): Match[] {
+  if (!isSearchLanguage(language)) {
+    throw new Error(`ctx.search: unsupported language ${JSON.stringify(language)} — allowed: ${SEARCH_LANGUAGES.join(", ")}`);
+  }
   let response: SearchResponse;
   try {
     const body =
@@ -525,7 +525,7 @@ function runSearch(query: EngineQuery, language: "TypeScript" | "JavaScript", ro
         : response.error;
     throw new Error(detail);
   }
-  return toMatches(response.matches ?? [], root);
+  return response.matches ?? [];
 }
 
 // The analysis channel call: same transport, op family member. Responses
@@ -590,52 +590,4 @@ function readSearchResponse(): SearchResponse {
       buffer = buffer.slice(nl + 1);
     }
   }
-}
-
-// The engine's raw match becomes the doctor's Match: extent and captures
-// kept, sigils stripped ($$$ARGS arrives as captures.ARGS — an array for
-// multi-metavariables, a single Capture otherwise). Lines are 1-based;
-// columns pass through as the engine reports them, as they always have.
-function toMatches(raw: RawSgMatch[], root: string, includeTests?: boolean): Match[] {
-  return raw.map(m => {
-    const captures = capturesOf(m);
-    return {
-      file: (m.file || "").replace(new RegExp("^" + escapeRegExp(root) + "/"), ""),
-      line: (m.range?.start?.line ?? 0) + 1,
-      column: (m.range?.start?.column ?? 1),
-      text: m.text || "",
-      ...(m.ruleId !== undefined ? { ruleId: m.ruleId } : {}),
-      ...(m.range?.end !== undefined ? { endLine: (m.range.end.line ?? 0) + 1, endColumn: m.range.end.column ?? 0 } : {}),
-      ...(captures !== undefined ? { captures } : {}),
-    };
-  });
-}
-
-function capturesOf(m: RawSgMatch): Record<string, Capture | Capture[]> | undefined {
-  const single = m.metaVariables?.single;
-  const multi = m.metaVariables?.multi;
-  if (single === undefined && multi === undefined) return undefined;
-  const out: Record<string, Capture | Capture[]> = {};
-  for (const [key, capture] of Object.entries(single ?? {})) {
-    out[key.replace(/^\$+/, "")] = toCapture(capture);
-  }
-  for (const [key, captures] of Object.entries(multi ?? {})) {
-    // ast-grep's multi-captures include separator tokens (`","` between
-    // arguments) as their own captures — dialect noise the seam absorbs:
-    // a multi-capture array is the captured NODES, never the commas.
-    out[key.replace(/^\$+/, "")] = (captures ?? [])
-      .filter((c) => (c.text ?? "").trim() !== ",")
-      .map(toCapture);
-  }
-  return out;
-}
-
-function toCapture(c: RawSgCapture): Capture {
-  return {
-    text: c.text ?? "",
-    line: (c.range?.start?.line ?? 0) + 1,
-    column: c.range?.start?.column ?? 0,
-    endLine: (c.range?.end?.line ?? 0) + 1,
-    endColumn: c.range?.end?.column ?? 0,
-  };
 }

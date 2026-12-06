@@ -6,17 +6,8 @@ import { createHash } from "node:crypto";
 import ts from "typescript";
 import { analyzeSyntax } from "./analysis.js";
 import { children } from "./function-structure.js";
-import { inventory, readAnalysisConfig, matchesPath, } from "./file-scope.js";
-const codeExtensions = [
-    ".ts",
-    ".tsx",
-    ".js",
-    ".jsx",
-    ".mjs",
-    ".mts",
-    ".cts",
-    ".cjs",
-];
+import { inventory, readAnalysisConfig, matchesPath, SOURCE_EXTENSIONS, } from "./file-scope.js";
+const codeExtensions = SOURCE_EXTENSIONS;
 const nodeName = (n) => { var _a, _b; return String((_b = (_a = n === null || n === void 0 ? void 0 : n.name) !== null && _a !== void 0 ? _a : n === null || n === void 0 ? void 0 : n.value) !== null && _b !== void 0 ? _b : ""); };
 const literal = (n) => typeof (n === null || n === void 0 ? void 0 : n.value) === "string"
     ? n.value

@@ -14,10 +14,19 @@ export declare const HOST_LIMITS: Readonly<{
     sdkModelCacheBytes: number;
     sourceCacheBytes: number;
     cacheEntries: 128;
+    directoryDepth: 128;
+    dataVisits: 2000000;
+    dataDepth: 128;
+    astDepth: 256;
 }>;
+export declare const LIMIT_PHRASE = "limit exceeded";
 export declare class HostResourceLimit extends Error {
     constructor(resource: string);
 }
+/** A guest or host limit was exceeded: the work is incomplete and must fail, never read as "unknown". */
+export declare function isLimitFailure(failure: unknown): boolean;
+/** A host limit specifically, as an error or as its message after crossing a process. */
+export declare function isHostLimitFailure(failure: unknown): boolean;
 export declare function measureData(value: unknown, maxBytes: number, retention?: boolean): number;
 export declare function boundedJson(value: unknown, maxBytes: number): string;
 export declare function syntaxNodeCount(value: unknown, maxNodes?: number): number;

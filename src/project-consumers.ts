@@ -12,6 +12,7 @@ import {
   matchesPath,
   FileInventory,
   FileRole,
+  SOURCE_EXTENSIONS,
 } from "./file-scope.js";
 
 export interface ConsumerEvidence {
@@ -61,16 +62,7 @@ interface Module {
   links: Link[];
 }
 type SyntaxModule = Module & ReturnType<typeof analyzeSyntax>;
-const codeExtensions = [
-  ".ts",
-  ".tsx",
-  ".js",
-  ".jsx",
-  ".mjs",
-  ".mts",
-  ".cts",
-  ".cjs",
-];
+const codeExtensions = SOURCE_EXTENSIONS;
 const nodeName = (n: unknown): string =>
   String((n as Node | undefined)?.name ?? (n as Node | undefined)?.value ?? "");
 const literal = (n: unknown): string | undefined =>

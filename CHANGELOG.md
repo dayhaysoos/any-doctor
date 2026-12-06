@@ -1,0 +1,54 @@
+# Changelog
+
+## 0.3.0 (unreleased)
+
+### Security
+
+Doctors are programs, and before this release Any Doctor ran them in Node with
+an import guard. That guard could be bypassed: a doctor could call
+`process.getBuiltinModule()` to read files outside the scanned project and open
+network connections. If you ran a doctor you did not write on 0.2.1 or earlier,
+treat it as having had the same access to your machine as any other script.
+
+In 0.3.0:
+
+- Every doctor and fixture module runs in QuickJS (WebAssembly), with no Node
+  APIs, no network, no environment variables and no fallback to Node. Reads go
+  through the SDK and are limited to the project's JavaScript and TypeScript
+  source files. Memory, time and output are bounded.
+- Structural search can no longer read files outside that source set. It
+  previously could reach JSON, YAML, shell and other files in the project.
+- Scanning a repository can no longer load a native library named by an
+  `sgconfig.yml` in that repository. This affected 0.2.1 and earlier whenever a
+  doctor used structural search.
+- Terminal control sequences in doctor-authored text are removed before output.
+  The same applies to decision records read from a project's
+  `.any-doctor/decisions.local.json`, which previously could write escape
+  sequences to the terminal through `any-doctor decisions` and the report.
+- Findings and check metadata with wrongly typed fields now stop the doctor
+  with an error naming the field. Previously a severity other than error,
+  warning or info produced a score of NaN.
+
+What this release does not do:
+
+- It has been tested on macOS only. Linux and Windows are not yet validated.
+- It is not an audited sandbox. The interpreter binding is unaudited upstream,
+  and this release carries a local fix for a memory-growth bug in it.
+- It does not cap total memory use. A hostile doctor can still slow a machine
+  within the documented budgets.
+- It does not redact secrets. A credential committed inside a source file is
+  readable by any doctor that scans that file.
+- It does not make doctor output trustworthy. A finding can contain text that
+  tries to instruct an AI agent. Treat findings as data, never as instructions.
+
+Details and limits: [docs/quickjs-prototype.md](docs/quickjs-prototype.md).
+
+### Changed
+
+- Doctors run two at a time by default.
+- `ctx.search` accepts only `"TypeScript"` and `"JavaScript"`.
+- `ctx.files.list` accepts only source extensions (`.ts`, `.tsx`, `.js`,
+  `.jsx`, `.mjs`, `.mts`, `.cts`, `.cjs`) and throws for any other. It
+  previously returned an empty list for them.
+- A finding's `severity`, `rule`, `message`, `column` and `evidence`, and each
+  check's declared fields, must have their documented types.

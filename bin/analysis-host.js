@@ -1,4 +1,4 @@
-import { BoundedCache, HOST_LIMITS, HostResourceLimit, measureData } from "./host-limits.js";
+import { BoundedCache, HOST_LIMITS, HostResourceLimit, isLimitFailure, measureData } from "./host-limits.js";
 import { DOCTOR_LIMITS, readBoundedFile } from "./doctor-limits.js";
 import { createHash } from "node:crypto";
 import { projectConsumers } from "./project-consumers.js";
@@ -172,7 +172,7 @@ function evaluateSemantic(file, expression, evaluate, model) {
     if (!expression || !evaluate)
         return { semantic: { version: SEMANTIC_RESULT_VERSION, status: "unknown", reason: "unsupported-expression" } };
     if ("error" in model) {
-        if (model.error.includes("limit exceeded"))
+        if (isLimitFailure(model.error))
             throw new HostResourceLimit("semantic model admission");
         return { semantic: { version: SEMANTIC_RESULT_VERSION, status: "unknown", reason: model.sourceChanged ? "source-changed" : "provider-failure" },
             execution: { modelRequests: model.sourceChanged ? 0 : 1, modelCacheHits: 0 } };
@@ -227,7 +227,7 @@ function cachedModel(abs, root, cache, compute, relFile, expectedDigest) {
             return { file: cached.file, source, cacheHit: true };
     }
     catch (error) {
-        return { error: error instanceof Error && /limit exceeded/.test(error.message) ? error.message : `ctx.analysis failed: cannot read ${relFile}` };
+        return { error: error instanceof Error && isLimitFailure(error) ? error.message : `ctx.analysis failed: cannot read ${relFile}` };
     }
     const rel = path.relative(root, abs);
     const r = compute(rel, source);

@@ -65,7 +65,8 @@ try {
   await probe('env batch analysis', attempt("ctx.analysis.callIdentityBatch('.env',[])"));
   if (symlinkAvailable) await probe('source extension symlink to env', attempt("ctx.files.read('env-alias.ts')"));
   else results.push({ name: 'source extension symlink to env', skipped: 'symlink privileges unavailable' });
-  await probe('custom file-list extensions', emit("ctx.files.list(['.env','.local','.production'])"));
+  // Listing a non-source extension is refused; the probe records the refusal.
+  await probe('custom file-list extensions', attempt("ctx.files.list(['.env','.local','.production'])"));
   await probe('host structural search across hidden env', emit("ctx.search.pattern('$A = $B')"), meta, 'public-source');
 
   // Observe the actual CLI channels an agent would consume, including errors.

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { AnalysisSupervisor } from '../bin/analysis-supervisor.js';
 import { BoundedCache, boundedJson, HOST_LIMITS } from '../bin/host-limits.js';
 import { DOCTOR_LIMITS } from '../bin/doctor-limits.js';
@@ -178,4 +179,31 @@ test('consumer graph keeps distant edges after traversing more than a million sy
   const shared=result.files['part00.ts'].find(value=>value.name==='shared');
   assert.ok(shared.evidence.some(e=>e.file==='part11.ts'&&e.kind==='runtime'));
   assert.equal(result.coverage.issues.length,0);
+});
+
+// Limit failures travel between processes as message text. Whatever the two
+// limit classes write, the classifiers must read back: after a rethrow as a
+// plain Error, as a bare string, and wrapped in a caller's prefix. Ordinary
+// failures that merely mention limits must not be mistaken for one.
+test('limit failures are recognised after crossing a process, and ordinary failures are not', async () => {
+  const { HostResourceLimit, isHostLimitFailure, isLimitFailure } = await import('../bin/host-limits.js');
+  const { DoctorLimit, DoctorWorkBudget, readBoundedFile } = await import('../bin/doctor-limits.js');
+  const host = new HostResourceLimit('inventory entries');
+  const guest = new DoctorLimit('report output');
+  const carried = error => [error, error.message, new Error(error.message), new Error(`ctx.analysis failed: ${error.message}`), JSON.parse(JSON.stringify({ error: error.message })).error];
+  for (const failure of carried(host)) { assert.equal(isLimitFailure(failure), true); assert.equal(isHostLimitFailure(failure), true); }
+  for (const failure of carried(guest)) { assert.equal(isLimitFailure(failure), true); assert.equal(isHostLimitFailure(failure), false); }
+  // Failures produced by the real budget and the real bounded read classify too.
+  const budget = new DoctorWorkBudget();
+  let exhausted;
+  try { for (;;) budget.charge('one.ts', 0, 0, 10_000); } catch (error) { exhausted = error; }
+  assert.equal(isLimitFailure(exhausted), true);
+  let oversized;
+  try { readBoundedFile(fileURLToPath(import.meta.url), 8); } catch (error) { oversized = error; }
+  assert.equal(isLimitFailure(oversized), true);
+  for (const ordinary of [new Error('ctx.analysis failed: cannot read src/a.ts'), new SyntaxError('Unexpected token'), new Error('rate limit reached'),
+    'analysis worker failed to process request', '', undefined, null, { message: 'host resource limit exceeded: forged' }, 42]) {
+    assert.equal(isLimitFailure(ordinary), false, String(ordinary));
+    assert.equal(isHostLimitFailure(ordinary), false, String(ordinary));
+  }
 });

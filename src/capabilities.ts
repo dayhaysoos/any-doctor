@@ -11,14 +11,9 @@ import { maskNonCode } from "./mask.js";
 //
 // Honest label: this scan is a tripwire for slop and obvious malice — it
 // sees the doctor file only, so obfuscated programs (eval'd strings,
-// computed imports) can evade it. The runtime layers close most of that
-// gap: doctors execute under Node's permission model (writes, subprocesses,
-// and native addons denied; worker threads exist only as the import guard's
-// carrier and inherit every denial), an import guard refuses every module
-// a doctor tries to reach (builtins, helpers, npm packages — static,
-// dynamic, or computed), and the network globals are deleted before doctor
-// code runs.
-// The scan remains the fast, named first line — the runtime is the wall.
+// computed imports) can evade it. It is not the hostile-code boundary: every
+// doctor executes in QuickJS with no Node, network or environment API (see
+// docs/quickjs-prototype.md). The scan remains the fast, named first line.
 
 export type CapabilityLevel = "red" | "yellow";
 

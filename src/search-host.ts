@@ -1,9 +1,9 @@
 import { boundedJson } from "./host-limits.js";
 import { DOCTOR_LIMITS } from "./doctor-limits.js";
-import { readAnalysisConfig, fileRole, matchesPath } from "./file-scope.js";
+import { readAnalysisConfig, fileRole, inDiagnosticScope, matchesPath } from "./file-scope.js";
 import * as path from "path";
-import { decodeSearchOp, includeTestsFor, isTestPath, Mode, NamedRuleQuery, RuleQuery, SEARCH_REQUEST, searchBase, withinBase } from "./contract.js";
-import { runEngine, EngineQuery, RawSgMatch } from "./engine.js";
+import { decodeSearchOp, includeTestsFor, isSearchLanguage, Mode, NamedRuleQuery, RuleQuery, SEARCH_REQUEST, searchBase, withinBase } from "./contract.js";
+import { runEngine, EngineQuery } from "./engine.js";
 import { handleAnalysisRequest } from "./analysis-host.js";
 
 // The search host: the doctor child cannot spawn (Confinement), so it asks
@@ -45,7 +45,9 @@ export function handleSearchLine(line: string, mode: Mode, engine: Engine = runE
   if (decoded.op === "analysis") {
     return boundedJson(handleAnalysisRequest({ kind: req.kind, file: req.file, root: req.root, sourceDigest: req.sourceDigest, expression: req.expression, query: req.query, requests: req.requests }, mode), DOCTOR_LIMITS.responseBytes - 1024);
   }
-  const language = typeof req.language === "string" ? req.language : "TypeScript";
+  // Search is a read path. Only source grammars are answered; see SEARCH_LANGUAGES.
+  const language = req.language ?? "TypeScript";
+  if (!isSearchLanguage(language)) return JSON.stringify({ error: "ctx.search failed: unsupported search language" });
   const query: EngineQuery =
     decoded.op === "rule"
       ? { op: decoded.op, rule: (req.rule ?? {}) as RuleQuery }
@@ -54,16 +56,11 @@ export function handleSearchLine(line: string, mode: Mode, engine: Engine = runE
         : { op: decoded.op, pattern: String(req.pattern ?? "") };
   const r = engine(query, language, root);
   if (!r.ok) return JSON.stringify({ error: r.error });
+  // Diagnostic scope: generated and excluded modules never answer, tests only
+  // on request. The engine already names files root-relative.
   const config = readAnalysisConfig(root);
-  const eligible = r.matches.filter(m => fileRole(matchRel(root,m),config) !== "generated" && !config.exclude.some(p => matchesPath(matchRel(root,m),p)));
-  const matches = (mode.kind === "verify" && req.includeTests === false ? false : includeTestsFor(mode)) ? eligible : eligible.filter((m) => !isTestPath(matchRel(root, m)));
+  const includeTests = mode.kind === "verify" && req.includeTests === false ? false : includeTestsFor(mode);
+  const matches = r.matches.filter(match =>
+    inDiagnosticScope(fileRole(match.file, config), includeTests) && !config.exclude.some(pattern => matchesPath(match.file, pattern)));
   return boundedJson({ matches }, DOCTOR_LIMITS.responseBytes - 1024);
-}
-
-// Engine paths arrive root-prefixed or already root-relative; either way
-// the predicate answers on the path relative to the search root. A match
-// with no file is unclassifiable and stays.
-function matchRel(root: string, m: RawSgMatch): string {
-  const f = m.file ?? "";
-  return f.startsWith(root + path.sep) ? f.slice(root.length + 1) : f;
 }

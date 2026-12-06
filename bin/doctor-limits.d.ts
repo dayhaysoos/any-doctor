@@ -1,7 +1,11 @@
 export declare const DOCTOR_LIMITS: Readonly<{
     evaluationMs: 30000;
+    stackBytes: number;
     batchItems: 128;
+    fileCalls: 50000;
     scanCalls: 1000000;
+    workScopes: 100001;
+    consoleCalls: 50000;
     scanRequestBytes: number;
     scanResponseBytes: number;
     wasmBytes: number;
@@ -20,6 +24,9 @@ export declare const DOCTOR_LIMITS: Readonly<{
     stderrBytes: number;
     diagnosticBytes: number;
 }>;
+export declare class DoctorLimit extends Error {
+    constructor(resource: string);
+}
 export declare function quickjsEnvironment(parent?: NodeJS.ProcessEnv): NodeJS.ProcessEnv;
 export declare function readBoundedFile(file: string, maxBytes: number): string;
 export declare class DoctorWorkBudget {

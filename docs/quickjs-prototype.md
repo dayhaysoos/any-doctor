@@ -42,6 +42,24 @@ The escape probe uses only synthetic temporary markers and a localhost listener.
   entry in the existing source inventory. Tests and generated source can
   supply evidence, but arbitrary `.env` files and symlinks are excluded.
   The existing SDK also validates realpath containment when reading.
+  `ctx.files.list` refuses an extension outside the source set instead of
+  answering with an empty list.
+- One module, `src/source-authorization.ts`, holds that rule. Every SDK
+  operation a guest can call declares how it touches files (names one,
+  returns file names, returns matches, reports on one); an operation added to
+  `DoctorCtx` without a declaration does not compile. The QuickJS bridge only
+  transports calls and meters budgets.
+- Findings and metadata are decoded by the Doctor contract before use. A
+  wrongly typed field, such as a severity outside error, warning and info,
+  stops the doctor with a message naming the field.
+- Structural search answers only TypeScript and JavaScript queries, and the
+  guest receives only matches located in source inventory files. The search
+  engine always runs with the configuration shipped in `engine/sgconfig.yml`;
+  it never discovers a scanned repository's `sgconfig.yml`.
+- Guest console output and every string in a result frame have terminal
+  control characters removed by the runner before any caller renders them.
+  Decision records read from the target's `.any-doctor/decisions.local.json`
+  get the same treatment when they are loaded.
 - A small URL adapter supports the read operations used by Deepgram. Node
   parses primitive URL strings and returns copied fields/query entries;
   the guest gets no host URL object and no networking capability. This is
@@ -197,6 +215,105 @@ npm run build
 node --test --test-name-pattern='job flood' test/quickjs-prototype.test.mjs
 ```
 
+## Boundary review (2026-12-06)
+
+An adversarial read of the sandbox bridge, loader, runner transport, SDK,
+search host, engine invocation, analysis host, supervisor, worker and fixture
+seeding, followed by synthetic hostile doctors run through the real runner.
+Local working tree on macOS arm64. This is one reviewer's bounded pass, not an
+audit, and it does not extend any claim to Windows or Linux.
+
+Five defects were found and fixed. The first three came from the adversarial
+pass; the last two came from a structural review of the same code later the
+same day, and the fourth corrects a claim the first pass made too broadly.
+Each has a regression test that failed on the previous build
+(`test/quickjs-boundary.test.mjs`, and `test/finding-state.test.mjs` for the
+fifth).
+
+1. **Structural search read outside the source inventory.** `ctx.search`
+   accepted any ast-grep language and returned every match the engine found.
+   A synthetic doctor read JSON, YAML, shell, `*.env` and `.tfvars` files, and
+   TypeScript under `node_modules`. Hidden files such as `.env` and symlinks
+   were not reachable. The host now answers only TypeScript and JavaScript,
+   and the bridge returns only matches in inventory files.
+2. **A scanned repository could configure the search engine.** ast-grep
+   discovers `sgconfig.yml` from the working directory upward, and that file
+   can name a native library to load as a custom language. Running a doctor
+   that uses `ctx.search` from inside such a repository loaded and executed the
+   library in the analysis worker, outside QuickJS. A synthetic library that
+   wrote a marker file confirmed it. This predates the QuickJS work and is
+   present in 0.2.1. Every engine invocation now passes the shipped
+   `engine/sgconfig.yml`; if that file is missing, search fails.
+3. **Terminal control sequences reached the terminal.** Plain-text output
+   printed doctor descriptions, finding messages and crash diagnostics
+   unchanged, so a doctor could retitle, clear or rewrite terminal output. The
+   runner now removes C0 and C1 controls (keeping line feed and tab), line and
+   paragraph separators and bidirectional overrides from loader diagnostics and
+   from every string and key in a result frame.
+4. **Wrongly typed finding and check fields reached the report.** Only the
+   top-level `id`, `description` and `severity` of metadata, and a finding's
+   file and line, were checked. A finding or check with a severity outside
+   error, warning and info printed "Score: NaN / 100" and a heading of
+   "undefined", and non-string rules and messages were rendered as given. The
+   Doctor contract now decodes findings and metadata, and the doctor fails
+   with the field named.
+5. **Decision records could write to the terminal.** Records in
+   `.any-doctor/decisions.local.json` sit inside the scanned target, and
+   `any-doctor decisions` and the report printed their reason, check, file and
+   actor unchanged. A planted file set the terminal title and erased a line.
+   The same control-character rule now applies when the file is loaded. This
+   path does not involve a doctor or QuickJS.
+
+Probed without finding a defect:
+
+- Twelve non-inventory path forms (traversal, absolute, case change, embedded
+  NUL, doubled separators, a symlinked file and directory, `node_modules`, a
+  JSON file, `.env`) through read, masked read, calls, structures and report.
+- Roughly 950 malformed calls across the analysis, recipe, file and
+  search methods, including prototype-named keys and deep nesting. The host
+  kept answering ordinary requests afterwards.
+- Fixture seed paths stay inside the verification sandbox.
+- Cross-file analysis resolves modules and `tsconfig.json` only through the
+  captured inventory, so a fixture cannot point it at outside files.
+- A wrongly typed top-level `id`, `description` or `severity` in metadata
+  produces a typed doctor failure. (Other fields did not; see defect 4.)
+
+Structural changes made with these fixes, with no intended change in what a
+well-formed doctor observes except the `ctx.files.list` refusal above:
+
+- Source authorization is one module with tests at its own interface
+  (`test/source-authorization.test.mjs`); previously it was inline conditions
+  in the QuickJS bridge that a new SDK method could miss.
+- The engine module returns matches in the contract's shape with
+  root-relative, forward-slash paths. The SDK and search host no longer
+  translate ast-grep output, and paths are normalized in one place.
+- Limit failures are constructed by two classes and recognized by one pair of
+  functions in `src/host-limits.ts`; four modules previously matched on message
+  wording. Limit numbers that were written inline now sit in `DOCTOR_LIMITS`
+  and `HOST_LIMITS` with unchanged values.
+
+Not covered by this review:
+
+- Windows and Linux. Search match paths are normalized to forward-slash
+  relative form in the engine module; that is untested on Windows.
+- Files changed during a scan by another process with write access.
+- Memory safety of ast-grep, oxc-parser and the QuickJS WASM build.
+- The semantic query evaluators and recipes were exercised with malformed
+  input, not read line by line. The static capability scan was not reviewed;
+  it is not the hostile-code boundary. It reads the doctor file without a
+  size bound before the loader's bounded read.
+- Host-side search and analysis check that a file is inside the target root,
+  not that it is a source inventory entry. Inventory membership is enforced
+  once, in source authorization, before a request leaves the loader.
+
+Validation after all five fixes and the structural changes: the full suite
+passed 1,183 tests on Node 26.5.0 with no failures or skips. The security,
+host-resource and touched-module tests (145) passed on Node 22.22.2 and
+20.20.1. Before the last two fixes, 12 of the 70 security and host-resource
+tests failed on Node 18.17.1 because analysis is unavailable there; Node 18
+was not re-run, and the advertised `>=18` range is not supported by this
+evidence.
+
 ## Remaining release work
 
 The default is now QuickJS. These are release gates, not completed audit work. No separate
@@ -210,8 +327,8 @@ OS-specific validation is still necessary.
    host execution are implemented locally. Native parser allocation and total
    process-tree memory still need enforcement; these checks are not an RSS guarantee.
 2. **Host boundary review and adversarial tests.** Validate every SDK request
-   and all metadata, findings, fixtures, and output before use. Authorize files
-   consistently across read/search/analysis, with a source snapshot or a
+   and all metadata, findings, fixtures, and output before use. Read, search
+   and analysis now share the source inventory authorization; add a source snapshot or a
    race-resistant read design; test symlinks, Windows junctions/case/path forms,
    generated/test scope, and source changes. Restrict verify authority to its
    exact fixture directories. The child environment is scrubbed now; reduce

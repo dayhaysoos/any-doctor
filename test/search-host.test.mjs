@@ -57,11 +57,11 @@ test("handleSearchLine: the run's target and paths inside it are allowed through
   const seen = [];
   const engine = fakeEngine((query, language, root) => {
     seen.push({ query, language, root });
-    return { ok: true, matches: [{ file: root + "/a.ts", range: { start: { line: 1, column: 0 } }, text: "a" }] };
+    return { ok: true, matches: [{ file: "a.ts", line: 2, column: 0, text: "a" }] };
   });
   for (const root of [TARGET, TARGET + "/nested/deep.ts".replace("/deep.ts", "")]) {
     const out = parse(handleSearchLine(request({ pattern: "fetch($$$A)", language: "TypeScript", root }), RUN, engine));
-    assert.deepEqual(out.matches, [{ file: root + "/a.ts", range: { start: { line: 1, column: 0 } }, text: "a" }]);
+    assert.deepEqual(out.matches, [{ file: "a.ts", line: 2, column: 0, text: "a" }]);
   }
   assert.equal(seen.length, 2);
   assert.deepEqual(seen[0], { query: { op: "pattern", pattern: "fetch($$$A)" }, language: "TypeScript", root: TARGET });
@@ -71,12 +71,12 @@ test("handleSearchLine: an op:rule body reaches the engine as a rule query; matc
   const seen = [];
   const engine = fakeEngine((query, language, root) => {
     seen.push({ query, language, root });
-    return { ok: true, matches: [{ file: root + "/a.ts", text: "t", metaVariables: { multi: { ARGS: [{ text: "x" }] } } }] };
+    return { ok: true, matches: [{ file: "a.ts", line: 1, column: 0, text: "t", captures: { ARGS: [{ text: "x", line: 1, column: 6, endLine: 1, endColumn: 7 }] } }] };
   });
   const rule = { pattern: "fetch($$$ARGS)", inside: { pattern: "useEffect($$$B)" } };
   const out = parse(handleSearchLine(request({ op: "rule", rule, language: "JavaScript", root: TARGET }), RUN, engine));
   assert.deepEqual(seen[0], { query: { op: "rule", rule }, language: "JavaScript", root: TARGET });
-  assert.deepEqual(out.matches, [{ file: TARGET + "/a.ts", text: "t", metaVariables: { multi: { ARGS: [{ text: "x" }] } } }]);
+  assert.deepEqual(out.matches, [{ file: "a.ts", line: 1, column: 0, text: "t", captures: { ARGS: [{ text: "x", line: 1, column: 6, endLine: 1, endColumn: 7 }] } }]);
 });
 
 test("handleSearchLine: engine rule failures come back as error responses verbatim", () => {
@@ -93,18 +93,19 @@ test("handleSearchLine: malformed request bodies and engine failures become erro
   );
 });
 
-const D18_MATCHES = (root) => ([
-  { file: root + "/src/app.ts", text: "a" },
-  { file: "src/plain.ts", text: "bare-relative form" },
-  { file: root + "/src/app.test.ts", text: "b" },
-  { file: root + "/src/ui.spec.tsx", text: "c" },
-  { file: root + "/tests/helper.ts", text: "d" },
+// The Engine names files root-relative with forward slashes.
+const D18_MATCHES = () => ([
+  { file: "src/app.ts", text: "a" },
+  { file: "src/plain.ts", text: "second production file" },
+  { file: "src/app.test.ts", text: "b" },
+  { file: "src/ui.spec.tsx", text: "c" },
+  { file: "tests/helper.ts", text: "d" },
 ]);
 
 test("handleSearchLine: D18 — test paths are filtered from results on a default run", () => {
   const engine = fakeEngine((p, l, root) => ({ ok: true, matches: D18_MATCHES(root) }));
   const out = parse(handleSearchLine(request({ pattern: "x", root: TARGET }), RUN, engine));
-  assert.deepEqual(out.matches.map((m) => m.file), [TARGET + "/src/app.ts", "src/plain.ts"]);
+  assert.deepEqual(out.matches.map((m) => m.file), ["src/app.ts", "src/plain.ts"]);
 });
 
 test("handleSearchLine: --include-tests keeps test paths in results", () => {
@@ -116,7 +117,7 @@ test("handleSearchLine: --include-tests keeps test paths in results", () => {
 test("handleSearchLine: verify keeps test paths — the sandbox is the doctor's own world", () => {
   const sandbox = path.join(os.tmpdir(), "any-doctor-verify-t1");
   const verify = { kind: "verify", fixtures: "/x.fixtures.mjs" };
-  const engine = fakeEngine((p, l, root) => ({ ok: true, matches: [{ file: root + "/src/user.test.ts", text: "x" }] }));
+  const engine = fakeEngine((p, l, root) => ({ ok: true, matches: [{ file: "src/user.test.ts", text: "x" }] }));
   const out = parse(handleSearchLine(request({ pattern: "x", root: sandbox }), verify, engine));
   assert.equal(out.matches.length, 1);
 });
@@ -134,22 +135,39 @@ test("engine: a real ast-grep round trip through the one invocation module", { s
   assert.ok(Array.isArray(r.matches) && r.matches.length > 0, "matches the sample app");
 });
 
-test("engine: a rule query round trip returns end ranges and metavariable captures", { skip: engineSkip }, async () => {
+// The Engine owns ast-grep's dialect. Expectations are read off the seeded
+// source by hand: 1-based lines, 0-based columns, sigils stripped, the
+// argument nodes of a multi-capture without ast-grep's separator tokens, and
+// files named root-relative with forward slashes.
+test("engine: matches arrive in the contract's shape, not ast-grep's", { skip: engineSkip }, async () => {
   const { runEngine } = await import("../bin/engine.js");
-  const repo = path.resolve(import.meta.dirname, "..");
-  const r = runEngine({ op: "rule", rule: { pattern: "fetch($$$ARGS)" } }, "TypeScript", path.join(repo, "fixtures", "sample-app"));
-  assert.ok(r.ok, "rule query succeeds: " + (r.ok ? "" : r.error));
-  const withArgs = r.ok ? r.matches.filter((m) => m.metaVariables?.multi?.ARGS) : [];
-  assert.ok(withArgs.length > 0, "captures ARGS");
-  const first = withArgs[0];
-  assert.ok(first.range?.end?.line !== undefined, "end range survives the seam");
-  // The raw engine output DOES include separator commas as captures — the
-  // sdk's Match mapping filters them; this asserts the raw shape so the
-  // normalization below has a pinned reason to exist.
-  assert.ok(
-    withArgs.some((m) => m.metaVariables.multi.ARGS.some((a) => a.text === ",")),
-    "raw multi-captures include commas (sdk filters them for doctors)",
-  );
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "any-doctor-dialect-"));
+  try {
+    fs.mkdirSync(path.join(dir, "src", "nested"), { recursive: true });
+    fs.writeFileSync(path.join(dir, "src", "nested", "call.ts"), "const base = 1;\n  fetch(url, { signal },\n    extra);\n");
+    const r = runEngine({ op: "rule", rule: { pattern: "fetch($$$ARGS)" } }, "TypeScript", dir);
+    assert.ok(r.ok, "rule query succeeds: " + (r.ok ? "" : r.error));
+    assert.equal(r.matches.length, 1);
+    // An id-less rule's ruleId is whatever ast-grep reports; the batch test below owns ruleId.
+    const { ruleId, ...match } = r.matches[0];
+    assert.deepEqual([match], [{
+      file: "src/nested/call.ts", line: 2, column: 2, text: "fetch(url, { signal },\n    extra)",
+      endLine: 3, endColumn: 10,
+      captures: { ARGS: [
+        { text: "url", line: 2, column: 8, endLine: 2, endColumn: 11 },
+        { text: "{ signal }", line: 2, column: 13, endLine: 2, endColumn: 23 },
+        { text: "extra", line: 3, column: 4, endLine: 3, endColumn: 9 },
+      ] },
+    }]);
+    const single = runEngine({ op: "pattern", pattern: "const $NAME = $VALUE" }, "TypeScript", dir);
+    assert.ok(single.ok);
+    assert.deepEqual(single.matches[0].captures, {
+      NAME: { text: "base", line: 1, column: 6, endLine: 1, endColumn: 10 },
+      VALUE: { text: "1", line: 1, column: 13, endLine: 1, endColumn: 14 },
+    });
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 test("engine: a multi-rule batch returns one invocation's matches, each tagged with its ruleId", { skip: engineSkip }, async () => {

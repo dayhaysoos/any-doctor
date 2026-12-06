@@ -1,12 +1,18 @@
 import * as fs from "node:fs";
 import * as os from "node:os";
+import { LIMIT_PHRASE } from "./host-limits.js";
 
 const MiB = 1024 * 1024;
 // Fixed policy, not doctor-controlled knobs. Byte budgets include JSON encoding.
 export const DOCTOR_LIMITS = Object.freeze({
   evaluationMs: 30_000,
+  stackBytes: 512 * 1024,
   batchItems: 128,
+  fileCalls: 50_000,
   scanCalls: 1_000_000,
+  // Every source inventory entry plus the scope of calls that name no file.
+  workScopes: 100_001,
+  consoleCalls: 50_000,
   scanRequestBytes: 64 * MiB,
   scanResponseBytes: 1024 * MiB,
   wasmBytes: 128 * MiB,
@@ -25,6 +31,12 @@ export const DOCTOR_LIMITS = Object.freeze({
   stderrBytes: MiB,
   diagnosticBytes: 8 * 1024,
 });
+
+// A doctor budget was exceeded. The message is the wire format read by
+// isLimitFailure in host-limits.ts; construct limit failures only through here.
+export class DoctorLimit extends Error {
+  constructor(resource: string) { super(`QuickJS ${resource} ${LIMIT_PHRASE}`); }
+}
 
 // Shared by the permission probe and QuickJS loader. No credentials, HOME,
 // NODE_OPTIONS, NODE_PATH, or startup hooks are inherited. The temp location
@@ -47,7 +59,7 @@ export function readBoundedFile(file: string, maxBytes: number): string {
   const fd = fs.openSync(file, "r");
   try {
     const stat = fs.fstatSync(fd);
-    if (!stat.isFile() || stat.size > maxBytes) throw new Error("QuickJS file size limit exceeded");
+    if (!stat.isFile() || stat.size > maxBytes) throw new DoctorLimit("file size");
     const chunks: Buffer[] = [];
     let total = 0;
     for (;;) {
@@ -55,7 +67,7 @@ export function readBoundedFile(file: string, maxBytes: number): string {
       const count = fs.readSync(fd, chunk, 0, chunk.length, null);
       if (!count) return Buffer.concat(chunks, total).toString("utf8");
       total += count;
-      if (total > maxBytes) throw new Error("QuickJS file size limit exceeded");
+      if (total > maxBytes) throw new DoctorLimit("file size");
       chunks.push(chunk.subarray(0, count));
     }
   } finally { fs.closeSync(fd); }
@@ -72,15 +84,15 @@ export class DoctorWorkBudget {
   charge(file: string, requests: number, responses: number, calls: number): void {
     if (this.failure) throw this.failure;
     const scope = this.files.get(file) ?? { calls: 0, requests: 0, responses: 0 };
-    if (!this.files.has(file) && this.files.size >= 100_001) {
-      this.failure = new Error("QuickJS work scope limit exceeded"); throw this.failure;
+    if (!this.files.has(file) && this.files.size >= DOCTOR_LIMITS.workScopes) {
+      this.failure = new DoctorLimit("work scope"); throw this.failure;
     }
     this.files.set(file, scope);
     scope.calls += calls; scope.requests += requests; scope.responses += responses;
     this.calls += calls; this.requests += requests; this.responses += responses;
-    const resource = scope.calls > 50_000 || this.calls > DOCTOR_LIMITS.scanCalls ? "SDK call"
+    const resource = scope.calls > DOCTOR_LIMITS.fileCalls || this.calls > DOCTOR_LIMITS.scanCalls ? "SDK call"
       : scope.requests > DOCTOR_LIMITS.requestTotalBytes || this.requests > DOCTOR_LIMITS.scanRequestBytes ? "request"
       : scope.responses > DOCTOR_LIMITS.responseTotalBytes || this.responses > DOCTOR_LIMITS.scanResponseBytes ? "response" : undefined;
-    if (resource) { this.failure = new Error(`QuickJS ${resource} limit exceeded`); throw this.failure; }
+    if (resource) { this.failure = new DoctorLimit(resource); throw this.failure; }
   }
 }

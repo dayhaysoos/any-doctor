@@ -15,6 +15,21 @@ export interface AnalysisConfig {
   entryPoints: string[];
 }
 
+// The source inventory's extensions: the files a doctor may read, search,
+// analyze and report on. One list; the SDK's inventory, project analysis and
+// source authorization all take it from here.
+export const SOURCE_EXTENSIONS: readonly string[] = [".ts", ".tsx", ".js", ".jsx", ".mjs", ".mts", ".cts", ".cjs"];
+const dotted = (extension: string): string => (extension.startsWith(".") ? extension : "." + extension);
+export function isSourceExtension(extension: unknown): boolean {
+  return typeof extension === "string" && SOURCE_EXTENSIONS.includes(dotted(extension));
+}
+
+// Diagnostic scope (D18): generated modules are never diagnostic targets and
+// test modules are only on request. File listing and search apply this one rule.
+export function inDiagnosticScope(role: FileRole, includeTests: boolean): boolean {
+  return role !== "generated" && (includeTests || role !== "test");
+}
+
 export function matchesPath(file: string, pattern: string): boolean {
   const escaped = pattern
     .replace(/[.+^${}()|[\]\\]/g, "\\$&")
@@ -74,7 +89,7 @@ export function fileRole(file: string, config: AnalysisConfig): FileRole {
 }
 export function inventory(
   root: string,
-  exts: string[] = DEFAULT_EXTS,
+  exts: readonly string[] = DEFAULT_EXTS,
   config = readAnalysisConfig(root),
 ): FileInventory {
   const files: FileInventory["files"] = [];
@@ -84,7 +99,7 @@ export function inventory(
     ...config.exclude,
   ]);
   const extensions = new Set(
-    exts.map((e) => (e.startsWith(".") ? e : "." + e)),
+    exts.map(dotted),
   );
   let visited = 0;
   let inventoryBytes = 0;
@@ -93,7 +108,7 @@ export function inventory(
     if (inventoryBytes > HOST_LIMITS.inventoryBytes) throw new HostResourceLimit("inventory path bytes");
   };
   const walk = (dir: string, depth = 0): void => {
-    if (depth > 128) throw new HostResourceLimit("directory depth");
+    if (depth > HOST_LIMITS.directoryDepth) throw new HostResourceLimit("directory depth");
     const handle = fs.opendirSync(dir);
     try { for (let entry = handle.readSync(); entry !== null; entry = handle.readSync()) {
       if (++visited > HOST_LIMITS.directoryEntries) throw new HostResourceLimit("directory entries");

@@ -11,7 +11,10 @@ export interface AnalysisConfig {
     generated: string[];
     entryPoints: string[];
 }
+export declare const SOURCE_EXTENSIONS: readonly string[];
+export declare function isSourceExtension(extension: unknown): boolean;
+export declare function inDiagnosticScope(role: FileRole, includeTests: boolean): boolean;
 export declare function matchesPath(file: string, pattern: string): boolean;
 export declare function readAnalysisConfig(root: string): AnalysisConfig;
 export declare function fileRole(file: string, config: AnalysisConfig): FileRole;
-export declare function inventory(root: string, exts?: string[], config?: AnalysisConfig): FileInventory;
+export declare function inventory(root: string, exts?: readonly string[], config?: AnalysisConfig): FileInventory;

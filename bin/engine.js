@@ -4,6 +4,7 @@ import { spawnSync } from "child_process";
 import * as fs from "fs";
 import { createRequire } from "module";
 import * as path from "path";
+import { fileURLToPath } from "url";
 // The Engine: the one place that knows how to run ast-grep. The search
 // host sits on it — there is exactly one path from ctx.search to here
 // (the sdk asks the host; a channel-less ctx.search fails loudly, so no
@@ -135,19 +136,28 @@ export function isBufferOverflow(r) {
 function tooOld(stderr) {
     return /--inline-rules|unrecognized subcommand|unexpected argument/.test(stderr);
 }
+// ast-grep discovers sgconfig.yml from the working directory upward, and that
+// file can name a native library to load as a custom language. An explicit
+// config disables discovery, so a scanned repository cannot configure the
+// engine. The file ships with the package; without it the engine does not run.
+const ENGINE_CONFIG = fileURLToPath(new URL("../engine/sgconfig.yml", import.meta.url));
 export function runEngine(query, language, root) {
+    if (!fs.existsSync(ENGINE_CONFIG)) {
+        return { ok: false, error: "ctx.search failed: the engine configuration shipped with any-doctor is missing — reinstall any-doctor" };
+    }
     let args;
     if (query.op === "pattern") {
-        args = ["run", "-p", query.pattern, "-l", language, "--json"];
+        args = ["run", "--config", ENGINE_CONFIG, "-p", query.pattern, "-l", language, "--json"];
     }
     else if (query.op === "rule") {
-        args = ["scan", "--inline-rules", JSON.stringify({ language, rule: toSgRule(query.rule) }), "--json"];
+        args = ["scan", "--config", ENGINE_CONFIG, "--inline-rules", JSON.stringify({ language, rule: toSgRule(query.rule) }), "--json"];
     }
     else {
         // ast-grep accepts multiple inline rules separated by a `---` line;
         // each match comes back tagged with its rule's id.
         args = [
             "scan",
+            "--config", ENGINE_CONFIG,
             "--inline-rules",
             query.rules.map((r) => JSON.stringify({ id: r.id, language, rule: toSgRule(r) })).join("\n---\n"),
             "--json",
@@ -172,15 +182,20 @@ export function runEngine(query, language, root) {
         }
         return { ok: false, error: "ctx.search failed: " + (r.stderr || "ast-grep exited " + r.status) };
     }
+    let raw;
     try {
-        return { ok: true, matches: JSON.parse(String(r.stdout)) };
+        raw = JSON.parse(String(r.stdout));
     }
     catch {
+        raw = undefined;
+    }
+    if (!Array.isArray(raw)) {
         return {
             ok: false,
             error: `ctx.search produced unparseable output from ast-grep — refusing to report a false green. First bytes: ${JSON.stringify(String(r.stdout).slice(0, 120))}`,
         };
     }
+    return { ok: true, matches: toMatches(raw, root) };
 }
 // The curated subset, translated to ast-grep's rule dialect. stopBy
 // defaults to "end" HERE — one home for the divergence from ast-grep's
@@ -192,4 +207,60 @@ function toSgRule(query) {
         rule.inside = { pattern: query.inside.pattern, stopBy: (_a = query.inside.stopBy) !== null && _a !== void 0 ? _a : "end" };
     }
     return rule;
+}
+// ast-grep names files root-prefixed or already root-relative. Doctors and
+// the source inventory name files root-relative with forward slashes; this
+// is the one place that conversion happens.
+function matchFile(file, root) {
+    const relative = path.isAbsolute(file) ? path.relative(root, file) : file;
+    return relative.split(path.sep).join("/");
+}
+// The engine's raw match becomes the doctor's Match: extent and captures
+// kept, sigils stripped ($$$ARGS arrives as captures.ARGS — an array for
+// multi-metavariables, a single Capture otherwise). Lines are 1-based;
+// columns pass through as the engine reports them, as they always have.
+function toMatches(raw, root) {
+    return raw.map(m => {
+        var _a, _b, _c, _d, _e, _f, _g, _h, _j;
+        const captures = capturesOf(m);
+        return {
+            file: matchFile(m.file || "", root),
+            line: ((_c = (_b = (_a = m.range) === null || _a === void 0 ? void 0 : _a.start) === null || _b === void 0 ? void 0 : _b.line) !== null && _c !== void 0 ? _c : 0) + 1,
+            column: ((_f = (_e = (_d = m.range) === null || _d === void 0 ? void 0 : _d.start) === null || _e === void 0 ? void 0 : _e.column) !== null && _f !== void 0 ? _f : 1),
+            text: m.text || "",
+            ...(m.ruleId !== undefined ? { ruleId: m.ruleId } : {}),
+            ...(((_g = m.range) === null || _g === void 0 ? void 0 : _g.end) !== undefined ? { endLine: ((_h = m.range.end.line) !== null && _h !== void 0 ? _h : 0) + 1, endColumn: (_j = m.range.end.column) !== null && _j !== void 0 ? _j : 0 } : {}),
+            ...(captures !== undefined ? { captures } : {}),
+        };
+    });
+}
+function capturesOf(m) {
+    var _a, _b;
+    const single = (_a = m.metaVariables) === null || _a === void 0 ? void 0 : _a.single;
+    const multi = (_b = m.metaVariables) === null || _b === void 0 ? void 0 : _b.multi;
+    if (single === undefined && multi === undefined)
+        return undefined;
+    const out = {};
+    for (const [key, capture] of Object.entries(single !== null && single !== void 0 ? single : {})) {
+        out[key.replace(/^\$+/, "")] = toCapture(capture);
+    }
+    for (const [key, captures] of Object.entries(multi !== null && multi !== void 0 ? multi : {})) {
+        // ast-grep's multi-captures include separator tokens (`","` between
+        // arguments) as their own captures — dialect noise the seam absorbs:
+        // a multi-capture array is the captured NODES, never the commas.
+        out[key.replace(/^\$+/, "")] = (captures !== null && captures !== void 0 ? captures : [])
+            .filter((c) => { var _a; return ((_a = c.text) !== null && _a !== void 0 ? _a : "").trim() !== ","; })
+            .map(toCapture);
+    }
+    return out;
+}
+function toCapture(c) {
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o;
+    return {
+        text: (_a = c.text) !== null && _a !== void 0 ? _a : "",
+        line: ((_d = (_c = (_b = c.range) === null || _b === void 0 ? void 0 : _b.start) === null || _c === void 0 ? void 0 : _c.line) !== null && _d !== void 0 ? _d : 0) + 1,
+        column: (_g = (_f = (_e = c.range) === null || _e === void 0 ? void 0 : _e.start) === null || _f === void 0 ? void 0 : _f.column) !== null && _g !== void 0 ? _g : 0,
+        endLine: ((_k = (_j = (_h = c.range) === null || _h === void 0 ? void 0 : _h.end) === null || _j === void 0 ? void 0 : _j.line) !== null && _k !== void 0 ? _k : 0) + 1,
+        endColumn: (_o = (_m = (_l = c.range) === null || _l === void 0 ? void 0 : _l.end) === null || _m === void 0 ? void 0 : _m.column) !== null && _o !== void 0 ? _o : 0,
+    };
 }

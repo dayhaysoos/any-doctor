@@ -4,7 +4,7 @@ import { runOnce, certify, ClaimContractViolation } from "./certify.js";
 import type { DoctorModule } from "./certify.js";
 import * as contract from "./contract.js";
 import type { Mode } from "./contract.js";
-import { DOCTOR_LIMITS } from "./doctor-limits.js";
+import { DOCTOR_LIMITS, DoctorLimit } from "./doctor-limits.js";
 import { loadSandboxedDoctor, loadSandboxedFixtures } from "./doctor-sandbox.js";
 
 // The doctor loader: the child process every doctor program runs inside.
@@ -16,8 +16,6 @@ import { loadSandboxedDoctor, loadSandboxedFixtures } from "./doctor-sandbox.js"
 
 const USAGE = "usage: doctor-loader.mjs <program.(m)js> <root> [--include-tests] | <program.(m)js> --verify <fixtures.(m)js> | <program.(m)js> --meta";
 
-const SEVERITIES = new Set(["error", "warning", "info"]);
-
 function writeResult(value: unknown): void {
   const json = JSON.stringify(value);
   if (Buffer.byteLength(json) + Buffer.byteLength(contract.RESULT_SENTINEL) + 2 > DOCTOR_LIMITS.stdoutBytes) {
@@ -27,12 +25,7 @@ function writeResult(value: unknown): void {
 }
 
 function validateMeta(mod: DoctorModule): void {
-  const m = mod.meta as Record<string, unknown> | undefined;
-  const problems: string[] = [];
-  if (!m || typeof m !== "object") problems.push("missing meta export");
-  if (m && typeof m.id !== "string") problems.push("meta.id must be a string");
-  if (m && typeof m.description !== "string") problems.push("meta.description must be a string");
-  if (m && !SEVERITIES.has(String(m.severity))) problems.push(`meta.severity must be one of error|warning|info — got ${JSON.stringify(m.severity)}`);
+  const problems = contract.metaProblems(mod.meta);
   if (problems.length) {
     console.error("invalid doctor meta: " + problems.join("; "));
     process.exit(3);
@@ -77,7 +70,7 @@ async function main(): Promise<void> {
         console.error("fixture module must export `fixtures` (array) — got: " + Object.keys(fixturesMod).join(", "));
         process.exit(3);
       }
-      if (fixtures.length > DOCTOR_LIMITS.fixtureCount) throw new Error("QuickJS fixture count limit exceeded");
+      if (fixtures.length > DOCTOR_LIMITS.fixtureCount) throw new DoctorLimit("fixture count");
       let results;
       try {
         results = await certify(mod, fixtures as contract.Fixture[]);

@@ -1,7 +1,7 @@
 import { StringDecoder } from "node:string_decoder";
 import { decodeLoaderArgs } from "./contract.js";
 import { handleSearchLine } from "./search-host.js";
-import { HOST_LIMITS } from "./host-limits.js";
+import { HOST_LIMITS, HostResourceLimit } from "./host-limits.js";
 // Trusted executable, never a doctor module. Source parsers and native search
 // live here so a blocked operation cannot block its external supervisor.
 let pending = "", bytes = 0, busy = false;
@@ -33,7 +33,7 @@ process.stdin.on("data", (chunk) => {
     }
     catch (error) {
         // Errors are bounded and source-free at this final transport boundary.
-        response = JSON.stringify({ error: error instanceof Error && error.message.startsWith("host resource limit exceeded:")
+        response = JSON.stringify({ error: error instanceof HostResourceLimit
                 ? error.message : "analysis worker failed to process request" });
     }
     process.stdout.write((response !== null && response !== void 0 ? response : "null") + "\n", () => { busy = false; });
