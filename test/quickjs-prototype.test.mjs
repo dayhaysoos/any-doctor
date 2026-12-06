@@ -64,8 +64,20 @@ test("default runner blocks the reported getBuiltinModule escape before outside 
       });
       ctx.report.finding({file:'entry.ts',line:1,message:JSON.stringify({bytes,status})});
     }`;
+  // The reported exploit as written: the static scan names it and nothing runs.
   fs.writeFileSync(f.programPath, source);
-  assert.deepEqual(scanCapabilities(source).findings, []);
+  await assert.rejects(runDoctor(f), error => {
+    assert.equal(error._tag, "DoctorUnsafe");
+    assert.deepEqual([...error.capabilities].sort(), ["import", "network"]);
+    return true;
+  });
+  // The same exploit with `process` aliased and the method name assembled
+  // gets past the scan. QuickJS is what stops it.
+  const evading = source.replaceAll("process.getBuiltinModule", `node["getBuiltin" + "Module"]`)
+    .replace("export async function doctor(ctx) {", "export async function doctor(ctx) {\n      const node = process;");
+  assert.notEqual(evading, source);
+  fs.writeFileSync(f.programPath, evading);
+  assert.deepEqual(scanCapabilities(evading).findings, []);
   await assert.rejects(runDoctor(f), runtimeRefusal(/process.*not defined/));
   assert.equal(received, "");
   assert.equal(connections, 0);
@@ -156,7 +168,7 @@ test("outside-root symlink is not exposed through SDK reads or file inventory", 
 });
 
 test("metadata loading executes untrusted top-level code only inside QuickJS", async t => {
-  const f = fixture(t, `process.getBuiltinModule('node:fs');\n${meta}\nexport async function doctor(ctx) {}`);
+  const f = fixture(t, `const node = process; node.getBuiltinModule('node:fs');\n${meta}\nexport async function doctor(ctx) {}`);
   const result = await metaDoctor(f);
   assert.equal(result.meta, null);
   assert.equal(result.cause._tag, "DoctorCrashed");
@@ -166,12 +178,12 @@ test("metadata loading executes untrusted top-level code only inside QuickJS", a
 test("verify evaluates fixture modules inside QuickJS too", async t => {
   const f = fixture(t, `${meta}\nexport async function doctor(ctx) {}`);
   const fixturesPath = path.join(f.dir, "probe.fixtures.mjs");
-  fs.writeFileSync(fixturesPath, `process.getBuiltinModule('node:fs');\nexport const fixtures = [];`);
+  fs.writeFileSync(fixturesPath, `const node = process; node.getBuiltinModule('node:fs');\nexport const fixtures = [];`);
   await assert.rejects(verifyDoctor({...f, fixturesPath}), runtimeRefusal(/process.*not defined/));
 });
 
 test("guest metadata getters stay inside QuickJS", async t => {
-  const f = fixture(t, `export const meta = {get id(){return process.getBuiltinModule('fs');}};export async function doctor(ctx){}`);
+  const f = fixture(t, `export const meta = {get id(){const node = process; return node.getBuiltinModule('fs');}};export async function doctor(ctx){}`);
   const result = await metaDoctor(f);
   assert.equal(result.meta, null);
   assert.match(result.cause.detail, /process.*not defined/);
@@ -243,7 +255,7 @@ for (const name of doctors) {
 
 for (const flag of ['0', 'false', '1']) {
   test(`obsolete prototype flag ${flag} cannot select Node execution`, async t => {
-    const f = fixture(t, `${meta} export async function doctor(ctx) { process.getBuiltinModule('fs'); }`);
+    const f = fixture(t, `${meta} export async function doctor(ctx) { const node = process; node.getBuiltinModule('fs'); }`);
     process.env.ANY_DOCTOR_QUICKJS_PROTOTYPE = flag;
     try { await assert.rejects(runDoctor(f), runtimeRefusal(/process.*not defined/)); }
     finally { delete process.env.ANY_DOCTOR_QUICKJS_PROTOTYPE; }

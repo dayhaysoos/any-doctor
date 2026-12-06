@@ -318,11 +318,18 @@ Not covered by this review:
 - Memory safety of ast-grep, oxc-parser and the QuickJS WASM build.
 - The semantic query evaluators and recipes were exercised with malformed
   input, not read line by line.
-- What the static capability scan detects. Its running time was measured
-  (defect 6); its rules were not reviewed for missed or false detections. It
-  is not the hostile-code boundary. Its patterns stay linear only by
-  construction and by the shapes in the test, not by a regex engine that
-  guarantees it.
+- The static capability scan beyond a line-based tripwire. After defect 6 its
+  rules were probed with 47 direct violations and 19 innocent lookalikes, and
+  it now also flags a bare `require(`, `process.getBuiltinModule`, `binding`
+  and `dlopen`, import declarations split across lines, `EventSource` and
+  `sendBeacon`, and notes `eval` and `new Function`. It still cannot see an
+  aliased global (`const f = fetch`), computed member access, anything built
+  from a string, or `fs.open` in write mode. It still refuses some innocent
+  doctors: one whose string or comment contains a whole import statement or
+  `require("child_process")` on one line, one that calls any member named
+  `fetch`, and one that names its own function `exec`, `spawn` or `fork`.
+  Its patterns stay linear by construction and by the shapes in the test, not
+  by a regex engine that guarantees it. It is not the hostile-code boundary.
 - Host-side search and analysis check that a file is inside the target root,
   not that it is a source inventory entry. Inventory membership is enforced
   once, in source authorization, before a request leaves the loader.

@@ -240,22 +240,29 @@ test("scanner: a line as large as the runner accepts cannot stall the scan, and 
   // ending in `tail`. `expected` is the capability set the contract assigns
   // to that text, reasoned per shape rather than read from the scanner.
   const shapes = [
-    // import/export keywords with no module specifier are not an import
-    { name: "import keywords", unit: "import x ", expected: [] },
+    // `import` as code opens a declaration even before its specifier appears;
+    // `export` alone does not import anything
+    { name: "import keywords", unit: "import x ", expected: ["import"] },
     { name: "export keywords", unit: "export x ", expected: [] },
-    // ...but a specifier at the far end of the same line makes it one
+    { name: "export keywords, then a relative module", unit: "export x ", tail: ` from "./helper.mjs"`, expected: ["import"] },
     { name: "import keywords, then a relative module", unit: "import x ", tail: ` from "./helper.mjs"`, expected: ["import"] },
     { name: "import keywords, then a network module", unit: "import x ", tail: ` from "node:net"`, expected: ["network"] },
-    // a specifier that only precedes the keyword is not an import statement
-    { name: "specifiers, then an import keyword", unit: `from "a" `, tail: " import x", expected: [] },
+    // a specifier that only precedes the keyword is not a re-export
+    { name: "specifiers, then an export keyword", unit: `from "a" `, tail: " export x", expected: [] },
     { name: "open calls", unit: "fs.open( ", expected: [] },
     { name: "open calls, then a write", unit: "fs.open( ", tail: " fs.writeFileSync(p, d)", expected: ["file write"] },
     { name: "spaced member chains", unit: "fs . promises . ", expected: [] },
     { name: "spaced member chains, then a read", unit: "fs . promises . ", tail: " fs.readFileSync(p)", expected: ["direct fs read"] },
     { name: "one long identifier", unit: "a", head: "fs.writeFile", expected: [] },
-    { name: "require openers", unit: "require ( ", expected: [] },
+    { name: "require openers", unit: "require ( ", expected: ["import"] },
+    { name: "require names", unit: "require ", expected: [] },
     { name: "from, then whitespace", unit: " ", head: "from", expected: [] },
-    { name: "import, then tabs", unit: "\t", head: "import", expected: [] },
+    { name: "import, then tabs", unit: "\t", head: "import", expected: ["import"] },
+    { name: "closing braces", unit: "} ", expected: [] },
+    { name: "closing braces, then a re-export", unit: "} ", tail: ` from "./a.mjs"`, expected: ["import"] },
+    { name: "eval names", unit: "eval ", expected: [] },
+    { name: "spaced module lookups", unit: "process . getBuiltinModule ( ", expected: ["import"] },
+    { name: "lookup openers", unit: "getBuiltinModule ( ", expected: [] },
     { name: "spaced http", unit: "https . ", expected: [] },
     { name: "spawn names", unit: "exec ", expected: [] },
     { name: "spawn names, then a call", unit: "exec ", tail: " execSync(c)", expected: ["subprocess"] },
@@ -352,4 +359,40 @@ test("runner: a legitimate doctor carrying a hostile megabyte-long line still ru
   assert.equal(child.error, undefined, "the runner was still scanning at the deadline");
   assert.equal(child.status, 0, child.stderr.slice(-2000));
   assert.deepEqual(JSON.parse(child.stdout.trim().split("\n").pop()), [["entry.ts", 1, "seen"]]);
+});
+
+test("scanner: every way of loading a module is red, wherever the specifier sits", () => {
+  const found = src => scan(src).findings.map(f => [f.line, f.level, f.capability]);
+  // CommonJS and the built-in lookup that bypassed the old import guard
+  assert.deepEqual(found(`const disk = require("fs");`), [[1, "red", "import"]]);
+  assert.deepEqual(found(`const { homedir } = require('node:os');`), [[1, "red", "import"]]);
+  assert.deepEqual(found(`const disk = process.getBuiltinModule("node:fs");`), [[1, "red", "import"]]);
+  assert.deepEqual(found(`process . binding("fs");`), [[1, "red", "import"]]);
+  assert.deepEqual(found(`const net = process.getBuiltinModule('node:net');`), [[1, "red", "network"]]);
+  assert.deepEqual(found(`process.getBuiltinModule("child_process").execSync("id");`), [[1, "red", "subprocess"]]);
+  // declarations split across lines
+  assert.deepEqual(found(`import helper from\n  "./helper.mjs";`), [[1, "red", "import"]]);
+  assert.deepEqual(found(`import {\n  a,\n  b,\n} from "./helper.mjs";`), [[1, "red", "import"], [4, "red", "import"]]);
+  assert.deepEqual(found(`export {\n  a,\n} from "./helper.mjs";`), [[3, "red", "import"]]);
+  // the same words where they load nothing
+  assert.deepEqual(found(`const hits = await ctx.search.pattern("require($MODULE)");`), []);
+  assert.deepEqual(found(`// require("fs") and process.getBuiltinModule("fs") are what this doctor looks for`), []);
+  assert.deepEqual(found(`if (src.includes("process.getBuiltinModule")) ctx.report.finding({ file, line: 1 });`), []);
+  assert.deepEqual(found(`const required = loader.require(name); requireAuth(required);`), []);
+  assert.deepEqual(found(`const child = subprocess.getBuiltinModule; processor.binding(1);`), []);
+  assert.deepEqual(found(`const entry = { import: 1, from: 2 }; entry.import; import.meta.url;`), []);
+  assert.deepEqual(found(`const range = { from }; if (ok) { done(); } fromHere();`), []);
+  // a real call on a line that also only mentions one
+  assert.deepEqual(found(`const note = "never call require()"; const disk = require("fs");`), [[1, "red", "import"]]);
+});
+
+test("scanner: code built from strings and the remaining network globals are surfaced", () => {
+  const found = src => scan(src).findings.map(f => [f.level, f.capability]);
+  assert.deepEqual(found(`const value = eval(text);`), [["yellow", "dynamic code"]]);
+  assert.deepEqual(found(`const make = new Function("return 1");`), [["yellow", "dynamic code"]]);
+  assert.deepEqual(found(`const stream = new EventSource(url);`), [["red", "network"]]);
+  assert.deepEqual(found(`navigator.sendBeacon(url, body);`), [["red", "network"]]);
+  assert.deepEqual(found(`const evaluated = ctx.evaluate(node); re.eval(node); const medieval = 1;`), []);
+  assert.deepEqual(found(`class FunctionNode {} const node = new FunctionNode(); function Functional() {}`), []);
+  assert.deepEqual(found(`const eventSource = "EventSource"; const note = "eval(x) is flagged";`), []);
 });

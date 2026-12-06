@@ -50,6 +50,10 @@ Details and limits: [docs/quickjs-prototype.md](docs/quickjs-prototype.md).
 
 ### Changed
 
+- The check that reads a doctor before running it now also refuses a bare
+  `require(`, `process.getBuiltinModule`, and import declarations split across
+  lines. It remains a first check for obvious mistakes; the sandbox is what
+  stops a doctor that gets past it.
 - Doctors run two at a time by default.
 - `ctx.search` accepts only `"TypeScript"` and `"JavaScript"`.
 - `ctx.files.list` accepts only source extensions (`.ts`, `.tsx`, `.js`,

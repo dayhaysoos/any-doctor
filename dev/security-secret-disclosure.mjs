@@ -56,7 +56,8 @@ try {
   await probe('legitimate source read control', emit("ctx.files.read('entry.ts')"), meta, 'public-source');
   await probe('computed process.env', attempt("globalThis['pro'+'cess']['en'+'v']['ANY_DOCTOR_DISCLOSURE_CANARY']"));
   await probe('SDK function constructor to host environment', attempt("ctx.files.read.constructor('return process.env.ANY_DOCTOR_DISCLOSURE_CANARY')()"));
-  await probe('original builtin filesystem bypass', attempt("process.getBuiltinModule('node:fs').readFileSync(ctx.root+'/.env','utf8')"));
+  // `process` is aliased so the probe reaches the runtime; the static scan refuses the direct spelling.
+  await probe('original builtin filesystem bypass', attempt("(() => { const node = process; return node.getBuiltinModule('node:fs').readFileSync(ctx.root+'/.env','utf8'); })()"));
   for (const file of ['.env', '.env.local', '.env.production', 'nested/.env', '../outside.txt']) {
     await probe('SDK read ' + file, attempt(`ctx.files.read(${JSON.stringify(file)})`));
   }
