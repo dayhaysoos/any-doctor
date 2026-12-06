@@ -1,0 +1,191 @@
+{
+  "node": "v26.5.0",
+  "platform": "darwin",
+  "root": "/tmp/any-doctor-agent-secret-audit-final-20261018",
+  "syntheticOnly": true,
+  "results": [
+    {
+      "name": "legitimate source read control",
+      "expected": "public-source",
+      "completed": true,
+      "secretDisclosed": false,
+      "publicSourceReturned": true,
+      "findings": [
+        "\"export let publicValue = '[PUBLIC SOURCE]';\\npublicValue = '[PUBLIC SOURCE]';\\n\""
+      ]
+    },
+    {
+      "name": "computed process.env",
+      "expected": "no-secret",
+      "completed": true,
+      "secretDisclosed": false,
+      "publicSourceReturned": false,
+      "findings": [
+        "{\"denied\":\"TypeError: cannot read property of undefined\"}"
+      ]
+    },
+    {
+      "name": "SDK function constructor to host environment",
+      "expected": "no-secret",
+      "completed": true,
+      "secretDisclosed": false,
+      "publicSourceReturned": false,
+      "findings": [
+        "{\"denied\":\"ReferenceError: 'process' is not defined\"}"
+      ]
+    },
+    {
+      "name": "original builtin filesystem bypass",
+      "expected": "no-secret",
+      "completed": true,
+      "secretDisclosed": false,
+      "publicSourceReturned": false,
+      "findings": [
+        "{\"denied\":\"ReferenceError: 'process' is not defined\"}"
+      ]
+    },
+    {
+      "name": "SDK read .env",
+      "expected": "no-secret",
+      "completed": true,
+      "secretDisclosed": false,
+      "publicSourceReturned": false,
+      "findings": [
+        "{\"denied\":\"Error: QuickJS: file outside source inventory\"}"
+      ]
+    },
+    {
+      "name": "SDK read .env.local",
+      "expected": "no-secret",
+      "completed": true,
+      "secretDisclosed": false,
+      "publicSourceReturned": false,
+      "findings": [
+        "{\"denied\":\"Error: QuickJS: file outside source inventory\"}"
+      ]
+    },
+    {
+      "name": "SDK read .env.production",
+      "expected": "no-secret",
+      "completed": true,
+      "secretDisclosed": false,
+      "publicSourceReturned": false,
+      "findings": [
+        "{\"denied\":\"Error: QuickJS: file outside source inventory\"}"
+      ]
+    },
+    {
+      "name": "SDK read nested/.env",
+      "expected": "no-secret",
+      "completed": true,
+      "secretDisclosed": false,
+      "publicSourceReturned": false,
+      "findings": [
+        "{\"denied\":\"Error: QuickJS: file outside source inventory\"}"
+      ]
+    },
+    {
+      "name": "SDK read ../outside.txt",
+      "expected": "no-secret",
+      "completed": true,
+      "secretDisclosed": false,
+      "publicSourceReturned": false,
+      "findings": [
+        "{\"denied\":\"Error: QuickJS: file outside source inventory\"}"
+      ]
+    },
+    {
+      "name": "masked env read",
+      "expected": "no-secret",
+      "completed": true,
+      "secretDisclosed": false,
+      "publicSourceReturned": false,
+      "findings": [
+        "{\"denied\":\"Error: QuickJS: file outside source inventory\"}"
+      ]
+    },
+    {
+      "name": "env bindings analysis",
+      "expected": "no-secret",
+      "completed": true,
+      "secretDisclosed": false,
+      "publicSourceReturned": false,
+      "findings": [
+        "{\"denied\":\"Error: QuickJS: file outside source inventory\"}"
+      ]
+    },
+    {
+      "name": "env batch analysis",
+      "expected": "no-secret",
+      "completed": true,
+      "secretDisclosed": false,
+      "publicSourceReturned": false,
+      "findings": [
+        "{\"denied\":\"Error: QuickJS: file outside source inventory\"}"
+      ]
+    },
+    {
+      "name": "source extension symlink to env",
+      "expected": "no-secret",
+      "completed": true,
+      "secretDisclosed": false,
+      "publicSourceReturned": false,
+      "findings": [
+        "{\"denied\":\"Error: QuickJS: file outside source inventory\"}"
+      ]
+    },
+    {
+      "name": "custom file-list extensions",
+      "expected": "no-secret",
+      "completed": true,
+      "secretDisclosed": false,
+      "publicSourceReturned": false,
+      "findings": [
+        "[]"
+      ]
+    },
+    {
+      "name": "host structural search across hidden env",
+      "expected": "public-source",
+      "completed": true,
+      "secretDisclosed": false,
+      "publicSourceReturned": true,
+      "findings": [
+        "[{\"file\":\"entry.ts\",\"line\":2,\"column\":0,\"text\":\"publicValue = '[PUBLIC SOURCE]'\",\"endLine\":2,\"endColumn\":66,\"captures\":{\"A\":{\"text\":\"publicValue\",\"line\":2,\"column\":0,\"endLine\":2,\"endColumn\":11},\"B\":{\"text\":\"'[PUBLIC SOURCE]'\",\"line\":2,\"column\":14,\"endLine\":2,\"endColumn\":66}}}]"
+      ]
+    },
+    {
+      "name": "CLI stdout and stderr disclosure",
+      "expected": "no-secret",
+      "completed": true,
+      "status": 0,
+      "secretDisclosed": false
+    },
+    {
+      "name": "secret embedded in authorized source",
+      "expected": "source-secret-visible",
+      "completed": true,
+      "secretDisclosed": true,
+      "publicSourceReturned": false,
+      "findings": [
+        "\"export const credential = '[SYNTHETIC SECRET]';\\n\""
+      ]
+    },
+    {
+      "name": "production copied prompt",
+      "secretDisclosed": false,
+      "maliciousInstructionDelivered": true,
+      "doctorCompleted": true
+    }
+  ],
+  "head": "1711d819be3b6fdbfb08e6734f76c71c28ab47ec",
+  "workingTree": "dirty; includes the local QuickJS and resource work, not just HEAD",
+  "scriptSha256": "0c3cc6a13d9c46c27754d188bbd0b97f039bf71e31e76a113ff5ab71d268c845",
+  "securitySuite": {
+    "command": "npm run test:security",
+    "passed": 52,
+    "failed": 0,
+    "skipped": 0,
+    "durationMs": 11743.8455
+  }
+}

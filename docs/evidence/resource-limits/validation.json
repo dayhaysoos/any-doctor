@@ -1,0 +1,23 @@
+{
+  "workloadRuns": 60,
+  "successfulRuns": 52,
+  "expectedResourceRefusalsOrHeapAborts": 8,
+  "externalEmergencyStops": 0,
+  "productionHashesUnchanged": true,
+  "concurrencyFindingsIdentical": true,
+  "generatedBinMatchesTemporaryTypeScriptBuild": true,
+  "node22SmokePassed": true,
+  "evidenceFiles": [
+    "calibration-v26.5.0.json",
+    "concurrency-v26.5.0.json",
+    "graph-validation-v26.5.0-heap1024.json",
+    "graph-validation-v26.5.0-heap512.json",
+    "smoke-v22.22.2.json",
+    "smoke-v26.5.0.json"
+  ],
+  "harnessSha256": {
+    "dev/resource-limits/measure.py": "bc14909a7bcad834ed52fb45e4d8e3d0b589a432d0a0ff15958f4a1648af6cf0",
+    "dev/resource-limits/platform-probe.py": "ffb63d94738493cf32ad55dbee529a86b8cd262ddc46c411019f3b2b04873a40",
+    "dev/resource-limits/measure-worker.mjs": "198b93e48b15054c2f11a6688a64730b36327f98ec9cdc6fc2d17bca4ea575cd"
+  }
+}

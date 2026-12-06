@@ -1,0 +1,183 @@
+{
+  "capturedAtUtc": "2026-10-18T00:42:53.486845+00:00",
+  "platform": {
+    "macOS": "26.6.2",
+    "release": "25.6.0",
+    "machine": "arm64",
+    "python": "3.11.5",
+    "kernelVersion": "Darwin Kernel Version 25.6.0: Fri Jul 31 19:18:49 PDT 2026; root:xnu-12377.161.14~5/RELEASE_ARM64_T6000",
+    "build": "25G83",
+    "node": "v26.5.0"
+  },
+  "rlimitConstants": {
+    "RLIMIT_AS": 5,
+    "RLIMIT_RSS": 5
+  },
+  "runtimeExecutablesPresent": {
+    "docker": true,
+    "podman": false,
+    "colima": false,
+    "limactl": false,
+    "qemu-system-aarch64": false,
+    "wsl.exe": false,
+    "wine": false
+  },
+  "safety": {
+    "childTimeoutSeconds": 10,
+    "maxExplicitAllocationPerChildBytes": 67108864,
+    "coreDumpsDisabled": true,
+    "noVMsStarted": true
+  },
+  "results": [
+    {
+      "limit": "none",
+      "limitMiB": 0,
+      "kind": "startup",
+      "oldSpaceMiB": "none",
+      "exitCode": 0,
+      "stdout": "{\"limits\": {\"RLIMIT_AS\": [9223372036854775807, 9223372036854775807], \"RLIMIT_RSS\": [9223372036854775807, 9223372036854775807], \"RLIMIT_CORE\": [0, 0]}, \"launcherVszKiB\": 410585408}\n{\"kind\":\"startup\",\"node\":\"v26.5.0\",\"before\":{\"rss\":49758208,\"heapTotal\":4603904,\"heapUsed\":3797408,\"external\":1633592,\"arrayBuffers\":137503},\"after\":{\"rss\":49758208,\"heapTotal\":4603904,\"heapUsed\":3802320,\"external\":1633632,\"arrayBuffers\":137503},\"maxRssKiB\":48592,\"touchedBytes\":0,\"heapSizeLimit\":4395630592}\n",
+      "stderr": "",
+      "elapsedSeconds": 0.077
+    },
+    {
+      "limit": "RLIMIT_AS",
+      "limitMiB": 32,
+      "kind": "buffer",
+      "oldSpaceMiB": "none",
+      "exitCode": 2,
+      "stdout": "{\"limitAccepted\": false, \"errno\": 22, \"launcherVszKiB\": 410453312}\n",
+      "stderr": "",
+      "elapsedSeconds": 0.043
+    },
+    {
+      "limit": "RLIMIT_AS",
+      "limitMiB": 32,
+      "kind": "wasm",
+      "oldSpaceMiB": "none",
+      "exitCode": 2,
+      "stdout": "{\"limitAccepted\": false, \"errno\": 22, \"launcherVszKiB\": 410874176}\n",
+      "stderr": "",
+      "elapsedSeconds": 0.048
+    },
+    {
+      "limit": "RLIMIT_RSS",
+      "limitMiB": 32,
+      "kind": "buffer",
+      "oldSpaceMiB": "none",
+      "exitCode": 2,
+      "stdout": "{\"limitAccepted\": false, \"errno\": 22, \"launcherVszKiB\": 410734912}\n",
+      "stderr": "",
+      "elapsedSeconds": 0.045
+    },
+    {
+      "limit": "RLIMIT_RSS",
+      "limitMiB": 32,
+      "kind": "wasm",
+      "oldSpaceMiB": "none",
+      "exitCode": 2,
+      "stdout": "{\"limitAccepted\": false, \"errno\": 22, \"launcherVszKiB\": 410743104}\n",
+      "stderr": "",
+      "elapsedSeconds": 0.046
+    },
+    {
+      "limit": "none",
+      "limitMiB": 0,
+      "kind": "buffer",
+      "oldSpaceMiB": "16",
+      "exitCode": 0,
+      "stdout": "{\"limits\": {\"RLIMIT_AS\": [9223372036854775807, 9223372036854775807], \"RLIMIT_RSS\": [9223372036854775807, 9223372036854775807], \"RLIMIT_CORE\": [0, 0]}, \"launcherVszKiB\": 410873152}\n{\"kind\":\"buffer\",\"node\":\"v26.5.0\",\"before\":{\"rss\":49774592,\"heapTotal\":4603904,\"heapUsed\":3797456,\"external\":1633592,\"arrayBuffers\":137503},\"after\":{\"rss\":117571584,\"heapTotal\":4603904,\"heapUsed\":3611344,\"external\":68742460,\"arrayBuffers\":67246331},\"maxRssKiB\":114816,\"touchedBytes\":67108864,\"heapSizeLimit\":117440512}\n",
+      "stderr": "",
+      "elapsedSeconds": 0.091
+    },
+    {
+      "limit": "none",
+      "limitMiB": 0,
+      "kind": "wasm",
+      "oldSpaceMiB": "16",
+      "exitCode": 0,
+      "stdout": "{\"limits\": {\"RLIMIT_AS\": [9223372036854775807, 9223372036854775807], \"RLIMIT_RSS\": [9223372036854775807, 9223372036854775807], \"RLIMIT_CORE\": [0, 0]}, \"launcherVszKiB\": 410724672}\n{\"kind\":\"wasm\",\"node\":\"v26.5.0\",\"before\":{\"rss\":49659904,\"heapTotal\":4603904,\"heapUsed\":3797456,\"external\":1633592,\"arrayBuffers\":137503},\"after\":{\"rss\":117456896,\"heapTotal\":4603904,\"heapUsed\":3612416,\"external\":1633596,\"arrayBuffers\":137467},\"maxRssKiB\":114704,\"touchedBytes\":67108864,\"heapSizeLimit\":117440512}\n",
+      "stderr": "",
+      "elapsedSeconds": 0.083
+    },
+    {
+      "limit": "RLIMIT_AS",
+      "limitMiB": 262144,
+      "kind": "startup",
+      "oldSpaceMiB": "none",
+      "exitCode": 2,
+      "stdout": "{\"limitAccepted\": false, \"errno\": 22, \"launcherVszKiB\": 410874176}\n",
+      "stderr": "",
+      "elapsedSeconds": 0.044
+    },
+    {
+      "limit": "RLIMIT_AS",
+      "limitMiB": 262144,
+      "kind": "wasm",
+      "oldSpaceMiB": "none",
+      "exitCode": 2,
+      "stdout": "{\"limitAccepted\": false, \"errno\": 22, \"launcherVszKiB\": 410584384}\n",
+      "stderr": "",
+      "elapsedSeconds": 0.043
+    },
+    {
+      "limit": "RLIMIT_AS",
+      "limitMiB": 524288,
+      "kind": "startup",
+      "oldSpaceMiB": "none",
+      "exitCode": 0,
+      "stdout": "{\"limits\": {\"RLIMIT_AS\": [549755813888, 549755813888], \"RLIMIT_RSS\": [549755813888, 549755813888], \"RLIMIT_CORE\": [0, 0]}, \"launcherVszKiB\": 410584384}\n{\"kind\":\"startup\",\"node\":\"v26.5.0\",\"before\":{\"rss\":49823744,\"heapTotal\":4603904,\"heapUsed\":3797408,\"external\":1633592,\"arrayBuffers\":137503},\"after\":{\"rss\":49823744,\"heapTotal\":4603904,\"heapUsed\":3802320,\"external\":1633632,\"arrayBuffers\":137503},\"maxRssKiB\":48656,\"touchedBytes\":0,\"heapSizeLimit\":4395630592}\n",
+      "stderr": "",
+      "elapsedSeconds": 0.076
+    },
+    {
+      "limit": "RLIMIT_AS",
+      "limitMiB": 524288,
+      "kind": "wasm",
+      "oldSpaceMiB": "none",
+      "exitCode": 0,
+      "stdout": "{\"limits\": {\"RLIMIT_AS\": [549755813888, 549755813888], \"RLIMIT_RSS\": [549755813888, 549755813888], \"RLIMIT_CORE\": [0, 0]}, \"launcherVszKiB\": 410462528}\n{\"kind\":\"wasm\",\"node\":\"v26.5.0\",\"before\":{\"rss\":49659904,\"heapTotal\":4603904,\"heapUsed\":3797408,\"external\":1633592,\"arrayBuffers\":137503},\"after\":{\"rss\":117243904,\"heapTotal\":4603904,\"heapUsed\":3804024,\"external\":1633632,\"arrayBuffers\":137503},\"maxRssKiB\":114496,\"touchedBytes\":67108864,\"heapSizeLimit\":4395630592}\n",
+      "stderr": "",
+      "elapsedSeconds": 0.086
+    },
+    {
+      "limit": "RLIMIT_AS",
+      "limitMiB": 1048576,
+      "kind": "startup",
+      "oldSpaceMiB": "none",
+      "exitCode": 0,
+      "stdout": "{\"limits\": {\"RLIMIT_AS\": [1099511627776, 1099511627776], \"RLIMIT_RSS\": [1099511627776, 1099511627776], \"RLIMIT_CORE\": [0, 0]}, \"launcherVszKiB\": 410453312}\n{\"kind\":\"startup\",\"node\":\"v26.5.0\",\"before\":{\"rss\":49856512,\"heapTotal\":4603904,\"heapUsed\":3797408,\"external\":1633592,\"arrayBuffers\":137503},\"after\":{\"rss\":49856512,\"heapTotal\":4603904,\"heapUsed\":3802320,\"external\":1633632,\"arrayBuffers\":137503},\"maxRssKiB\":48688,\"touchedBytes\":0,\"heapSizeLimit\":4395630592}\n",
+      "stderr": "",
+      "elapsedSeconds": 0.076
+    },
+    {
+      "limit": "RLIMIT_AS",
+      "limitMiB": 1048576,
+      "kind": "wasm",
+      "oldSpaceMiB": "none",
+      "exitCode": 0,
+      "stdout": "{\"limits\": {\"RLIMIT_AS\": [1099511627776, 1099511627776], \"RLIMIT_RSS\": [1099511627776, 1099511627776], \"RLIMIT_CORE\": [0, 0]}, \"launcherVszKiB\": 410463552}\n{\"kind\":\"wasm\",\"node\":\"v26.5.0\",\"before\":{\"rss\":49545216,\"heapTotal\":4603904,\"heapUsed\":3797408,\"external\":1633592,\"arrayBuffers\":137503},\"after\":{\"rss\":117129216,\"heapTotal\":4603904,\"heapUsed\":3804024,\"external\":1633632,\"arrayBuffers\":137503},\"maxRssKiB\":114384,\"touchedBytes\":67108864,\"heapSizeLimit\":4395630592}\n",
+      "stderr": "",
+      "elapsedSeconds": 0.088
+    },
+    {
+      "limit": "RLIMIT_AS",
+      "limitMiB": 2097152,
+      "kind": "startup",
+      "oldSpaceMiB": "none",
+      "exitCode": 0,
+      "stdout": "{\"limits\": {\"RLIMIT_AS\": [2199023255552, 2199023255552], \"RLIMIT_RSS\": [2199023255552, 2199023255552], \"RLIMIT_CORE\": [0, 0]}, \"launcherVszKiB\": 410444096}\n{\"kind\":\"startup\",\"node\":\"v26.5.0\",\"before\":{\"rss\":49741824,\"heapTotal\":4603904,\"heapUsed\":3797408,\"external\":1633592,\"arrayBuffers\":137503},\"after\":{\"rss\":49741824,\"heapTotal\":4603904,\"heapUsed\":3802320,\"external\":1633632,\"arrayBuffers\":137503},\"maxRssKiB\":48576,\"touchedBytes\":0,\"heapSizeLimit\":4395630592}\n",
+      "stderr": "",
+      "elapsedSeconds": 0.077
+    },
+    {
+      "limit": "RLIMIT_AS",
+      "limitMiB": 2097152,
+      "kind": "wasm",
+      "oldSpaceMiB": "none",
+      "exitCode": 0,
+      "stdout": "{\"limits\": {\"RLIMIT_AS\": [2199023255552, 2199023255552], \"RLIMIT_RSS\": [2199023255552, 2199023255552], \"RLIMIT_CORE\": [0, 0]}, \"launcherVszKiB\": 410453312}\n{\"kind\":\"wasm\",\"node\":\"v26.5.0\",\"before\":{\"rss\":49676288,\"heapTotal\":4603904,\"heapUsed\":3797408,\"external\":1633592,\"arrayBuffers\":137503},\"after\":{\"rss\":117293056,\"heapTotal\":4603904,\"heapUsed\":3804024,\"external\":1633632,\"arrayBuffers\":137503},\"maxRssKiB\":114544,\"touchedBytes\":67108864,\"heapSizeLimit\":4395630592}\n",
+      "stderr": "",
+      "elapsedSeconds": 0.083
+    }
+  ]
+}

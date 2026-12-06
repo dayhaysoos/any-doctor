@@ -1,0 +1,48 @@
+{
+  "createdAt": "2026-10-18T17:21:12.181205+00:00",
+  "node": "26.5.0",
+  "target": "/Users/nickdejesus/Code/sift-skills",
+  "targetHead": "455cfd2d08e971a57f0d3fb63becaa6652892b53",
+  "targetSourceHashesUnchanged": true,
+  "program": "doctors/effect-v4-kitlangton.mjs",
+  "method": {
+    "raw": "sha256(JSON.stringify(findings))",
+    "canonical": "sha256(JSON.stringify(findings.map(f => JSON.stringify(f)).sort()))",
+    "comparison": "Full records, retaining all fields and duplicates; only order is normalized."
+  },
+  "runs": [
+    {
+      "iteration": 0,
+      "raw": "01921152b42c5c0ea02d6c17a6295cfeadcb7c5d206d8e67d09c48ad89374b28",
+      "canonical": "71e3b3cb10853751b8b4dddad7223c29e9789e9665c78911b50a120816ab1344",
+      "count": 90
+    },
+    {
+      "iteration": 1,
+      "raw": "9f0160e72500db77f5b857c451c1db1bbe6e605dac2b1bb0beed2b56c23ae83d",
+      "canonical": "71e3b3cb10853751b8b4dddad7223c29e9789e9665c78911b50a120816ab1344",
+      "count": 90
+    },
+    {
+      "iteration": 2,
+      "raw": "01921152b42c5c0ea02d6c17a6295cfeadcb7c5d206d8e67d09c48ad89374b28",
+      "canonical": "71e3b3cb10853751b8b4dddad7223c29e9789e9665c78911b50a120816ab1344",
+      "count": 90
+    }
+  ],
+  "comparison": {
+    "canonicalEqual": true,
+    "differences": [
+      {
+        "missing": 0,
+        "extra": 0,
+        "positionsChanged": 5
+      },
+      {
+        "missing": 0,
+        "extra": 0,
+        "positionsChanged": 0
+      }
+    ]
+  }
+}

@@ -1,0 +1,9588 @@
+{
+  "createdAt": "2026-10-18T00:43:25.050856+00:00",
+  "suite": "calibration",
+  "head": "1711d819be3b6fdbfb08e6734f76c71c28ab47ec",
+  "platform": "ProductName:\t\tmacOS\nProductVersion:\t\t26.6.2\nBuildVersion:\t\t25G83\n",
+  "arch": "arm64",
+  "node": "v26.5.0",
+  "machineMemoryBytes": 17179869184,
+  "guards": {
+    "parentOldSpaceMiB": 512,
+    "sampledGroupRssMiB": 1536,
+    "sampleIntervalMs": 100,
+    "wallSecondsPerJob": 45,
+    "outputBytesPerStream": 1048576
+  },
+  "caveats": [
+    "Sampled summed RSS includes shared pages and can miss peaks; guard is not kernel enforcement.",
+    "Fresh processes per job; filesystem cache is warm after fixture creation; no cold-disk claim.",
+    "Parent old-space flag is a harness safeguard; doctor loader flags and limits are unchanged.",
+    "Only own source files and deterministic synthetic inputs; no secrets or unrelated repositories."
+  ],
+  "codeSha256": {
+    "src/doctor-tree.ts": "766312534207d4fbfa14d29baf64412a2c10b8bbc2598abffd8f119d532958a2",
+    "src/score.ts": "be3b87ae84f771071e4fa7f2b47c8521262253fffaae1c7d86fb43d5aa8d6b0a",
+    "src/function-structure.ts": "714c98cd713a458967a1a3228d9201a0c3e31bf6556ffc59adbf99ddaf783b66",
+    "src/recipe-definitions.ts": "3fe2542ea3e25c3b636edc42b1a03ee00f61ebdc58536a16f499d2a1f4c838d8",
+    "src/report.ts": "b7a0b367f9b7ec1286157fe9ef09c3e7feef47f38639dc7fc76ecb9c0bcd246e",
+    "src/identity.ts": "142637e5c4510c1f1503fc49b7d8b8a5eb642710ebb4e42ac5a1f13f4d92229d",
+    "src/search-host.ts": "7b95ebdc901340ca91c142e77cdaa0f4cc05679656566a31248a3345342e8256",
+    "src/spinner.ts": "a67bdc775ae4030ce41e74949301453c8393d8c03be33fd5de2f0b288e928d48",
+    "src/doctor-sandbox.ts": "d5ee7f1b832ccce2df02e2afe175b82885451a6d5921c9d48135c1b1e1703c92",
+    "src/contract.ts": "c2cd0f0b374858381ea01dead1cdaa0dd4f7302e783c9bb2d8ef3a5c0d0f3ad4",
+    "src/certify.ts": "c1b3a233e6c9134e00d0fade6ef6b66e86b5fbfebc26e634e81175b12d81c9c8",
+    "src/clipboard.ts": "e57c9f53b4d658eb0e48736e47c5e7f608c98f2929cf4a237243f09bb244f5e2",
+    "src/select.ts": "37f7b9b4c3639974dcc5d4fdd46d7cfd0ebd88a8d438a9baeb657a8ca61bd6b1",
+    "src/diff.ts": "60b5f0909d884c58eed2d31d3e96881c7d744945ab6a98dbb246fc508d6f54bc",
+    "src/gate.ts": "967a4ea6b26397d2d885846b1e9b737de75bd5c0a20198fb5246efcbe0c5cb23",
+    "src/scan-capture.ts": "aa24cea6ea0575632c963c1014058c444328218378ab82fca4d4df206f773c5d",
+    "src/cli.ts": "5256dc0d7fd570ffee5991c5913ce6443d58d0df21debdbf3f95194a468a6c44",
+    "src/authoring.ts": "adcb4bffb48ae400333c46a9e8c2e0a3576d6ad9ebc7f80dbf0256ff530a9162",
+    "src/capabilities.ts": "096efd1b14d64ead60b1a553186834bdc53598c3573645056b2da3760c97e95b",
+    "src/project-consumers.ts": "be18aaee83bb4addafbf940c16087fd79d115ee879bc1fb4d761e1abe4a8f030",
+    "src/engine.ts": "5379960636bf26170a6e2dbc3ceb22d964121a3a494eddcc719fda416aa3cd36",
+    "src/summary.ts": "be8342d2b5fb5b5118635127dc786c0ddf0d55b5b5ce405c42fe0b64b820a81d",
+    "src/doctor-loader.mts": "02a5fce7167789b66160d72d3b6b8ae66176418ebdbde0a4bb3aa5366b9913d0",
+    "src/dashboard.ts": "296f169af0c274ebbbf11dc66cd1eb2761c3fca3e88ad031f1b3dff37578b087",
+    "src/doctor-limits.ts": "0a964a531ae3dded474a491a53dfbaddbcde4ba1f120d8ff4302ee1077cfeff0",
+    "src/review.ts": "4e3610e1d54d2550fb682b0065f907b68ece52eb97b0fc1f332a628d10013c0c",
+    "src/palette.ts": "de73fb5701646c8434d96919817f5749fcd911ad20779841dffa7bba7a49f4c8",
+    "src/prompts.ts": "5eceac40c86656bc16178a534a3b05c2a2591a9d7b2a499360435c53a098249b",
+    "src/finding-state.ts": "e82f35046d59a641407545f691a5998796cd060099ffa145b64746b68528cf58",
+    "src/keys.ts": "178a01bb2d640e30140764c50428ff98befc51077b384ed249afafac58dd7e75",
+    "src/file-scope.ts": "b14160fb266a2c0a1f63561bd366f951393b249de1983a24b8830ae2c60285ca",
+    "src/discover.ts": "d296dbf0a164ddd82e746a2650b10dc2c13dea7f6e5731684a24d1d914fb1105",
+    "src/cohort.ts": "e90bfdde4ffc7fab1b4e37b484af193fb182b5fccd87a7353155164c903daa4f",
+    "src/sdk.ts": "533f9ce259aa1aa0b24addd7db36eb0bfbe9ab6dbf28c61c7af4e927c48bbfa8",
+    "src/call-structure.ts": "659110c94c7ed8c14fa05c6b4627cbb74e2bc06d13fb7bb5a5e1ce5e01b928ad",
+    "src/analysis.ts": "1b11f3274c46a24ae351c414c2467873f3cfb2b2d1df97c9a868a09f65dfafc6",
+    "src/tty.ts": "f8262f34f5fff0a7fdf4f123378f0e2d35e13bdc00a6f9151621ffcd6c68161a",
+    "src/runner.ts": "a24be7719b391bbf18f2c74f59d31cfee899cc554ad2a4e809471cfcd2ae20e6",
+    "src/semantic-query-parsers.ts": "a016fdc458570fb8e9961fb80d5d64a776d7ec382224e1669e032f52d33c3bab",
+    "src/fuzzy.ts": "6671f697d2d7d95f6acd0074208f8a39a85db3f4d3b710a08733ee331d97f2a0",
+    "src/picker.ts": "f43e920c118739cebbf63badec262c01cb9d44fd364828a4795034d68e0c5d78",
+    "src/mask.ts": "d28e15ef7f1440418cfe8832002e030b5e3cff043e065071b67f664f20b2eee7",
+    "src/analysis-host.ts": "23b1c28c0a567c19da9c8d0c13c45a26994d36e62072455c3e63cf5e1a0695df",
+    "src/doctor-sdk.ts": "f3b2926137dfca55396dfc2152d432eadb3bed15c28e0172a999eb519d46c29f",
+    "src/quickjs-memory-compat.ts": "2205b28563fb4b9ec63984d2715d15f4bf3875eecb40bb2ab3476a2ab2d43748",
+    "src/value-flow.ts": "5f094a42b0eb0050936b25f1cac4ea9b2698f7a9335063161c3aaa2adab85060",
+    "src/recipes/unhandled-value.ts": "dcdb824714ec68119a7caa19df66a4204fc2170087b383c30c136aa629841ef4",
+    "src/recipes/required-option.ts": "9696cfcbf2b1caf4011e7fcb3bdac1060b68a96b52bba13aceddbc2ed5b11576",
+    "src/recipes/types.ts": "f8db99f2e381bf2798a1df3ed3b0afdca34280181aef53f72b2a201b9ff68ee9",
+    "src/recipes/resource-without-release.ts": "f67ff3438202cbffe52e6223ca81f19d7d8b832a642f07788479b6563e213a06",
+    "src/recipes/support.ts": "947bda956615c218d7968628027beccfbcb12f8699946329811a191d5b5e809f",
+    "src/recipes/forbidden-call.ts": "a9fd26f5983fd789012291951b4d4f30f7626e8b29be90be3c7d78a616d68580",
+    "bin/file-scope.js": "b922a11ad361d3de817d3ce1aad71879d4d222223e055b4d00b92ddebe031cf5",
+    "bin/sdk.d.ts": "ac34356fece0b631fd1d3353e7a1adf1b78ea14e59995e30a9aafbc32f31359d",
+    "bin/discover.js": "0efc51166b4e7032fec935f45e2fd8ce4b67205fc45129f96d182ca12c4977a7",
+    "bin/summary.d.ts": "032c00bcf5ff6528c89db435df7d5c84dfbde02bfa3e0a0dec8abfa4198527f6",
+    "bin/diff.d.ts": "634fb5a10b628cc71db660672ccaa59fcbd9d1f359cc2ff057e1e92e78b86cd8",
+    "bin/certify.d.ts": "5490574b5d98ece97ea8bac46fba4d602a6e1f263e4c5cac9bb25fecd0de5b6a",
+    "bin/review.js": "3498614d6063119ffde262c77aa78ddd9bb596f607944d9f7a4310f440c2042f",
+    "bin/palette.js": "219f66beabbec81b675d923cbaff4c39f09d6c2e69cf3d54abea4e17772db33a",
+    "bin/function-structure.d.ts": "2aefae64f6faf94bf2805c12dceacdef2d5281e9701ac8327ec0b90139ba550e",
+    "bin/prompts.js": "38227a2909f720417474158afef2c7145ec7b11f0b6f8f2bb45a04b11343e20e",
+    "bin/tty.d.ts": "7011b880730e05e290ddf30d9bc6bb30e85a09ea34a04f73fb3fe51a61c54e87",
+    "bin/report.d.ts": "e215d7ba057ec85d9671cdda1385fe065b26786584dfaaf120df65c651af40a4",
+    "bin/finding-state.js": "5bdfd0b90d29442215e39c37351af9cce3972c88f3ac23ce03a483a9488e2ef7",
+    "bin/keys.js": "e3801d12a00c9c1f74b21c15de4d86805f0c5d389aceecf2b91b14789bbfbbef",
+    "bin/doctor-sandbox.d.ts": "571c3327fcc0b9e644db12ba9bf0873d5ed241744ffd2662ca70ff0f4b3f3fee",
+    "bin/capabilities.d.ts": "910f155dd9cc2adb2c8545c904eb90968384630ee4cd1cbe9910cbd63eb9c420",
+    "bin/semantic-query-parsers.js": "20b3108b84c073907797568d6e6290dcabb5f5d679ea05ddab2ff1d5c94e55e8",
+    "bin/runner.js": "ce0abcef09da03fe233c1045715b23814805112b2c34ab6c49c25a99ee4e68f0",
+    "bin/spinner.d.ts": "a10ea20bda52368b4b260a274379898195e40480b7f0798b6cd97642fc64bbd8",
+    "bin/discover.d.ts": "4ecd3e786096282f4807d0e0200917ae3ecab9ce95124bc40e58d86c8329aff0",
+    "bin/file-scope.d.ts": "2b83d4a7383ac53402cc24c4ac25fc301d86d790ae0d93f356b74849328c3a27",
+    "bin/picker.js": "fae5a3852c270802519678f3d2bf54dbb2786d09a657daed8f0b4e9963cd880c",
+    "bin/fuzzy.js": "778895a0221843bde12733112ec05d8372d8194b33abb6eee5be1e849db08805",
+    "bin/gate.d.ts": "7b8cfa4e4383a41a538c7381835df073f1f962d60145c120b94fc7f0c0d68837",
+    "bin/cohort.d.ts": "fb7a42b45088112322af8b8b2fe1d6b8dbe499806e8fa839c1a04160d5ca47b0",
+    "bin/doctor-tree.d.ts": "d9eaa2163d899c7c226708940db5f988024fd15e765b8da564dbac5d01aa927e",
+    "bin/mask.js": "8d7a95d085c47a25a575f7e5737067a76b6513ab0297ac78d8ddb0d76e94093a",
+    "bin/quickjs-memory-compat.d.ts": "3b419576f47d145304a9dce65a23a8f3d99771bfb3e0216057b6b720924688c0",
+    "bin/doctor-sdk.js": "2dc202678ad50920d801a9d8fb9291a9874b97d5e28ca3869ff51d218fff14d8",
+    "bin/analysis-host.js": "b44ce808a8fd8dd517e957b0c7b206f705101097b2fe854e8a9f59814fe4fffd",
+    "bin/quickjs-memory-compat.js": "d012dafd64fcf36c8f763e06ba55922b8683bead1c335422707007d32ab742b1",
+    "bin/score.d.ts": "15baa41dc83b59778afe0e8ce528c051b682bd729c4d3c97a8fcf92107fce5a2",
+    "bin/value-flow.js": "d1bac4ce4c3d889a6b2c6c8e52dc329ada002bbd7ce019ef3adf53e733971c7e",
+    "bin/finding-state.d.ts": "cdc88261884ea2167ca7ec9cfbad78222917a452eb8c5cb29be263f525c7719a",
+    "bin/doctor-loader.d.mts": "8e609bb71c20b858c77f0e9f90bb1319db8477b13f9f965f1a1e18524bf50881",
+    "bin/engine.d.ts": "938fefdccf29b4893ddf74720b688c8b0d23d2706467497e5b70d26a99cd51e7",
+    "bin/cli.d.ts": "ec9a8eb77abf1e6428bffb29b9882c94bc7d7a641e32ece090d2cc2c88743970",
+    "bin/doctor-limits.d.ts": "46ed4f88e3fbab613f86c8fb44ba4f923356081a5dc7f114a2521241c29b5359",
+    "bin/cohort.js": "db87379e50513cae3a70dd41fc2da036eea109310c14ff629874056600c7504a",
+    "bin/semantic-query-parsers.d.ts": "b6cf5d2ec06ea367ea27c737efe90fef28e3a51a02353e3e10a1ef31e5968bdc",
+    "bin/sdk.js": "6a602e7c50a789b471d7a3d4022468625e61dc248f076b3b08587afce5ee48ed",
+    "bin/authoring.d.ts": "60f4b46a5d53ffd64c433e5985ba989f07d13a3fe0f2d1bb05fa6147d126b939",
+    "bin/call-structure.js": "dbad0dac260f1e27fd88b28befc496ddf917c6951b0a88a1669c1a2ce2431858",
+    "bin/analysis.js": "ccf41de3bc5e5e94dd760370ca0fbf906d64633b4e9d96419f5f85c6579340cb",
+    "bin/tty.js": "09d16b200da1dd8db308996b1a15f89abab4db460e0a239928996081ac1d6b82",
+    "bin/recipe-definitions.d.ts": "9632bcf4323e7a0093b8bc0fdcb5331698b119ffec3614a4dbcca627accd9343",
+    "bin/spinner.js": "90abf1cd7d0416ceb33b289a7d6b6fece22ab675dde3227e7f8cda79a7b92253",
+    "bin/palette.d.ts": "4eb4bfd3f5c40a3ac2573d42b3b5fc44016f9e47d4fd17deda2ea55991d87b92",
+    "bin/contract.js": "1a067b81c97fa039019db6de743e4b586bff03c3e2e6bc9821e8ddcccabc648e",
+    "bin/doctor-sandbox.js": "2f8ef71e4264f4f60f8e9a857431aa5aa68b6f16e32e7feb5956348ddd2eeed1",
+    "bin/certify.js": "4218663ef6389c9587f2948c9289511cbecf2e2e7cade26d7ebbfb037689c7aa",
+    "bin/value-flow.d.ts": "8dd1336defb7f1c2c6657fdc902f593c4f2fe69ca93058d11754160c236fc96a",
+    "bin/dashboard.d.ts": "fabe5ad1e2ba6db82038f6c7649d7e0e066fe6430e639dd0b71c3c5cb609d84a",
+    "bin/clipboard.js": "3a03c480a4bdc09635e39374a7761b3b2411544e374271241bccf0a125b77386",
+    "bin/project-consumers.d.ts": "cc4a64ca383a714443b288e3aa666d04fc49a67ff556c8693509dc13326c4015",
+    "bin/clipboard.d.ts": "b01ae9202a8422b20b05a3219f844610af55951a6a4d29d41dbfbdf238c82bbb",
+    "bin/runner.d.ts": "ee8dd824bc94e091cdf92f6d4eb1b248245e66cb0053a76e2080792c069775a4",
+    "bin/identity.d.ts": "c4e56f75eea6066b70234443bf700ff7c7dc7d01f6c3a0fb3eadc1667b06bd8f",
+    "bin/select.js": "b6581304918b86c7be9d3844a56802826ce58f52fb7d20b14dc4cfef6bafceae",
+    "bin/keys.d.ts": "4f10f70efd0ad46081b2884336f38250351ae3bab42158fe8651cf1d4d782859",
+    "bin/mask.d.ts": "1282c43ae83a2298d2c18520e9b9eb7613b92ff786bb54715e21c1a47ea3ddd2",
+    "bin/prompts.d.ts": "3e7cc4749359742b048881fdb599d9d1bce0bb3cfbbd03c9bf7a55ee70a29815",
+    "bin/doctor-tree.js": "55e5ac8786eb330850c2348e4f6e3bcc2985d39e29761204b34a06aa036446fa",
+    "bin/score.js": "7568c1bc683ffebc374f253325009437f01596e504b0095f43311f450599bfdc",
+    "bin/function-structure.js": "589f61958410d150032522e0f6dd90f61d2ec594a971b9135fb89a95d82600dd",
+    "bin/recipe-definitions.js": "f71495be8f9e58c9e9b4b11850bd737bb8930678cf6ba62cdf5cd9f5dddc33cf",
+    "bin/report.js": "584f796e2913fc587622853a4515e3fa89c2ecadfd70871fbf75716ec92a6642",
+    "bin/identity.js": "12a1c67b9a8ddef5d51e930431bdf1e58a018ca43201a9891e8508abb2e8ee20",
+    "bin/search-host.js": "4a0227ccad75f0b7613b57a70ac07e24058c509270ffe8090e633c5269ba1842",
+    "bin/picker.d.ts": "1f6350b85b36c113f982e9edad9b9715bd45c790fbc02ec0b71cb1a8f8b4f06e",
+    "bin/fuzzy.d.ts": "05e16571d64ca59668ebf09a73437d62954c85d649c57dc1e39c7a68b2779389",
+    "bin/authoring.js": "997c271dc70fff47b2de8bf3077f117cbc8bc6a0eadff5fddd30b0b235be9c23",
+    "bin/cli.js": "e05e69b262ec0260f4d6e007417f0a9294a0251e4b496dcaa200b0396b798cdf",
+    "bin/capabilities.js": "ddc25cbd1f1c7cbb22c797284359e7d52133917161e7cdfa20c8d0d58e4364b9",
+    "bin/analysis.d.ts": "f55a189d891198406aee769f6db2a7a078b954c2f9d80952acdde0d8063dc532",
+    "bin/engine.js": "a8f48e4410fe4616b6c31e9bcb74a6285414e849fdd05cc66c0f2fd93077554a",
+    "bin/project-consumers.js": "e5d8c211ac0a600a774b00a37659f20a09d9f1ae0df05746bfc85f85aae19179",
+    "bin/summary.js": "4e5d26af5d3c266f25f5213dd8f13bc95d725bec6ccba03849cce540010c16ce",
+    "bin/doctor-loader.mjs": "869cc837f4a9a7de8e65bcaf67cde60d7c5b4ecef09fd753bc10cb68c221a31d",
+    "bin/review.d.ts": "cf7e6e28cc33bc212b55d7cd2197e0690af245617df12c762df56ee5a897b1a0",
+    "bin/dashboard.js": "bf44a577b255691be237756003784311366a57ec71741a693bdf310f5a33bce0",
+    "bin/search-host.d.ts": "87ce7d6b9f4273f2b46e2f89de56d53c8f30f67477af4150a74063e0c6bc24ee",
+    "bin/scan-capture.d.ts": "4836a34bfa2fcbbf07ea7f28a90646dcc2c8283dcdc5463376408e0ac21701d8",
+    "bin/doctor-limits.js": "3b6afb9079ee3b712c0bcfc27669aaa1ef06daedb7e8a325a6d20daa1c1e1c5d",
+    "bin/call-structure.d.ts": "f53cd5e2c31f78cbd3e82cc3cc5322ebbb73b99c1fc2805f5d11c08caebe0ba1",
+    "bin/diff.js": "971c4ab7de4a80b4bbdef2f72e57fc34815dd007e33ab5192569aaf282bbae4c",
+    "bin/analysis-host.d.ts": "0b1be27237ab0338c40b6c1084ebc2de4a5b6082678ab875551fbfc870604a5c",
+    "bin/gate.js": "5a3a63e50468461beb0c94fbc74def8372609995a03cfc28b40218c4effa5a93",
+    "bin/contract.d.ts": "2905f57fa93c23b028d379a7a029c5cd1c1d30000037cba9f0e61e062110f3cd",
+    "bin/select.d.ts": "8312d44d6d78557e97c2435239661e50b06e65aed8cc3d4d523325d633aa58ab",
+    "bin/scan-capture.js": "525e53cf6c62bda93cb75500761a8036b36ed8f9599151605233dfd307b67a7d",
+    "bin/doctor-sdk.d.ts": "6fbb8db343545d8bc00704c8d5dcdf08771af79124621e3a2fd16fbc91a2ed67",
+    "bin/recipes/resource-without-release.d.ts": "4ad0e1dedcc0e1277fce9c4c9c5668b390066331031ca55c8d5984a0b9191665",
+    "bin/recipes/required-option.d.ts": "56c6865e66de2d9e5110aade08c67fcde5a87f9990833e078cd7ddb85702437b",
+    "bin/recipes/resource-without-release.js": "30aa378bf9530ad456c0d6e130d2fa6630a79ecb8f08e0530e7f740608e2e0a2",
+    "bin/recipes/types.js": "8e609bb71c20b858c77f0e9f90bb1319db8477b13f9f965f1a1e18524bf50881",
+    "bin/recipes/types.d.ts": "7df0a19ae3260f777a77b56d4a91771caf929110137ee956dcf3453ecda443b1",
+    "bin/recipes/forbidden-call.js": "4e58ca07ba8297e427ba9f01b7d38d8827ed42cbbc2713021197c3f470e04661",
+    "bin/recipes/support.js": "2f211b4ff90dd99cf18a35d370c0ce3854a9f2a21433861677f19f0fb23d158a",
+    "bin/recipes/unhandled-value.js": "3e464834c37674dd46d645b31697321c2c8ad45802900444f0c9cda2dfe7a87d",
+    "bin/recipes/forbidden-call.d.ts": "c49fe852f6b44d054b3377ba29e13df6e0b123051d3e4559f53792f747ee1a03",
+    "bin/recipes/support.d.ts": "58810e7fb73b18fd5384cb433fdc07684fc88f7c195c8df1935e380fbb377727",
+    "bin/recipes/required-option.js": "2efba166da1df0b91e8bb399e639cdf6f032394df64d54825a762a349be43703",
+    "bin/recipes/unhandled-value.d.ts": "2dea576b4857f602fd67695e4e82ac1c9a2f02805375dee9437cd7999a3609d5",
+    "doctors/slop.fixtures.mjs": "3a95c7eb56e1b0b579b4a2a86b209b66f2f6301291ea80e81e052ea1c368ffea",
+    "doctors/openrouter.fixtures.mjs": "8ecf40f8c4da5ab7b3638d813040d2b3676e8f469f20738c4e6381c3f531844f",
+    "doctors/openrouter.mjs": "133fa392612651d0b87885d19966dadc817ab0c2d3cbf98d5500fde40a05f2a5",
+    "doctors/deepgram.fixtures.mjs": "fc1a49acd7680882e13b8aecf00df955df9c05ede51a318ea72cfff0d0df1aaa",
+    "doctors/convex.fixtures.mjs": "fe646c2cdb6cfe29e5bde891956e38189b9058f4470e287ef5836df09d1d9f11",
+    "doctors/convex.mjs": "405d9dc373ca5d0134bf3c2757d3b4428d7da366d6e2712c63355077945090b7",
+    "doctors/slop.mjs": "eb6688acaec1484361a377efeb62809821cb8b95b31fb0c0ee420ed56c2a29d3",
+    "doctors/async.mjs": "1f6ea407b4783bc1f886ca4b689ee6286c05123f6cfe354dee6f7b7ee6db60ca",
+    "doctors/AGENTS.md": "c44b52e4e39121e701b3bc59313edc91be44876fa818fa44c6a4deeb4c1043b9",
+    "doctors/effect-v4-kitlangton.mjs": "b9956cfad32d8b9d133f5a83091cac85fb3737772555594c05e037b4464fc9b1",
+    "doctors/async.fixtures.mjs": "33b7a63e8b564ee4d3e9d8a46e8ef2842927383cf8493968b07a1c9c54d2d89a",
+    "doctors/deepgram.mjs": "53c7c3c7e7cf9c6253c18c2ad6692f54099d1d7b9d697a8383cbc0e2e71e03a9",
+    "doctors/effect-v4-kitlangton.fixtures.mjs": "342d4a7d3c9d93e9ccd4ba8f6912606eb1fb8f883c894b53aac85081238fc79e",
+    "package.json": "1da01b2ccbe906d977751f8c0461765378783c475ba97a3ef5bd1f5dfb926258",
+    "package-lock.json": "df1ac7317c5092c52c58d9317c4b4e7857945f340b964c918e4e819ab717f0bb",
+    "test/fixtures/bundled-node-baseline.json": "272c3d90d5d15c43519af970fee2b255195efdb01ff13582e95deb69235aa184"
+  },
+  "dependencies": {
+    "effect": "4.0.0-rc.112",
+    "typescript": "5.9.3",
+    "quickjs-emscripten": "0.32.0",
+    "@ast-grep/cli": "0.45.3",
+    "oxc-parser": "0.149.0"
+  },
+  "runs": [
+    {
+      "id": "bundled-sample-sequential-6-0",
+      "kind": "bundled-sample-sequential",
+      "repeat": 0,
+      "sourceFiles": 6,
+      "sourceBytes": 1792,
+      "node": "/Users/nickdejesus/.nvm/versions/node/v26.5.0/bin/node",
+      "parallel": false,
+      "wallMs": 1250.6,
+      "exit": 0,
+      "stop": null,
+      "peaks": {
+        "groupRssBytes": 291078144,
+        "parentRssBytes": 194445312,
+        "childRssBytes": 96632832,
+        "processCount": 2
+      },
+      "result": {
+        "results": [
+          {
+            "name": "async.mjs",
+            "ok": true,
+            "files": 6,
+            "findings": 3,
+            "runnerMs": 100,
+            "baselineMatch": true
+          },
+          {
+            "name": "convex.mjs",
+            "ok": true,
+            "files": 6,
+            "findings": 0,
+            "runnerMs": 32,
+            "baselineMatch": true
+          },
+          {
+            "name": "deepgram.mjs",
+            "ok": true,
+            "files": 6,
+            "findings": 0,
+            "runnerMs": 30,
+            "baselineMatch": true
+          },
+          {
+            "name": "effect-v4-kitlangton.mjs",
+            "ok": true,
+            "files": 6,
+            "findings": 1,
+            "runnerMs": 74,
+            "baselineMatch": true
+          },
+          {
+            "name": "openrouter.mjs",
+            "ok": true,
+            "files": 6,
+            "findings": 0,
+            "runnerMs": 36,
+            "baselineMatch": true
+          },
+          {
+            "name": "slop.mjs",
+            "ok": true,
+            "files": 6,
+            "findings": 9,
+            "runnerMs": 63,
+            "graphSourceBytes": 1792,
+            "graphIssues": 0,
+            "baselineMatch": true
+          }
+        ],
+        "wallMs": 886.8236670000001,
+        "maxHeartbeatGapMs": 78.53062499999999,
+        "beats": 16,
+        "node": "v26.5.0",
+        "memoryAtEnd": {
+          "rss": 195051520,
+          "heapTotal": 63094784,
+          "heapUsed": 44621512,
+          "external": 22577099,
+          "arrayBuffers": 373027
+        }
+      },
+      "stderr": "",
+      "remainingProcessesBeforeCleanup": 0,
+      "samples": [
+        [
+          0.003,
+          294912,
+          294912,
+          1
+        ],
+        [
+          0.105,
+          80822272,
+          80822272,
+          1
+        ],
+        [
+          0.206,
+          129466368,
+          129466368,
+          1
+        ],
+        [
+          0.311,
+          163954688,
+          163954688,
+          1
+        ],
+        [
+          0.417,
+          233570304,
+          173260800,
+          2
+        ],
+        [
+          0.519,
+          270450688,
+          177389568,
+          2
+        ],
+        [
+          0.622,
+          274235392,
+          184909824,
+          2
+        ],
+        [
+          0.728,
+          267108352,
+          185073664,
+          2
+        ],
+        [
+          0.83,
+          257966080,
+          185253888,
+          2
+        ],
+        [
+          0.933,
+          193298432,
+          192004096,
+          2
+        ],
+        [
+          1.035,
+          192675840,
+          192069632,
+          2
+        ],
+        [
+          1.137,
+          291078144,
+          194445312,
+          2
+        ]
+      ]
+    },
+    {
+      "id": "bundled-sample-pool4-6-0",
+      "kind": "bundled-sample-pool4",
+      "repeat": 0,
+      "sourceFiles": 6,
+      "sourceBytes": 1792,
+      "node": "/Users/nickdejesus/.nvm/versions/node/v26.5.0/bin/node",
+      "parallel": true,
+      "wallMs": 741.1,
+      "exit": 0,
+      "stop": null,
+      "peaks": {
+        "groupRssBytes": 550518784,
+        "parentRssBytes": 194674688,
+        "childRssBytes": 369590272,
+        "processCount": 5
+      },
+      "result": {
+        "results": [
+          {
+            "name": "async.mjs",
+            "ok": true,
+            "files": 6,
+            "findings": 3,
+            "runnerMs": 121,
+            "baselineMatch": true
+          },
+          {
+            "name": "convex.mjs",
+            "ok": true,
+            "files": 6,
+            "findings": 0,
+            "runnerMs": 89,
+            "baselineMatch": true
+          },
+          {
+            "name": "deepgram.mjs",
+            "ok": true,
+            "files": 6,
+            "findings": 0,
+            "runnerMs": 92,
+            "baselineMatch": true
+          },
+          {
+            "name": "effect-v4-kitlangton.mjs",
+            "ok": true,
+            "files": 6,
+            "findings": 1,
+            "runnerMs": 128,
+            "baselineMatch": true
+          },
+          {
+            "name": "openrouter.mjs",
+            "ok": true,
+            "files": 6,
+            "findings": 0,
+            "runnerMs": 50,
+            "baselineMatch": true
+          },
+          {
+            "name": "slop.mjs",
+            "ok": true,
+            "files": 6,
+            "findings": 9,
+            "runnerMs": 69,
+            "graphSourceBytes": 1792,
+            "graphIssues": 0,
+            "baselineMatch": true
+          }
+        ],
+        "wallMs": 429.15616600000004,
+        "maxHeartbeatGapMs": 63.481042,
+        "beats": 8,
+        "node": "v26.5.0",
+        "memoryAtEnd": {
+          "rss": 199213056,
+          "heapTotal": 66486272,
+          "heapUsed": 34879496,
+          "external": 22432998,
+          "arrayBuffers": 228926
+        }
+      },
+      "stderr": "",
+      "remainingProcessesBeforeCleanup": 0,
+      "samples": [
+        [
+          0.003,
+          901120,
+          901120,
+          1
+        ],
+        [
+          0.104,
+          88899584,
+          88899584,
+          1
+        ],
+        [
+          0.206,
+          150044672,
+          150044672,
+          1
+        ],
+        [
+          0.309,
+          215203840,
+          178962432,
+          2
+        ],
+        [
+          0.415,
+          550518784,
+          180928512,
+          5
+        ],
+        [
+          0.515,
+          301563904,
+          184549376,
+          5
+        ],
+        [
+          0.625,
+          388366336,
+          194674688,
+          3
+        ]
+      ]
+    },
+    {
+      "id": "bundled-sample-pool4-6-1",
+      "kind": "bundled-sample-pool4",
+      "repeat": 1,
+      "sourceFiles": 6,
+      "sourceBytes": 1792,
+      "node": "/Users/nickdejesus/.nvm/versions/node/v26.5.0/bin/node",
+      "parallel": true,
+      "wallMs": 706.8,
+      "exit": 0,
+      "stop": null,
+      "peaks": {
+        "groupRssBytes": 555368448,
+        "parentRssBytes": 198377472,
+        "childRssBytes": 374702080,
+        "processCount": 5
+      },
+      "result": {
+        "results": [
+          {
+            "name": "async.mjs",
+            "ok": true,
+            "files": 6,
+            "findings": 3,
+            "runnerMs": 105,
+            "baselineMatch": true
+          },
+          {
+            "name": "convex.mjs",
+            "ok": true,
+            "files": 6,
+            "findings": 0,
+            "runnerMs": 71,
+            "baselineMatch": true
+          },
+          {
+            "name": "deepgram.mjs",
+            "ok": true,
+            "files": 6,
+            "findings": 0,
+            "runnerMs": 82,
+            "baselineMatch": true
+          },
+          {
+            "name": "effect-v4-kitlangton.mjs",
+            "ok": true,
+            "files": 6,
+            "findings": 1,
+            "runnerMs": 102,
+            "baselineMatch": true
+          },
+          {
+            "name": "openrouter.mjs",
+            "ok": true,
+            "files": 6,
+            "findings": 0,
+            "runnerMs": 48,
+            "baselineMatch": true
+          },
+          {
+            "name": "slop.mjs",
+            "ok": true,
+            "files": 6,
+            "findings": 9,
+            "runnerMs": 63,
+            "graphSourceBytes": 1792,
+            "graphIssues": 0,
+            "baselineMatch": true
+          }
+        ],
+        "wallMs": 400.072167,
+        "maxHeartbeatGapMs": 59.985374999999976,
+        "beats": 7,
+        "node": "v26.5.0",
+        "memoryAtEnd": {
+          "rss": 198377472,
+          "heapTotal": 65699840,
+          "heapUsed": 35352248,
+          "external": 22432998,
+          "arrayBuffers": 228926
+        }
+      },
+      "stderr": "",
+      "remainingProcessesBeforeCleanup": 0,
+      "samples": [
+        [
+          0.003,
+          606208,
+          606208,
+          1
+        ],
+        [
+          0.103,
+          89735168,
+          89735168,
+          1
+        ],
+        [
+          0.205,
+          159236096,
+          159236096,
+          1
+        ],
+        [
+          0.307,
+          215482368,
+          178814976,
+          2
+        ],
+        [
+          0.418,
+          555368448,
+          180666368,
+          5
+        ],
+        [
+          0.524,
+          305840128,
+          185024512,
+          3
+        ],
+        [
+          0.626,
+          198377472,
+          198377472,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "bundled-sample-pool4-6-2",
+      "kind": "bundled-sample-pool4",
+      "repeat": 2,
+      "sourceFiles": 6,
+      "sourceBytes": 1792,
+      "node": "/Users/nickdejesus/.nvm/versions/node/v26.5.0/bin/node",
+      "parallel": true,
+      "wallMs": 707.6,
+      "exit": 0,
+      "stop": null,
+      "peaks": {
+        "groupRssBytes": 550191104,
+        "parentRssBytes": 197705728,
+        "childRssBytes": 370065408,
+        "processCount": 5
+      },
+      "result": {
+        "results": [
+          {
+            "name": "async.mjs",
+            "ok": true,
+            "files": 6,
+            "findings": 3,
+            "runnerMs": 109,
+            "baselineMatch": true
+          },
+          {
+            "name": "convex.mjs",
+            "ok": true,
+            "files": 6,
+            "findings": 0,
+            "runnerMs": 73,
+            "baselineMatch": true
+          },
+          {
+            "name": "deepgram.mjs",
+            "ok": true,
+            "files": 6,
+            "findings": 0,
+            "runnerMs": 82,
+            "baselineMatch": true
+          },
+          {
+            "name": "effect-v4-kitlangton.mjs",
+            "ok": true,
+            "files": 6,
+            "findings": 1,
+            "runnerMs": 117,
+            "baselineMatch": true
+          },
+          {
+            "name": "openrouter.mjs",
+            "ok": true,
+            "files": 6,
+            "findings": 0,
+            "runnerMs": 54,
+            "baselineMatch": true
+          },
+          {
+            "name": "slop.mjs",
+            "ok": true,
+            "files": 6,
+            "findings": 9,
+            "runnerMs": 71,
+            "graphSourceBytes": 1792,
+            "graphIssues": 0,
+            "baselineMatch": true
+          }
+        ],
+        "wallMs": 406.829625,
+        "maxHeartbeatGapMs": 53.01079199999998,
+        "beats": 7,
+        "node": "v26.5.0",
+        "memoryAtEnd": {
+          "rss": 197869568,
+          "heapTotal": 65699840,
+          "heapUsed": 34583416,
+          "external": 22432529,
+          "arrayBuffers": 228457
+        }
+      },
+      "stderr": "",
+      "remainingProcessesBeforeCleanup": 0,
+      "samples": [
+        [
+          0.003,
+          688128,
+          688128,
+          1
+        ],
+        [
+          0.104,
+          90210304,
+          90210304,
+          1
+        ],
+        [
+          0.206,
+          159662080,
+          159662080,
+          1
+        ],
+        [
+          0.307,
+          224100352,
+          178323456,
+          2
+        ],
+        [
+          0.411,
+          550191104,
+          180125696,
+          5
+        ],
+        [
+          0.512,
+          300630016,
+          183812096,
+          3
+        ],
+        [
+          0.614,
+          294895616,
+          197705728,
+          2
+        ]
+      ]
+    },
+    {
+      "id": "inventory-1000-0",
+      "kind": "inventory",
+      "repeat": 0,
+      "sourceFiles": 1000,
+      "sourceBytes": 32780,
+      "node": "/Users/nickdejesus/.nvm/versions/node/v26.5.0/bin/node",
+      "parallel": false,
+      "wallMs": 548.7,
+      "exit": 0,
+      "stop": null,
+      "peaks": {
+        "groupRssBytes": 262864896,
+        "parentRssBytes": 172572672,
+        "childRssBytes": 90292224,
+        "processCount": 2
+      },
+      "result": {
+        "results": [
+          {
+            "name": "inventory.mjs",
+            "ok": true,
+            "files": 1000,
+            "findings": 1,
+            "runnerMs": 33,
+            "measurement": {
+              "count": 1000
+            },
+            "correct": true
+          }
+        ],
+        "wallMs": 241.73212500000002,
+        "maxHeartbeatGapMs": 51.749915999999985,
+        "beats": 4,
+        "node": "v26.5.0",
+        "memoryAtEnd": {
+          "rss": 175292416,
+          "heapTotal": 47349760,
+          "heapUsed": 32204848,
+          "external": 22320797,
+          "arrayBuffers": 146932
+        }
+      },
+      "stderr": "",
+      "remainingProcessesBeforeCleanup": 0,
+      "samples": [
+        [
+          0.003,
+          622592,
+          622592,
+          1
+        ],
+        [
+          0.104,
+          90849280,
+          90849280,
+          1
+        ],
+        [
+          0.206,
+          159236096,
+          159236096,
+          1
+        ],
+        [
+          0.307,
+          172785664,
+          172556288,
+          2
+        ],
+        [
+          0.41,
+          262864896,
+          172572672,
+          2
+        ],
+        [
+          0.511,
+          127352832,
+          127352832,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "inventory-1000-1",
+      "kind": "inventory",
+      "repeat": 1,
+      "sourceFiles": 1000,
+      "sourceBytes": 32780,
+      "node": "/Users/nickdejesus/.nvm/versions/node/v26.5.0/bin/node",
+      "parallel": false,
+      "wallMs": 533.3,
+      "exit": 0,
+      "stop": null,
+      "peaks": {
+        "groupRssBytes": 198410240,
+        "parentRssBytes": 173522944,
+        "childRssBytes": 25952256,
+        "processCount": 2
+      },
+      "result": {
+        "results": [
+          {
+            "name": "inventory.mjs",
+            "ok": true,
+            "files": 1000,
+            "findings": 1,
+            "runnerMs": 33,
+            "measurement": {
+              "count": 1000
+            },
+            "correct": true
+          }
+        ],
+        "wallMs": 240.96925000000002,
+        "maxHeartbeatGapMs": 51.12216600000005,
+        "beats": 4,
+        "node": "v26.5.0",
+        "memoryAtEnd": {
+          "rss": 174735360,
+          "heapTotal": 47087616,
+          "heapUsed": 32220752,
+          "external": 22320797,
+          "arrayBuffers": 146932
+        }
+      },
+      "stderr": "",
+      "remainingProcessesBeforeCleanup": 0,
+      "samples": [
+        [
+          0.003,
+          606208,
+          606208,
+          1
+        ],
+        [
+          0.122,
+          119209984,
+          119209984,
+          1
+        ],
+        [
+          0.222,
+          159072256,
+          159072256,
+          1
+        ],
+        [
+          0.324,
+          198410240,
+          172457984,
+          2
+        ],
+        [
+          0.426,
+          173522944,
+          173522944,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "read-1000-0",
+      "kind": "read",
+      "repeat": 0,
+      "sourceFiles": 1000,
+      "sourceBytes": 32780,
+      "node": "/Users/nickdejesus/.nvm/versions/node/v26.5.0/bin/node",
+      "parallel": false,
+      "wallMs": 693.1,
+      "exit": 0,
+      "stop": null,
+      "peaks": {
+        "groupRssBytes": 280690688,
+        "parentRssBytes": 175898624,
+        "childRssBytes": 107331584,
+        "processCount": 2
+      },
+      "result": {
+        "results": [
+          {
+            "name": "read.mjs",
+            "ok": true,
+            "files": 1000,
+            "findings": 1,
+            "runnerMs": 211,
+            "measurement": {
+              "count": 1000
+            },
+            "correct": true
+          }
+        ],
+        "wallMs": 400.75091699999996,
+        "maxHeartbeatGapMs": 51.227209000000016,
+        "beats": 7,
+        "node": "v26.5.0",
+        "memoryAtEnd": {
+          "rss": 175915008,
+          "heapTotal": 47611904,
+          "heapUsed": 32467816,
+          "external": 22320793,
+          "arrayBuffers": 146928
+        }
+      },
+      "stderr": "",
+      "remainingProcessesBeforeCleanup": 0,
+      "samples": [
+        [
+          0.003,
+          606208,
+          606208,
+          1
+        ],
+        [
+          0.104,
+          92487680,
+          92487680,
+          1
+        ],
+        [
+          0.205,
+          159645696,
+          159645696,
+          1
+        ],
+        [
+          0.308,
+          174505984,
+          173359104,
+          2
+        ],
+        [
+          0.41,
+          269336576,
+          173359104,
+          2
+        ],
+        [
+          0.511,
+          280690688,
+          173359104,
+          2
+        ],
+        [
+          0.613,
+          175898624,
+          175898624,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "read-1000-1",
+      "kind": "read",
+      "repeat": 1,
+      "sourceFiles": 1000,
+      "sourceBytes": 32780,
+      "node": "/Users/nickdejesus/.nvm/versions/node/v26.5.0/bin/node",
+      "parallel": false,
+      "wallMs": 649.9,
+      "exit": 0,
+      "stop": null,
+      "peaks": {
+        "groupRssBytes": 278822912,
+        "parentRssBytes": 174456832,
+        "childRssBytes": 106889216,
+        "processCount": 2
+      },
+      "result": {
+        "results": [
+          {
+            "name": "read.mjs",
+            "ok": true,
+            "files": 1000,
+            "findings": 1,
+            "runnerMs": 150,
+            "measurement": {
+              "count": 1000
+            },
+            "correct": true
+          }
+        ],
+        "wallMs": 343.57420800000006,
+        "maxHeartbeatGapMs": 51.24054099999995,
+        "beats": 6,
+        "node": "v26.5.0",
+        "memoryAtEnd": {
+          "rss": 174473216,
+          "heapTotal": 47087616,
+          "heapUsed": 32577720,
+          "external": 22320793,
+          "arrayBuffers": 146928
+        }
+      },
+      "stderr": "",
+      "remainingProcessesBeforeCleanup": 0,
+      "samples": [
+        [
+          0.003,
+          606208,
+          606208,
+          1
+        ],
+        [
+          0.104,
+          90816512,
+          90816512,
+          1
+        ],
+        [
+          0.205,
+          158859264,
+          158859264,
+          1
+        ],
+        [
+          0.305,
+          212893696,
+          171819008,
+          2
+        ],
+        [
+          0.406,
+          263946240,
+          171917312,
+          2
+        ],
+        [
+          0.512,
+          278822912,
+          171933696,
+          2
+        ],
+        [
+          0.614,
+          174456832,
+          174456832,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "search-1000-0",
+      "kind": "search",
+      "repeat": 0,
+      "sourceFiles": 1000,
+      "sourceBytes": 32780,
+      "node": "/Users/nickdejesus/.nvm/versions/node/v26.5.0/bin/node",
+      "parallel": false,
+      "wallMs": 609.4,
+      "exit": 0,
+      "stop": null,
+      "peaks": {
+        "groupRssBytes": 259358720,
+        "parentRssBytes": 177029120,
+        "childRssBytes": 87310336,
+        "processCount": 2
+      },
+      "result": {
+        "results": [
+          {
+            "name": "search.mjs",
+            "ok": true,
+            "files": 1000,
+            "findings": 1,
+            "runnerMs": 103,
+            "measurement": {
+              "count": 1000
+            },
+            "correct": true
+          }
+        ],
+        "wallMs": 299.828292,
+        "maxHeartbeatGapMs": 91.55729199999996,
+        "beats": 5,
+        "node": "v26.5.0",
+        "memoryAtEnd": {
+          "rss": 177455104,
+          "heapTotal": 49577984,
+          "heapUsed": 36712664,
+          "external": 23201572,
+          "arrayBuffers": 1027707
+        }
+      },
+      "stderr": "",
+      "remainingProcessesBeforeCleanup": 0,
+      "samples": [
+        [
+          0.003,
+          606208,
+          606208,
+          1
+        ],
+        [
+          0.104,
+          88424448,
+          88424448,
+          1
+        ],
+        [
+          0.206,
+          149716992,
+          149716992,
+          1
+        ],
+        [
+          0.307,
+          201064448,
+          171950080,
+          2
+        ],
+        [
+          0.409,
+          259358720,
+          172048384,
+          2
+        ],
+        [
+          0.513,
+          177029120,
+          177029120,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "search-1000-1",
+      "kind": "search",
+      "repeat": 1,
+      "sourceFiles": 1000,
+      "sourceBytes": 32780,
+      "node": "/Users/nickdejesus/.nvm/versions/node/v26.5.0/bin/node",
+      "parallel": false,
+      "wallMs": 563.7,
+      "exit": 0,
+      "stop": null,
+      "peaks": {
+        "groupRssBytes": 278036480,
+        "parentRssBytes": 178274304,
+        "childRssBytes": 104529920,
+        "processCount": 3
+      },
+      "result": {
+        "results": [
+          {
+            "name": "search.mjs",
+            "ok": true,
+            "files": 1000,
+            "findings": 1,
+            "runnerMs": 72,
+            "measurement": {
+              "count": 1000
+            },
+            "correct": true
+          }
+        ],
+        "wallMs": 262.32770800000003,
+        "maxHeartbeatGapMs": 54.104667000000006,
+        "beats": 5,
+        "node": "v26.5.0",
+        "memoryAtEnd": {
+          "rss": 178274304,
+          "heapTotal": 49840128,
+          "heapUsed": 36722488,
+          "external": 23201571,
+          "arrayBuffers": 1027706
+        }
+      },
+      "stderr": "",
+      "remainingProcessesBeforeCleanup": 0,
+      "samples": [
+        [
+          0.003,
+          606208,
+          606208,
+          1
+        ],
+        [
+          0.104,
+          90128384,
+          90128384,
+          1
+        ],
+        [
+          0.206,
+          159989760,
+          159989760,
+          1
+        ],
+        [
+          0.309,
+          222412800,
+          173359104,
+          2
+        ],
+        [
+          0.411,
+          278036480,
+          173506560,
+          3
+        ],
+        [
+          0.524,
+          178274304,
+          178274304,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "inventory-10000-0",
+      "kind": "inventory",
+      "repeat": 0,
+      "sourceFiles": 10000,
+      "sourceBytes": 347780,
+      "node": "/Users/nickdejesus/.nvm/versions/node/v26.5.0/bin/node",
+      "parallel": false,
+      "wallMs": 645.6,
+      "exit": 0,
+      "stop": null,
+      "peaks": {
+        "groupRssBytes": 262504448,
+        "parentRssBytes": 172457984,
+        "childRssBytes": 90226688,
+        "processCount": 2
+      },
+      "result": {
+        "results": [
+          {
+            "name": "inventory.mjs",
+            "ok": true,
+            "files": 10000,
+            "findings": 1,
+            "runnerMs": 143,
+            "measurement": {
+              "count": 10000
+            },
+            "correct": true
+          }
+        ],
+        "wallMs": 341.647,
+        "maxHeartbeatGapMs": 51.12491699999998,
+        "beats": 6,
+        "node": "v26.5.0",
+        "memoryAtEnd": {
+          "rss": 174964736,
+          "heapTotal": 47349760,
+          "heapUsed": 32513728,
+          "external": 22320801,
+          "arrayBuffers": 146936
+        }
+      },
+      "stderr": "",
+      "remainingProcessesBeforeCleanup": 0,
+      "samples": [
+        [
+          0.003,
+          688128,
+          688128,
+          1
+        ],
+        [
+          0.104,
+          90275840,
+          90275840,
+          1
+        ],
+        [
+          0.207,
+          159121408,
+          159121408,
+          1
+        ],
+        [
+          0.308,
+          209485824,
+          172212224,
+          2
+        ],
+        [
+          0.41,
+          262504448,
+          172277760,
+          2
+        ],
+        [
+          0.53,
+          172457984,
+          172457984,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "inventory-10000-1",
+      "kind": "inventory",
+      "repeat": 1,
+      "sourceFiles": 10000,
+      "sourceBytes": 347780,
+      "node": "/Users/nickdejesus/.nvm/versions/node/v26.5.0/bin/node",
+      "parallel": false,
+      "wallMs": 632.1,
+      "exit": 0,
+      "stop": null,
+      "peaks": {
+        "groupRssBytes": 265502720,
+        "parentRssBytes": 173850624,
+        "childRssBytes": 93306880,
+        "processCount": 2
+      },
+      "result": {
+        "results": [
+          {
+            "name": "inventory.mjs",
+            "ok": true,
+            "files": 10000,
+            "findings": 1,
+            "runnerMs": 142,
+            "measurement": {
+              "count": 10000
+            },
+            "correct": true
+          }
+        ],
+        "wallMs": 330.58033300000005,
+        "maxHeartbeatGapMs": 65.92037499999998,
+        "beats": 6,
+        "node": "v26.5.0",
+        "memoryAtEnd": {
+          "rss": 174538752,
+          "heapTotal": 46825472,
+          "heapUsed": 32231712,
+          "external": 22320801,
+          "arrayBuffers": 146936
+        }
+      },
+      "stderr": "",
+      "remainingProcessesBeforeCleanup": 0,
+      "samples": [
+        [
+          0.003,
+          606208,
+          606208,
+          1
+        ],
+        [
+          0.123,
+          117751808,
+          117751808,
+          1
+        ],
+        [
+          0.227,
+          158973952,
+          158973952,
+          1
+        ],
+        [
+          0.327,
+          180060160,
+          172195840,
+          2
+        ],
+        [
+          0.429,
+          265502720,
+          172195840,
+          2
+        ],
+        [
+          0.531,
+          173850624,
+          173850624,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "read-10000-0",
+      "kind": "read",
+      "repeat": 0,
+      "sourceFiles": 10000,
+      "sourceBytes": 347780,
+      "node": "/Users/nickdejesus/.nvm/versions/node/v26.5.0/bin/node",
+      "parallel": false,
+      "wallMs": 2071.4,
+      "exit": 0,
+      "stop": null,
+      "peaks": {
+        "groupRssBytes": 311443456,
+        "parentRssBytes": 175308800,
+        "childRssBytes": 138723328,
+        "processCount": 2
+      },
+      "result": {
+        "results": [
+          {
+            "name": "read.mjs",
+            "ok": true,
+            "files": 10000,
+            "findings": 1,
+            "runnerMs": 1573,
+            "measurement": {
+              "count": 10000
+            },
+            "correct": true
+          }
+        ],
+        "wallMs": 1769.1,
+        "maxHeartbeatGapMs": 51.24595899999997,
+        "beats": 34,
+        "node": "v26.5.0",
+        "memoryAtEnd": {
+          "rss": 175308800,
+          "heapTotal": 47087616,
+          "heapUsed": 32238504,
+          "external": 22320797,
+          "arrayBuffers": 146932
+        }
+      },
+      "stderr": "",
+      "remainingProcessesBeforeCleanup": 0,
+      "samples": [
+        [
+          0.003,
+          606208,
+          606208,
+          1
+        ],
+        [
+          0.104,
+          89833472,
+          89833472,
+          1
+        ],
+        [
+          0.206,
+          159465472,
+          159465472,
+          1
+        ],
+        [
+          0.307,
+          220037120,
+          172589056,
+          2
+        ],
+        [
+          0.409,
+          263143424,
+          172703744,
+          2
+        ],
+        [
+          0.51,
+          288243712,
+          172703744,
+          2
+        ],
+        [
+          0.613,
+          296189952,
+          172703744,
+          2
+        ],
+        [
+          0.716,
+          301481984,
+          172720128,
+          2
+        ],
+        [
+          0.817,
+          305020928,
+          172720128,
+          2
+        ],
+        [
+          0.919,
+          305709056,
+          172720128,
+          2
+        ],
+        [
+          1.021,
+          306200576,
+          172720128,
+          2
+        ],
+        [
+          1.122,
+          306298880,
+          172720128,
+          2
+        ],
+        [
+          1.223,
+          306397184,
+          172720128,
+          2
+        ],
+        [
+          1.325,
+          306413568,
+          172720128,
+          2
+        ],
+        [
+          1.427,
+          306528256,
+          172720128,
+          2
+        ],
+        [
+          1.529,
+          306724864,
+          172720128,
+          2
+        ],
+        [
+          1.632,
+          310378496,
+          172720128,
+          2
+        ],
+        [
+          1.733,
+          311345152,
+          172720128,
+          2
+        ],
+        [
+          1.833,
+          311410688,
+          172720128,
+          2
+        ],
+        [
+          1.934,
+          311443456,
+          172720128,
+          2
+        ],
+        [
+          2.035,
+          175308800,
+          175308800,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "read-10000-1",
+      "kind": "read",
+      "repeat": 1,
+      "sourceFiles": 10000,
+      "sourceBytes": 347780,
+      "node": "/Users/nickdejesus/.nvm/versions/node/v26.5.0/bin/node",
+      "parallel": false,
+      "wallMs": 1627.9,
+      "exit": 0,
+      "stop": null,
+      "peaks": {
+        "groupRssBytes": 314638336,
+        "parentRssBytes": 174047232,
+        "childRssBytes": 142950400,
+        "processCount": 2
+      },
+      "result": {
+        "results": [
+          {
+            "name": "read.mjs",
+            "ok": true,
+            "files": 10000,
+            "findings": 1,
+            "runnerMs": 1131,
+            "measurement": {
+              "count": 10000
+            },
+            "correct": true
+          }
+        ],
+        "wallMs": 1325.6217920000001,
+        "maxHeartbeatGapMs": 51.479625,
+        "beats": 26,
+        "node": "v26.5.0",
+        "memoryAtEnd": {
+          "rss": 174047232,
+          "heapTotal": 47087616,
+          "heapUsed": 32224120,
+          "external": 22320797,
+          "arrayBuffers": 146932
+        }
+      },
+      "stderr": "",
+      "remainingProcessesBeforeCleanup": 0,
+      "samples": [
+        [
+          0.003,
+          606208,
+          606208,
+          1
+        ],
+        [
+          0.104,
+          90308608,
+          90308608,
+          1
+        ],
+        [
+          0.206,
+          158793728,
+          158793728,
+          1
+        ],
+        [
+          0.307,
+          215531520,
+          171589632,
+          2
+        ],
+        [
+          0.408,
+          262045696,
+          171655168,
+          2
+        ],
+        [
+          0.51,
+          285212672,
+          171671552,
+          2
+        ],
+        [
+          0.612,
+          297107456,
+          171671552,
+          2
+        ],
+        [
+          0.713,
+          304955392,
+          171687936,
+          2
+        ],
+        [
+          0.814,
+          305954816,
+          171687936,
+          2
+        ],
+        [
+          0.918,
+          307691520,
+          171687936,
+          2
+        ],
+        [
+          1.019,
+          308133888,
+          171687936,
+          2
+        ],
+        [
+          1.121,
+          308658176,
+          171687936,
+          2
+        ],
+        [
+          1.221,
+          311197696,
+          171687936,
+          2
+        ],
+        [
+          1.323,
+          311640064,
+          171687936,
+          2
+        ],
+        [
+          1.425,
+          314638336,
+          171687936,
+          2
+        ],
+        [
+          1.546,
+          174047232,
+          174047232,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "search-10000-0",
+      "kind": "search",
+      "repeat": 0,
+      "sourceFiles": 10000,
+      "sourceBytes": 347780,
+      "node": "/Users/nickdejesus/.nvm/versions/node/v26.5.0/bin/node",
+      "parallel": false,
+      "wallMs": 1143.1,
+      "exit": 0,
+      "stop": null,
+      "peaks": {
+        "groupRssBytes": 405864448,
+        "parentRssBytes": 217497600,
+        "childRssBytes": 190447616,
+        "processCount": 3
+      },
+      "result": {
+        "results": [
+          {
+            "name": "search.mjs",
+            "ok": true,
+            "files": 10000,
+            "findings": 1,
+            "runnerMs": 636,
+            "measurement": {
+              "count": 10000
+            },
+            "correct": true
+          }
+        ],
+        "wallMs": 833.2094169999999,
+        "maxHeartbeatGapMs": 399.542667,
+        "beats": 9,
+        "node": "v26.5.0",
+        "memoryAtEnd": {
+          "rss": 217546752,
+          "heapTotal": 62554112,
+          "heapUsed": 32299088,
+          "external": 22320805,
+          "arrayBuffers": 146940
+        }
+      },
+      "stderr": "",
+      "remainingProcessesBeforeCleanup": 0,
+      "samples": [
+        [
+          0.003,
+          606208,
+          606208,
+          1
+        ],
+        [
+          0.104,
+          90243072,
+          90243072,
+          1
+        ],
+        [
+          0.206,
+          159744000,
+          159744000,
+          1
+        ],
+        [
+          0.308,
+          212008960,
+          172949504,
+          2
+        ],
+        [
+          0.419,
+          263716864,
+          173064192,
+          2
+        ],
+        [
+          0.524,
+          295010304,
+          174145536,
+          3
+        ],
+        [
+          0.627,
+          299237376,
+          175947776,
+          3
+        ],
+        [
+          0.73,
+          301842432,
+          178536448,
+          3
+        ],
+        [
+          0.846,
+          290242560,
+          181452800,
+          2
+        ],
+        [
+          0.947,
+          405864448,
+          215416832,
+          2
+        ],
+        [
+          1.049,
+          217497600,
+          217497600,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "search-10000-1",
+      "kind": "search",
+      "repeat": 1,
+      "sourceFiles": 10000,
+      "sourceBytes": 347780,
+      "node": "/Users/nickdejesus/.nvm/versions/node/v26.5.0/bin/node",
+      "parallel": false,
+      "wallMs": 1249.6,
+      "exit": 0,
+      "stop": null,
+      "peaks": {
+        "groupRssBytes": 391954432,
+        "parentRssBytes": 216514560,
+        "childRssBytes": 176504832,
+        "processCount": 3
+      },
+      "result": {
+        "results": [
+          {
+            "name": "search.mjs",
+            "ok": true,
+            "files": 10000,
+            "findings": 1,
+            "runnerMs": 747,
+            "measurement": {
+              "count": 10000
+            },
+            "correct": true
+          }
+        ],
+        "wallMs": 940.402125,
+        "maxHeartbeatGapMs": 559.126333,
+        "beats": 8,
+        "node": "v26.5.0",
+        "memoryAtEnd": {
+          "rss": 217513984,
+          "heapTotal": 62816256,
+          "heapUsed": 32296880,
+          "external": 22320805,
+          "arrayBuffers": 146940
+        }
+      },
+      "stderr": "",
+      "remainingProcessesBeforeCleanup": 0,
+      "samples": [
+        [
+          0.003,
+          540672,
+          540672,
+          1
+        ],
+        [
+          0.104,
+          89718784,
+          89718784,
+          1
+        ],
+        [
+          0.207,
+          150781952,
+          150781952,
+          1
+        ],
+        [
+          0.309,
+          208928768,
+          173211648,
+          2
+        ],
+        [
+          0.411,
+          263340032,
+          173309952,
+          2
+        ],
+        [
+          0.512,
+          292257792,
+          174243840,
+          3
+        ],
+        [
+          0.613,
+          294486016,
+          175636480,
+          3
+        ],
+        [
+          0.726,
+          297844736,
+          177471488,
+          3
+        ],
+        [
+          0.826,
+          300154880,
+          179601408,
+          3
+        ],
+        [
+          0.931,
+          302678016,
+          182009856,
+          3
+        ],
+        [
+          1.038,
+          391954432,
+          215449600,
+          2
+        ],
+        [
+          1.14,
+          216514560,
+          216514560,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "inventory-100000-0",
+      "kind": "inventory",
+      "repeat": 0,
+      "sourceFiles": 100000,
+      "sourceBytes": 3677780,
+      "node": "/Users/nickdejesus/.nvm/versions/node/v26.5.0/bin/node",
+      "parallel": false,
+      "wallMs": 1700.2,
+      "exit": 0,
+      "stop": null,
+      "peaks": {
+        "groupRssBytes": 376127488,
+        "parentRssBytes": 175046656,
+        "childRssBytes": 203636736,
+        "processCount": 2
+      },
+      "result": {
+        "results": [
+          {
+            "name": "inventory.mjs",
+            "ok": true,
+            "files": 100000,
+            "findings": 1,
+            "runnerMs": 1200,
+            "measurement": {
+              "count": 100000
+            },
+            "correct": true
+          }
+        ],
+        "wallMs": 1397.562583,
+        "maxHeartbeatGapMs": 68.6695830000001,
+        "beats": 27,
+        "node": "v26.5.0",
+        "memoryAtEnd": {
+          "rss": 175046656,
+          "heapTotal": 47349760,
+          "heapUsed": 32240504,
+          "external": 22320805,
+          "arrayBuffers": 146940
+        }
+      },
+      "stderr": "",
+      "remainingProcessesBeforeCleanup": 0,
+      "samples": [
+        [
+          0.003,
+          1015808,
+          1015808,
+          1
+        ],
+        [
+          0.105,
+          91340800,
+          91340800,
+          1
+        ],
+        [
+          0.207,
+          159023104,
+          159023104,
+          1
+        ],
+        [
+          0.308,
+          218480640,
+          172392448,
+          2
+        ],
+        [
+          0.41,
+          262782976,
+          172474368,
+          2
+        ],
+        [
+          0.512,
+          274481152,
+          172474368,
+          2
+        ],
+        [
+          0.614,
+          278528000,
+          172474368,
+          2
+        ],
+        [
+          0.715,
+          299335680,
+          172490752,
+          2
+        ],
+        [
+          0.816,
+          311951360,
+          172490752,
+          2
+        ],
+        [
+          0.917,
+          314245120,
+          172490752,
+          2
+        ],
+        [
+          1.019,
+          316391424,
+          172490752,
+          2
+        ],
+        [
+          1.119,
+          318570496,
+          172490752,
+          2
+        ],
+        [
+          1.22,
+          350912512,
+          172490752,
+          2
+        ],
+        [
+          1.323,
+          367591424,
+          172490752,
+          2
+        ],
+        [
+          1.425,
+          367804416,
+          172490752,
+          2
+        ],
+        [
+          1.527,
+          376127488,
+          172490752,
+          2
+        ],
+        [
+          1.632,
+          175046656,
+          175046656,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "inventory-100000-1",
+      "kind": "inventory",
+      "repeat": 1,
+      "sourceFiles": 100000,
+      "sourceBytes": 3677780,
+      "node": "/Users/nickdejesus/.nvm/versions/node/v26.5.0/bin/node",
+      "parallel": false,
+      "wallMs": 1703.4,
+      "exit": 0,
+      "stop": null,
+      "peaks": {
+        "groupRssBytes": 382861312,
+        "parentRssBytes": 175144960,
+        "childRssBytes": 210419712,
+        "processCount": 2
+      },
+      "result": {
+        "results": [
+          {
+            "name": "inventory.mjs",
+            "ok": true,
+            "files": 100000,
+            "findings": 1,
+            "runnerMs": 1197,
+            "measurement": {
+              "count": 100000
+            },
+            "correct": true
+          }
+        ],
+        "wallMs": 1395.6326250000002,
+        "maxHeartbeatGapMs": 60.86804099999995,
+        "beats": 27,
+        "node": "v26.5.0",
+        "memoryAtEnd": {
+          "rss": 175144960,
+          "heapTotal": 47611904,
+          "heapUsed": 32237432,
+          "external": 22320805,
+          "arrayBuffers": 146940
+        }
+      },
+      "stderr": "",
+      "remainingProcessesBeforeCleanup": 0,
+      "samples": [
+        [
+          0.003,
+          606208,
+          606208,
+          1
+        ],
+        [
+          0.123,
+          117800960,
+          117800960,
+          1
+        ],
+        [
+          0.223,
+          159105024,
+          159105024,
+          1
+        ],
+        [
+          0.325,
+          173670400,
+          172408832,
+          2
+        ],
+        [
+          0.426,
+          263569408,
+          172408832,
+          2
+        ],
+        [
+          0.527,
+          276086784,
+          172408832,
+          2
+        ],
+        [
+          0.63,
+          279789568,
+          172408832,
+          2
+        ],
+        [
+          0.731,
+          302694400,
+          172441600,
+          2
+        ],
+        [
+          0.832,
+          312475648,
+          172441600,
+          2
+        ],
+        [
+          0.935,
+          314687488,
+          172441600,
+          2
+        ],
+        [
+          1.036,
+          316997632,
+          172441600,
+          2
+        ],
+        [
+          1.143,
+          332627968,
+          172441600,
+          2
+        ],
+        [
+          1.245,
+          352190464,
+          172441600,
+          2
+        ],
+        [
+          1.348,
+          363855872,
+          172441600,
+          2
+        ],
+        [
+          1.449,
+          364969984,
+          172441600,
+          2
+        ],
+        [
+          1.555,
+          382861312,
+          172441600,
+          2
+        ],
+        [
+          1.657,
+          175144960,
+          175144960,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "read-100000-0",
+      "kind": "read",
+      "repeat": 0,
+      "sourceFiles": 100000,
+      "sourceBytes": 3677780,
+      "node": "/Users/nickdejesus/.nvm/versions/node/v26.5.0/bin/node",
+      "parallel": false,
+      "wallMs": 8896.4,
+      "exit": 1,
+      "stop": null,
+      "peaks": {
+        "groupRssBytes": 404897792,
+        "parentRssBytes": 173637632,
+        "childRssBytes": 231260160,
+        "processCount": 2
+      },
+      "result": {
+        "results": [
+          {
+            "name": "read.mjs",
+            "ok": false,
+            "error": "Error: QuickJS: {\"name\":\"Error\",\"message\":\"QuickJS SDK call limit exceeded\",\"stack\":\"    at call (eval.js:5:63)\\n    at <anonymous> (eval.js:12:76)\\n    at doctor (doctor.mjs:2:117)\\n\"}\n    at settle (file:///Users/nickdejesus/Code/any-doctor/bin/doctor-sandbox.js:223:23)\n    at file:///Users/nickdejesus/Code/any-doctor/bin/doctor-sandbox.js:349:33\n    at inGuest (file:///Users/nickdejesus/Code/any-doctor/bin/doctor-sandbox.js:79:24)\n    at async Object.doctor (file:///Users/nickdejesus/Code/any-doctor/bin/doctor-sandbox.js:331:13)",
+            "tag": "DoctorCrashed"
+          }
+        ],
+        "wallMs": 8588.186875000001,
+        "maxHeartbeatGapMs": 51.2622080000001,
+        "beats": 168,
+        "node": "v26.5.0",
+        "memoryAtEnd": {
+          "rss": 89554944,
+          "heapTotal": 47611904,
+          "heapUsed": 26983768,
+          "external": 22320969,
+          "arrayBuffers": 147104
+        }
+      },
+      "stderr": "",
+      "remainingProcessesBeforeCleanup": 0,
+      "samples": [
+        [
+          0.003,
+          606208,
+          606208,
+          1
+        ],
+        [
+          0.104,
+          89276416,
+          89276416,
+          1
+        ],
+        [
+          0.206,
+          159514624,
+          159514624,
+          1
+        ],
+        [
+          0.308,
+          212729856,
+          173506560,
+          2
+        ],
+        [
+          0.41,
+          263946240,
+          173621248,
+          2
+        ],
+        [
+          0.511,
+          275709952,
+          173621248,
+          2
+        ],
+        [
+          0.613,
+          279691264,
+          173621248,
+          2
+        ],
+        [
+          0.714,
+          300597248,
+          173637632,
+          2
+        ],
+        [
+          0.815,
+          312803328,
+          173637632,
+          2
+        ],
+        [
+          0.917,
+          315162624,
+          173637632,
+          2
+        ],
+        [
+          1.018,
+          317358080,
+          173637632,
+          2
+        ],
+        [
+          1.12,
+          319455232,
+          173637632,
+          2
+        ],
+        [
+          1.22,
+          356712448,
+          173637632,
+          2
+        ],
+        [
+          1.324,
+          363839488,
+          173637632,
+          2
+        ],
+        [
+          1.426,
+          364789760,
+          173637632,
+          2
+        ],
+        [
+          1.527,
+          376389632,
+          173637632,
+          2
+        ],
+        [
+          1.648,
+          392658944,
+          173637632,
+          2
+        ],
+        [
+          1.754,
+          395788288,
+          173637632,
+          2
+        ],
+        [
+          1.855,
+          399114240,
+          173637632,
+          2
+        ],
+        [
+          1.957,
+          402554880,
+          173637632,
+          2
+        ],
+        [
+          2.058,
+          403537920,
+          173637632,
+          2
+        ],
+        [
+          2.16,
+          403947520,
+          173637632,
+          2
+        ],
+        [
+          2.261,
+          403963904,
+          173637632,
+          2
+        ],
+        [
+          2.362,
+          403963904,
+          173637632,
+          2
+        ],
+        [
+          2.464,
+          403996672,
+          173637632,
+          2
+        ],
+        [
+          2.565,
+          404029440,
+          173637632,
+          2
+        ],
+        [
+          2.665,
+          404062208,
+          173637632,
+          2
+        ],
+        [
+          2.766,
+          403816448,
+          173637632,
+          2
+        ],
+        [
+          2.867,
+          403832832,
+          173637632,
+          2
+        ],
+        [
+          2.97,
+          403865600,
+          173637632,
+          2
+        ],
+        [
+          3.071,
+          403865600,
+          173637632,
+          2
+        ],
+        [
+          3.172,
+          403881984,
+          173637632,
+          2
+        ],
+        [
+          3.273,
+          404144128,
+          173637632,
+          2
+        ],
+        [
+          3.387,
+          404750336,
+          173637632,
+          2
+        ],
+        [
+          3.487,
+          404848640,
+          173637632,
+          2
+        ],
+        [
+          3.589,
+          404848640,
+          173637632,
+          2
+        ],
+        [
+          3.692,
+          404881408,
+          173637632,
+          2
+        ],
+        [
+          3.795,
+          404897792,
+          173637632,
+          2
+        ],
+        [
+          3.895,
+          404897792,
+          173637632,
+          2
+        ],
+        [
+          3.999,
+          403701760,
+          173637632,
+          2
+        ],
+        [
+          4.102,
+          403800064,
+          173637632,
+          2
+        ],
+        [
+          4.21,
+          356515840,
+          141066240,
+          2
+        ],
+        [
+          4.31,
+          343130112,
+          141066240,
+          2
+        ],
+        [
+          4.413,
+          344948736,
+          141066240,
+          2
+        ],
+        [
+          4.516,
+          345194496,
+          141066240,
+          2
+        ],
+        [
+          4.618,
+          345325568,
+          141066240,
+          2
+        ],
+        [
+          4.719,
+          345554944,
+          141066240,
+          2
+        ],
+        [
+          4.824,
+          276004864,
+          82526208,
+          2
+        ],
+        [
+          4.925,
+          271941632,
+          82526208,
+          2
+        ],
+        [
+          5.026,
+          272007168,
+          82526208,
+          2
+        ],
+        [
+          5.128,
+          272056320,
+          82526208,
+          2
+        ],
+        [
+          5.229,
+          272105472,
+          82526208,
+          2
+        ],
+        [
+          5.33,
+          272187392,
+          82526208,
+          2
+        ],
+        [
+          5.432,
+          272351232,
+          82542592,
+          2
+        ],
+        [
+          5.533,
+          272416768,
+          82542592,
+          2
+        ],
+        [
+          5.635,
+          272449536,
+          82542592,
+          2
+        ],
+        [
+          5.738,
+          272498688,
+          82542592,
+          2
+        ],
+        [
+          5.842,
+          270942208,
+          82542592,
+          2
+        ],
+        [
+          5.957,
+          270745600,
+          82542592,
+          2
+        ],
+        [
+          6.061,
+          270794752,
+          82542592,
+          2
+        ],
+        [
+          6.163,
+          270827520,
+          82542592,
+          2
+        ],
+        [
+          6.265,
+          270925824,
+          82542592,
+          2
+        ],
+        [
+          6.365,
+          271024128,
+          82542592,
+          2
+        ],
+        [
+          6.467,
+          271990784,
+          82542592,
+          2
+        ],
+        [
+          6.581,
+          272023552,
+          82542592,
+          2
+        ],
+        [
+          6.682,
+          272105472,
+          82542592,
+          2
+        ],
+        [
+          6.784,
+          272171008,
+          82542592,
+          2
+        ],
+        [
+          6.885,
+          272269312,
+          82542592,
+          2
+        ],
+        [
+          6.987,
+          272400384,
+          82542592,
+          2
+        ],
+        [
+          7.088,
+          272449536,
+          82542592,
+          2
+        ],
+        [
+          7.191,
+          272580608,
+          82542592,
+          2
+        ],
+        [
+          7.292,
+          272711680,
+          82542592,
+          2
+        ],
+        [
+          7.394,
+          272809984,
+          82542592,
+          2
+        ],
+        [
+          7.497,
+          272957440,
+          82558976,
+          2
+        ],
+        [
+          7.599,
+          272990208,
+          82558976,
+          2
+        ],
+        [
+          7.703,
+          273055744,
+          82558976,
+          2
+        ],
+        [
+          7.803,
+          273121280,
+          82558976,
+          2
+        ],
+        [
+          7.905,
+          273268736,
+          82558976,
+          2
+        ],
+        [
+          8.006,
+          273350656,
+          82558976,
+          2
+        ],
+        [
+          8.108,
+          273399808,
+          82558976,
+          2
+        ],
+        [
+          8.208,
+          273448960,
+          82558976,
+          2
+        ],
+        [
+          8.31,
+          273514496,
+          82558976,
+          2
+        ],
+        [
+          8.41,
+          273580032,
+          82558976,
+          2
+        ],
+        [
+          8.512,
+          273629184,
+          82558976,
+          2
+        ],
+        [
+          8.613,
+          273760256,
+          82558976,
+          2
+        ],
+        [
+          8.714,
+          273907712,
+          82558976,
+          2
+        ],
+        [
+          8.815,
+          89456640,
+          89456640,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "read-100000-1",
+      "kind": "read",
+      "repeat": 1,
+      "sourceFiles": 100000,
+      "sourceBytes": 3677780,
+      "node": "/Users/nickdejesus/.nvm/versions/node/v26.5.0/bin/node",
+      "parallel": false,
+      "wallMs": 8926.1,
+      "exit": 1,
+      "stop": null,
+      "peaks": {
+        "groupRssBytes": 408240128,
+        "parentRssBytes": 172244992,
+        "childRssBytes": 236093440,
+        "processCount": 2
+      },
+      "result": {
+        "results": [
+          {
+            "name": "read.mjs",
+            "ok": false,
+            "error": "Error: QuickJS: {\"name\":\"Error\",\"message\":\"QuickJS SDK call limit exceeded\",\"stack\":\"    at call (eval.js:5:63)\\n    at <anonymous> (eval.js:12:76)\\n    at doctor (doctor.mjs:2:117)\\n\"}\n    at settle (file:///Users/nickdejesus/Code/any-doctor/bin/doctor-sandbox.js:223:23)\n    at file:///Users/nickdejesus/Code/any-doctor/bin/doctor-sandbox.js:349:33\n    at inGuest (file:///Users/nickdejesus/Code/any-doctor/bin/doctor-sandbox.js:79:24)\n    at async Object.doctor (file:///Users/nickdejesus/Code/any-doctor/bin/doctor-sandbox.js:331:13)",
+            "tag": "DoctorCrashed"
+          }
+        ],
+        "wallMs": 8615.219917,
+        "maxHeartbeatGapMs": 51.12991700000009,
+        "beats": 169,
+        "node": "v26.5.0",
+        "memoryAtEnd": {
+          "rss": 172244992,
+          "heapTotal": 46825472,
+          "heapUsed": 26960608,
+          "external": 22320969,
+          "arrayBuffers": 147104
+        }
+      },
+      "stderr": "",
+      "remainingProcessesBeforeCleanup": 0,
+      "samples": [
+        [
+          0.003,
+          688128,
+          688128,
+          1
+        ],
+        [
+          0.103,
+          90161152,
+          90161152,
+          1
+        ],
+        [
+          0.205,
+          158875648,
+          158875648,
+          1
+        ],
+        [
+          0.307,
+          218824704,
+          172015616,
+          2
+        ],
+        [
+          0.409,
+          262389760,
+          172130304,
+          2
+        ],
+        [
+          0.509,
+          274317312,
+          172130304,
+          2
+        ],
+        [
+          0.611,
+          278052864,
+          172130304,
+          2
+        ],
+        [
+          0.713,
+          300810240,
+          172146688,
+          2
+        ],
+        [
+          0.814,
+          310951936,
+          172146688,
+          2
+        ],
+        [
+          0.916,
+          313425920,
+          172146688,
+          2
+        ],
+        [
+          1.031,
+          315867136,
+          172146688,
+          2
+        ],
+        [
+          1.133,
+          326713344,
+          172146688,
+          2
+        ],
+        [
+          1.234,
+          351125504,
+          172146688,
+          2
+        ],
+        [
+          1.336,
+          362627072,
+          172146688,
+          2
+        ],
+        [
+          1.439,
+          364331008,
+          172146688,
+          2
+        ],
+        [
+          1.541,
+          382320640,
+          172146688,
+          2
+        ],
+        [
+          1.642,
+          395558912,
+          172146688,
+          2
+        ],
+        [
+          1.748,
+          396509184,
+          172146688,
+          2
+        ],
+        [
+          1.849,
+          400883712,
+          172146688,
+          2
+        ],
+        [
+          1.951,
+          401752064,
+          172146688,
+          2
+        ],
+        [
+          2.052,
+          402178048,
+          172146688,
+          2
+        ],
+        [
+          2.154,
+          402178048,
+          172146688,
+          2
+        ],
+        [
+          2.257,
+          402178048,
+          172146688,
+          2
+        ],
+        [
+          2.358,
+          402309120,
+          172146688,
+          2
+        ],
+        [
+          2.46,
+          402309120,
+          172146688,
+          2
+        ],
+        [
+          2.563,
+          402538496,
+          172146688,
+          2
+        ],
+        [
+          2.666,
+          402587648,
+          172146688,
+          2
+        ],
+        [
+          2.767,
+          402636800,
+          172146688,
+          2
+        ],
+        [
+          2.868,
+          402391040,
+          172146688,
+          2
+        ],
+        [
+          2.968,
+          402456576,
+          172146688,
+          2
+        ],
+        [
+          3.068,
+          402685952,
+          172146688,
+          2
+        ],
+        [
+          3.171,
+          402784256,
+          172146688,
+          2
+        ],
+        [
+          3.272,
+          402800640,
+          172146688,
+          2
+        ],
+        [
+          3.373,
+          402817024,
+          172146688,
+          2
+        ],
+        [
+          3.475,
+          403259392,
+          172146688,
+          2
+        ],
+        [
+          3.577,
+          403750912,
+          172146688,
+          2
+        ],
+        [
+          3.68,
+          403767296,
+          172146688,
+          2
+        ],
+        [
+          3.782,
+          403800064,
+          172146688,
+          2
+        ],
+        [
+          3.884,
+          403816448,
+          172146688,
+          2
+        ],
+        [
+          3.989,
+          405012480,
+          172146688,
+          2
+        ],
+        [
+          4.089,
+          404013056,
+          172146688,
+          2
+        ],
+        [
+          4.192,
+          404029440,
+          172146688,
+          2
+        ],
+        [
+          4.293,
+          404078592,
+          172146688,
+          2
+        ],
+        [
+          4.396,
+          405012480,
+          172146688,
+          2
+        ],
+        [
+          4.497,
+          405045248,
+          172146688,
+          2
+        ],
+        [
+          4.598,
+          405045248,
+          172146688,
+          2
+        ],
+        [
+          4.701,
+          405962752,
+          172146688,
+          2
+        ],
+        [
+          4.801,
+          405979136,
+          172146688,
+          2
+        ],
+        [
+          4.901,
+          405995520,
+          172146688,
+          2
+        ],
+        [
+          5.003,
+          406011904,
+          172146688,
+          2
+        ],
+        [
+          5.104,
+          406011904,
+          172146688,
+          2
+        ],
+        [
+          5.205,
+          406061056,
+          172146688,
+          2
+        ],
+        [
+          5.307,
+          406061056,
+          172146688,
+          2
+        ],
+        [
+          5.409,
+          406093824,
+          172146688,
+          2
+        ],
+        [
+          5.51,
+          406126592,
+          172146688,
+          2
+        ],
+        [
+          5.612,
+          406175744,
+          172146688,
+          2
+        ],
+        [
+          5.714,
+          406175744,
+          172146688,
+          2
+        ],
+        [
+          5.815,
+          406208512,
+          172146688,
+          2
+        ],
+        [
+          5.917,
+          406241280,
+          172146688,
+          2
+        ],
+        [
+          6.02,
+          406257664,
+          172146688,
+          2
+        ],
+        [
+          6.121,
+          406306816,
+          172146688,
+          2
+        ],
+        [
+          6.224,
+          406323200,
+          172146688,
+          2
+        ],
+        [
+          6.325,
+          406339584,
+          172146688,
+          2
+        ],
+        [
+          6.427,
+          408240128,
+          172146688,
+          2
+        ],
+        [
+          6.528,
+          407322624,
+          172146688,
+          2
+        ],
+        [
+          6.63,
+          407322624,
+          172146688,
+          2
+        ],
+        [
+          6.734,
+          407339008,
+          172146688,
+          2
+        ],
+        [
+          6.836,
+          407388160,
+          172146688,
+          2
+        ],
+        [
+          6.937,
+          407388160,
+          172146688,
+          2
+        ],
+        [
+          7.037,
+          407388160,
+          172146688,
+          2
+        ],
+        [
+          7.139,
+          407404544,
+          172146688,
+          2
+        ],
+        [
+          7.24,
+          407420928,
+          172146688,
+          2
+        ],
+        [
+          7.343,
+          407453696,
+          172146688,
+          2
+        ],
+        [
+          7.443,
+          407470080,
+          172146688,
+          2
+        ],
+        [
+          7.545,
+          407502848,
+          172146688,
+          2
+        ],
+        [
+          7.648,
+          407519232,
+          172146688,
+          2
+        ],
+        [
+          7.75,
+          407633920,
+          172146688,
+          2
+        ],
+        [
+          7.851,
+          407781376,
+          172146688,
+          2
+        ],
+        [
+          7.953,
+          407879680,
+          172146688,
+          2
+        ],
+        [
+          8.054,
+          407896064,
+          172146688,
+          2
+        ],
+        [
+          8.156,
+          407912448,
+          172146688,
+          2
+        ],
+        [
+          8.258,
+          407945216,
+          172146688,
+          2
+        ],
+        [
+          8.359,
+          407961600,
+          172146688,
+          2
+        ],
+        [
+          8.461,
+          407994368,
+          172146688,
+          2
+        ],
+        [
+          8.562,
+          408010752,
+          172146688,
+          2
+        ],
+        [
+          8.665,
+          408027136,
+          172146688,
+          2
+        ],
+        [
+          8.767,
+          408043520,
+          172146688,
+          2
+        ],
+        [
+          8.888,
+          172244992,
+          172244992,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "search-100000-0",
+      "kind": "search",
+      "repeat": 0,
+      "sourceFiles": 100000,
+      "sourceBytes": 3677780,
+      "node": "/Users/nickdejesus/.nvm/versions/node/v26.5.0/bin/node",
+      "parallel": false,
+      "wallMs": 5144.4,
+      "exit": 1,
+      "stop": null,
+      "peaks": {
+        "groupRssBytes": 784826368,
+        "parentRssBytes": 681771008,
+        "childRssBytes": 190496768,
+        "processCount": 3
+      },
+      "result": {
+        "results": [
+          {
+            "name": "search.mjs",
+            "ok": false,
+            "error": "doctor output limit exceeded: host response",
+            "tag": "DoctorCrashed"
+          }
+        ],
+        "wallMs": 4818.146000000001,
+        "maxHeartbeatGapMs": 3931.7616660000003,
+        "beats": 18,
+        "node": "v26.5.0",
+        "memoryAtEnd": {
+          "rss": 681771008,
+          "heapTotal": 252739584,
+          "heapUsed": 183381384,
+          "external": 22320638,
+          "arrayBuffers": 146773
+        }
+      },
+      "stderr": "",
+      "remainingProcessesBeforeCleanup": 0,
+      "samples": [
+        [
+          0.003,
+          606208,
+          606208,
+          1
+        ],
+        [
+          0.105,
+          90357760,
+          90357760,
+          1
+        ],
+        [
+          0.206,
+          159285248,
+          159285248,
+          1
+        ],
+        [
+          0.307,
+          215449600,
+          172687360,
+          2
+        ],
+        [
+          0.408,
+          262455296,
+          172802048,
+          2
+        ],
+        [
+          0.509,
+          274907136,
+          172802048,
+          2
+        ],
+        [
+          0.611,
+          278675456,
+          172802048,
+          2
+        ],
+        [
+          0.712,
+          301563904,
+          172818432,
+          2
+        ],
+        [
+          0.814,
+          312016896,
+          172818432,
+          2
+        ],
+        [
+          0.934,
+          314703872,
+          172818432,
+          2
+        ],
+        [
+          1.054,
+          317227008,
+          172818432,
+          2
+        ],
+        [
+          1.156,
+          341508096,
+          172883968,
+          3
+        ],
+        [
+          1.264,
+          362446848,
+          174555136,
+          3
+        ],
+        [
+          1.371,
+          365281280,
+          177242112,
+          3
+        ],
+        [
+          1.479,
+          367067136,
+          178798592,
+          3
+        ],
+        [
+          1.587,
+          370032640,
+          181026816,
+          3
+        ],
+        [
+          1.695,
+          372736000,
+          183681024,
+          3
+        ],
+        [
+          1.801,
+          375947264,
+          186892288,
+          3
+        ],
+        [
+          1.904,
+          379633664,
+          190513152,
+          3
+        ],
+        [
+          2.01,
+          383614976,
+          194379776,
+          3
+        ],
+        [
+          2.118,
+          387530752,
+          198230016,
+          3
+        ],
+        [
+          2.226,
+          391397376,
+          202096640,
+          3
+        ],
+        [
+          2.331,
+          395132928,
+          205815808,
+          3
+        ],
+        [
+          2.435,
+          398737408,
+          209354752,
+          3
+        ],
+        [
+          2.544,
+          402784256,
+          213368832,
+          3
+        ],
+        [
+          2.652,
+          406683648,
+          217235456,
+          3
+        ],
+        [
+          2.756,
+          410435584,
+          220839936,
+          3
+        ],
+        [
+          2.863,
+          414171136,
+          224559104,
+          3
+        ],
+        [
+          2.968,
+          417923072,
+          228261888,
+          3
+        ],
+        [
+          3.084,
+          421871616,
+          232210432,
+          3
+        ],
+        [
+          3.19,
+          425623552,
+          235896832,
+          3
+        ],
+        [
+          3.296,
+          429408256,
+          239616000,
+          3
+        ],
+        [
+          3.405,
+          433340416,
+          243466240,
+          3
+        ],
+        [
+          3.515,
+          437338112,
+          247349248,
+          3
+        ],
+        [
+          3.624,
+          441171968,
+          251117568,
+          3
+        ],
+        [
+          3.731,
+          444973056,
+          254820352,
+          3
+        ],
+        [
+          3.837,
+          448561152,
+          258359296,
+          3
+        ],
+        [
+          3.941,
+          452214784,
+          261881856,
+          3
+        ],
+        [
+          4.047,
+          455950336,
+          265584640,
+          3
+        ],
+        [
+          4.153,
+          459603968,
+          269221888,
+          3
+        ],
+        [
+          4.258,
+          463142912,
+          272678912,
+          3
+        ],
+        [
+          4.363,
+          466534400,
+          276037632,
+          3
+        ],
+        [
+          4.466,
+          619741184,
+          456261632,
+          2
+        ],
+        [
+          4.567,
+          641925120,
+          478445568,
+          2
+        ],
+        [
+          4.669,
+          731267072,
+          567787520,
+          2
+        ],
+        [
+          4.77,
+          768851968,
+          605372416,
+          2
+        ],
+        [
+          4.875,
+          780599296,
+          617119744,
+          2
+        ],
+        [
+          4.977,
+          784826368,
+          621346816,
+          2
+        ],
+        [
+          5.079,
+          681771008,
+          681771008,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "search-100000-1",
+      "kind": "search",
+      "repeat": 1,
+      "sourceFiles": 100000,
+      "sourceBytes": 3677780,
+      "node": "/Users/nickdejesus/.nvm/versions/node/v26.5.0/bin/node",
+      "parallel": false,
+      "wallMs": 5056.2,
+      "exit": 1,
+      "stop": null,
+      "peaks": {
+        "groupRssBytes": 785219584,
+        "parentRssBytes": 676610048,
+        "childRssBytes": 186171392,
+        "processCount": 3
+      },
+      "result": {
+        "results": [
+          {
+            "name": "search.mjs",
+            "ok": false,
+            "error": "doctor output limit exceeded: host response",
+            "tag": "DoctorCrashed"
+          }
+        ],
+        "wallMs": 4737.538500000001,
+        "maxHeartbeatGapMs": 3854.4534590000003,
+        "beats": 18,
+        "node": "v26.5.0",
+        "memoryAtEnd": {
+          "rss": 676610048,
+          "heapTotal": 252477440,
+          "heapUsed": 183381536,
+          "external": 22320638,
+          "arrayBuffers": 146773
+        }
+      },
+      "stderr": "",
+      "remainingProcessesBeforeCleanup": 0,
+      "samples": [
+        [
+          0.003,
+          688128,
+          688128,
+          1
+        ],
+        [
+          0.105,
+          89915392,
+          89915392,
+          1
+        ],
+        [
+          0.206,
+          159252480,
+          159252480,
+          1
+        ],
+        [
+          0.327,
+          197722112,
+          172982272,
+          2
+        ],
+        [
+          0.428,
+          265601024,
+          172982272,
+          2
+        ],
+        [
+          0.531,
+          277610496,
+          172982272,
+          2
+        ],
+        [
+          0.633,
+          281231360,
+          172998656,
+          2
+        ],
+        [
+          0.735,
+          304136192,
+          172998656,
+          2
+        ],
+        [
+          0.836,
+          314245120,
+          172998656,
+          2
+        ],
+        [
+          0.938,
+          316424192,
+          172998656,
+          2
+        ],
+        [
+          1.039,
+          318570496,
+          172998656,
+          2
+        ],
+        [
+          1.141,
+          339410944,
+          173064192,
+          3
+        ],
+        [
+          1.247,
+          356761600,
+          173981696,
+          3
+        ],
+        [
+          1.353,
+          357826560,
+          174931968,
+          3
+        ],
+        [
+          1.458,
+          360235008,
+          177324032,
+          3
+        ],
+        [
+          1.564,
+          364085248,
+          181125120,
+          3
+        ],
+        [
+          1.669,
+          367443968,
+          184483840,
+          3
+        ],
+        [
+          1.773,
+          371146752,
+          188186624,
+          3
+        ],
+        [
+          1.877,
+          374849536,
+          191889408,
+          3
+        ],
+        [
+          1.983,
+          378601472,
+          195510272,
+          3
+        ],
+        [
+          2.089,
+          382550016,
+          199458816,
+          3
+        ],
+        [
+          2.205,
+          386514944,
+          203325440,
+          3
+        ],
+        [
+          2.313,
+          390299648,
+          207093760,
+          3
+        ],
+        [
+          2.421,
+          394051584,
+          210714624,
+          3
+        ],
+        [
+          2.526,
+          397787136,
+          214335488,
+          3
+        ],
+        [
+          2.631,
+          401670144,
+          218054656,
+          3
+        ],
+        [
+          2.74,
+          405504000,
+          221822976,
+          3
+        ],
+        [
+          2.844,
+          410025984,
+          225280000,
+          3
+        ],
+        [
+          2.952,
+          413745152,
+          228900864,
+          3
+        ],
+        [
+          3.058,
+          417464320,
+          232587264,
+          3
+        ],
+        [
+          3.167,
+          421085184,
+          236060672,
+          3
+        ],
+        [
+          3.273,
+          424902656,
+          239763456,
+          3
+        ],
+        [
+          3.377,
+          428441600,
+          243286016,
+          3
+        ],
+        [
+          3.487,
+          432259072,
+          246988800,
+          3
+        ],
+        [
+          3.594,
+          436125696,
+          250757120,
+          3
+        ],
+        [
+          3.698,
+          440057856,
+          254558208,
+          3
+        ],
+        [
+          3.803,
+          443957248,
+          258342912,
+          3
+        ],
+        [
+          3.913,
+          448036864,
+          262291456,
+          3
+        ],
+        [
+          4.02,
+          452263936,
+          266485760,
+          3
+        ],
+        [
+          4.135,
+          456818688,
+          270680064,
+          3
+        ],
+        [
+          4.245,
+          460750848,
+          274612224,
+          3
+        ],
+        [
+          4.353,
+          464404480,
+          278233088,
+          3
+        ],
+        [
+          4.463,
+          633110528,
+          468467712,
+          2
+        ],
+        [
+          4.565,
+          728678400,
+          564035584,
+          2
+        ],
+        [
+          4.667,
+          735379456,
+          570736640,
+          2
+        ],
+        [
+          4.773,
+          774471680,
+          609828864,
+          2
+        ],
+        [
+          4.877,
+          785219584,
+          620576768,
+          2
+        ],
+        [
+          4.983,
+          676610048,
+          676610048,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "graph-1000-0",
+      "kind": "graph",
+      "repeat": 0,
+      "sourceFiles": 1000,
+      "sourceBytes": 32843,
+      "node": "/Users/nickdejesus/.nvm/versions/node/v26.5.0/bin/node",
+      "parallel": false,
+      "wallMs": 894.6,
+      "exit": 0,
+      "stop": null,
+      "peaks": {
+        "groupRssBytes": 398524416,
+        "parentRssBytes": 299450368,
+        "childRssBytes": 99155968,
+        "processCount": 2
+      },
+      "result": {
+        "results": [
+          {
+            "name": "graph.mjs",
+            "ok": true,
+            "files": 1000,
+            "findings": 1,
+            "runnerMs": 413,
+            "graphSourceBytes": 32843,
+            "graphIssues": 0,
+            "measurement": {
+              "count": 1000,
+              "crossFileEdge": true
+            },
+            "correct": true
+          }
+        ],
+        "wallMs": 580.8525420000001,
+        "maxHeartbeatGapMs": 245.64716699999997,
+        "beats": 7,
+        "node": "v26.5.0",
+        "memoryAtEnd": {
+          "rss": 299450368,
+          "heapTotal": 161644544,
+          "heapUsed": 94315656,
+          "external": 22451229,
+          "arrayBuffers": 277364
+        }
+      },
+      "stderr": "",
+      "remainingProcessesBeforeCleanup": 0,
+      "samples": [
+        [
+          0.003,
+          540672,
+          540672,
+          1
+        ],
+        [
+          0.103,
+          86982656,
+          86982656,
+          1
+        ],
+        [
+          0.204,
+          141066240,
+          141066240,
+          1
+        ],
+        [
+          0.306,
+          201818112,
+          172670976,
+          2
+        ],
+        [
+          0.407,
+          261062656,
+          172802048,
+          2
+        ],
+        [
+          0.509,
+          275726336,
+          180879360,
+          2
+        ],
+        [
+          0.609,
+          348782592,
+          253935616,
+          2
+        ],
+        [
+          0.712,
+          398524416,
+          299368448,
+          2
+        ],
+        [
+          0.814,
+          299450368,
+          299450368,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "graph-1000-1",
+      "kind": "graph",
+      "repeat": 1,
+      "sourceFiles": 1000,
+      "sourceBytes": 32843,
+      "node": "/Users/nickdejesus/.nvm/versions/node/v26.5.0/bin/node",
+      "parallel": false,
+      "wallMs": 803.7,
+      "exit": 0,
+      "stop": null,
+      "peaks": {
+        "groupRssBytes": 395722752,
+        "parentRssBytes": 299220992,
+        "childRssBytes": 96583680,
+        "processCount": 2
+      },
+      "result": {
+        "results": [
+          {
+            "name": "graph.mjs",
+            "ok": true,
+            "files": 1000,
+            "findings": 1,
+            "runnerMs": 333,
+            "graphSourceBytes": 32843,
+            "graphIssues": 0,
+            "measurement": {
+              "count": 1000,
+              "crossFileEdge": true
+            },
+            "correct": true
+          }
+        ],
+        "wallMs": 496.87070800000004,
+        "maxHeartbeatGapMs": 228.90050000000002,
+        "beats": 6,
+        "node": "v26.5.0",
+        "memoryAtEnd": {
+          "rss": 299220992,
+          "heapTotal": 161382400,
+          "heapUsed": 94089832,
+          "external": 22451229,
+          "arrayBuffers": 277364
+        }
+      },
+      "stderr": "",
+      "remainingProcessesBeforeCleanup": 0,
+      "samples": [
+        [
+          0.003,
+          606208,
+          606208,
+          1
+        ],
+        [
+          0.104,
+          90488832,
+          90488832,
+          1
+        ],
+        [
+          0.206,
+          159760384,
+          159760384,
+          1
+        ],
+        [
+          0.309,
+          172900352,
+          172900352,
+          1
+        ],
+        [
+          0.41,
+          267190272,
+          174637056,
+          2
+        ],
+        [
+          0.512,
+          337641472,
+          243105792,
+          2
+        ],
+        [
+          0.613,
+          395722752,
+          299139072,
+          2
+        ],
+        [
+          0.715,
+          299220992,
+          299220992,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "graph-5000-0",
+      "kind": "graph",
+      "repeat": 0,
+      "sourceFiles": 5000,
+      "sourceBytes": 172843,
+      "node": "/Users/nickdejesus/.nvm/versions/node/v26.5.0/bin/node",
+      "parallel": false,
+      "wallMs": 2073.0,
+      "exit": 0,
+      "stop": null,
+      "peaks": {
+        "groupRssBytes": 704397312,
+        "parentRssBytes": 556433408,
+        "childRssBytes": 147963904,
+        "processCount": 2
+      },
+      "result": {
+        "results": [
+          {
+            "name": "graph.mjs",
+            "ok": true,
+            "files": 5000,
+            "findings": 1,
+            "runnerMs": 1586,
+            "graphSourceBytes": 172843,
+            "graphIssues": 0,
+            "measurement": {
+              "count": 5000,
+              "crossFileEdge": true
+            },
+            "correct": true
+          }
+        ],
+        "wallMs": 1760.291417,
+        "maxHeartbeatGapMs": 1051.223333,
+        "beats": 14,
+        "node": "v26.5.0",
+        "memoryAtEnd": {
+          "rss": 557432832,
+          "heapTotal": 406536192,
+          "heapUsed": 347218128,
+          "external": 22971224,
+          "arrayBuffers": 797359
+        }
+      },
+      "stderr": "",
+      "remainingProcessesBeforeCleanup": 0,
+      "samples": [
+        [
+          0.003,
+          606208,
+          606208,
+          1
+        ],
+        [
+          0.103,
+          91602944,
+          91602944,
+          1
+        ],
+        [
+          0.205,
+          159137792,
+          159137792,
+          1
+        ],
+        [
+          0.306,
+          216498176,
+          172703744,
+          2
+        ],
+        [
+          0.407,
+          263569408,
+          172802048,
+          2
+        ],
+        [
+          0.509,
+          294420480,
+          191561728,
+          2
+        ],
+        [
+          0.61,
+          298860544,
+          196001792,
+          2
+        ],
+        [
+          0.712,
+          299073536,
+          196214784,
+          2
+        ],
+        [
+          0.813,
+          300630016,
+          197771264,
+          2
+        ],
+        [
+          0.914,
+          367968256,
+          265109504,
+          2
+        ],
+        [
+          1.015,
+          451395584,
+          348536832,
+          2
+        ],
+        [
+          1.118,
+          532889600,
+          430030848,
+          2
+        ],
+        [
+          1.221,
+          565919744,
+          463060992,
+          2
+        ],
+        [
+          1.323,
+          615170048,
+          512311296,
+          2
+        ],
+        [
+          1.426,
+          653803520,
+          550944768,
+          2
+        ],
+        [
+          1.528,
+          684736512,
+          556417024,
+          2
+        ],
+        [
+          1.63,
+          689602560,
+          556417024,
+          2
+        ],
+        [
+          1.731,
+          693878784,
+          556433408,
+          2
+        ],
+        [
+          1.852,
+          701251584,
+          556433408,
+          2
+        ],
+        [
+          1.954,
+          704397312,
+          556433408,
+          2
+        ]
+      ]
+    },
+    {
+      "id": "graph-5000-1",
+      "kind": "graph",
+      "repeat": 1,
+      "sourceFiles": 5000,
+      "sourceBytes": 172843,
+      "node": "/Users/nickdejesus/.nvm/versions/node/v26.5.0/bin/node",
+      "parallel": false,
+      "wallMs": 2089.9,
+      "exit": 0,
+      "stop": null,
+      "peaks": {
+        "groupRssBytes": 683884544,
+        "parentRssBytes": 557924352,
+        "childRssBytes": 142442496,
+        "processCount": 2
+      },
+      "result": {
+        "results": [
+          {
+            "name": "graph.mjs",
+            "ok": true,
+            "files": 5000,
+            "findings": 1,
+            "runnerMs": 1584,
+            "graphSourceBytes": 172843,
+            "graphIssues": 0,
+            "measurement": {
+              "count": 5000,
+              "crossFileEdge": true
+            },
+            "correct": true
+          }
+        ],
+        "wallMs": 1758.6963329999999,
+        "maxHeartbeatGapMs": 903.03925,
+        "beats": 16,
+        "node": "v26.5.0",
+        "memoryAtEnd": {
+          "rss": 513015808,
+          "heapTotal": 406536192,
+          "heapUsed": 348245464,
+          "external": 22971223,
+          "arrayBuffers": 797358
+        }
+      },
+      "stderr": "",
+      "remainingProcessesBeforeCleanup": 0,
+      "samples": [
+        [
+          0.003,
+          606208,
+          606208,
+          1
+        ],
+        [
+          0.104,
+          90243072,
+          90243072,
+          1
+        ],
+        [
+          0.206,
+          158924800,
+          158924800,
+          1
+        ],
+        [
+          0.307,
+          219660288,
+          172212224,
+          2
+        ],
+        [
+          0.409,
+          263782400,
+          172326912,
+          2
+        ],
+        [
+          0.529,
+          274956288,
+          174571520,
+          2
+        ],
+        [
+          0.641,
+          292995072,
+          192643072,
+          2
+        ],
+        [
+          0.742,
+          296337408,
+          195985408,
+          2
+        ],
+        [
+          0.86,
+          364756992,
+          264404992,
+          2
+        ],
+        [
+          0.964,
+          437682176,
+          337330176,
+          2
+        ],
+        [
+          1.069,
+          477003776,
+          376651776,
+          2
+        ],
+        [
+          1.18,
+          562348032,
+          461996032,
+          2
+        ],
+        [
+          1.284,
+          600047616,
+          499695616,
+          2
+        ],
+        [
+          1.387,
+          650690560,
+          550338560,
+          2
+        ],
+        [
+          1.488,
+          675102720,
+          557924352,
+          2
+        ],
+        [
+          1.598,
+          683884544,
+          555417600,
+          2
+        ],
+        [
+          1.7,
+          646512640,
+          511983616,
+          2
+        ],
+        [
+          1.801,
+          651689984,
+          511983616,
+          2
+        ],
+        [
+          1.903,
+          654426112,
+          511983616,
+          2
+        ],
+        [
+          2.005,
+          513015808,
+          513015808,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "graph-10000-0",
+      "kind": "graph",
+      "repeat": 0,
+      "sourceFiles": 10000,
+      "sourceBytes": 347843,
+      "node": "/Users/nickdejesus/.nvm/versions/node/v26.5.0/bin/node",
+      "parallel": false,
+      "wallMs": 3161.8,
+      "exit": -6,
+      "stop": null,
+      "peaks": {
+        "groupRssBytes": 714932224,
+        "parentRssBytes": 645906432,
+        "childRssBytes": 107036672,
+        "processCount": 2
+      },
+      "result": null,
+      "stderr": "ers/nickdejesus/.nvm/versions/node/v26.5.0/bin/node]\n30: 0x102b6fd74 v8::Function::Call(v8::Isolate*, v8::Local<v8::Context>, v8::Local<v8::Value>, int, v8::Local<v8::Value>*) [/Users/nickdejesus/.nvm/versions/node/v26.5.0/bin/node]\n31: 0x10282355c node::InternalMakeCallback(node::Environment*, v8::Local<v8::Object>, v8::Local<v8::Object>, v8::Local<v8::Function>, int, v8::Local<v8::Value>*, node::async_context, v8::Local<v8::Value>) [/Users/nickdejesus/.nvm/versions/node/v26.5.0/bin/node]\n32: 0x102837250 node::AsyncWrap::MakeCallback(v8::Local<v8::Function>, int, v8::Local<v8::Value>*) [/Users/nickdejesus/.nvm/versions/node/v26.5.0/bin/node]\n33: 0x102a52b0c node::StreamBase::CallJSOnreadMethod(long, v8::Local<v8::ArrayBuffer>, unsigned long, node::StreamBase::StreamBaseJSChecks) [/Users/nickdejesus/.nvm/versions/node/v26.5.0/bin/node]\n34: 0x102a54ac0 node::EmitToJSStreamListener::OnStreamRead(long, uv_buf_t const&) [/Users/nickdejesus/.nvm/versions/node/v26.5.0/bin/node]\n35: 0x102a58ed0 node::LibuvStreamWrap::OnUvRead(long, uv_buf_t const*) [/Users/nickdejesus/.nvm/versions/node/v26.5.0/bin/node]\n36: 0x102a5948c node::LibuvStreamWrap::ReadStart()::$_1::__invoke(uv_stream_s*, long, uv_buf_t const*) [/Users/nickdejesus/.nvm/versions/node/v26.5.0/bin/node]\n37: 0x103819f3c uv__stream_io [/Users/nickdejesus/.nvm/versions/node/v26.5.0/bin/node]\n38: 0x1038216e0 uv__io_poll [/Users/nickdejesus/.nvm/versions/node/v26.5.0/bin/node]\n39: 0x10380d7fc uv_run [/Users/nickdejesus/.nvm/versions/node/v26.5.0/bin/node]\n40: 0x1028246d0 node::SpinEventLoopInternal(node::Environment*) [/Users/nickdejesus/.nvm/versions/node/v26.5.0/bin/node]\n41: 0x104e05ec8 node::NodeMainInstance::Run() (.cold.1) [/Users/nickdejesus/.nvm/versions/node/v26.5.0/bin/node]\n42: 0x102963fa8 node::NodeMainInstance::Run() [/Users/nickdejesus/.nvm/versions/node/v26.5.0/bin/node]\n43: 0x1028db0cc node::Start(int, char**) [/Users/nickdejesus/.nvm/versions/node/v26.5.0/bin/node]\n44: 0x18b0984e4 start [/usr/lib/dyld]\n",
+      "remainingProcessesBeforeCleanup": 1,
+      "samples": [
+        [
+          0.003,
+          606208,
+          606208,
+          1
+        ],
+        [
+          0.104,
+          88866816,
+          88866816,
+          1
+        ],
+        [
+          0.205,
+          159186944,
+          159186944,
+          1
+        ],
+        [
+          0.307,
+          215449600,
+          172949504,
+          2
+        ],
+        [
+          0.407,
+          263585792,
+          173031424,
+          2
+        ],
+        [
+          0.509,
+          286982144,
+          179945472,
+          2
+        ],
+        [
+          0.61,
+          303316992,
+          196280320,
+          2
+        ],
+        [
+          0.711,
+          303513600,
+          196476928,
+          2
+        ],
+        [
+          0.813,
+          303710208,
+          196673536,
+          2
+        ],
+        [
+          0.914,
+          303906816,
+          196870144,
+          2
+        ],
+        [
+          1.016,
+          304365568,
+          197328896,
+          2
+        ],
+        [
+          1.118,
+          305053696,
+          198017024,
+          2
+        ],
+        [
+          1.221,
+          305758208,
+          198721536,
+          2
+        ],
+        [
+          1.323,
+          373112832,
+          266076160,
+          2
+        ],
+        [
+          1.425,
+          456785920,
+          349749248,
+          2
+        ],
+        [
+          1.526,
+          516554752,
+          409518080,
+          2
+        ],
+        [
+          1.628,
+          570982400,
+          463945728,
+          2
+        ],
+        [
+          1.739,
+          600211456,
+          493174784,
+          2
+        ],
+        [
+          1.848,
+          675102720,
+          568066048,
+          2
+        ],
+        [
+          1.957,
+          689668096,
+          601178112,
+          2
+        ],
+        [
+          2.064,
+          697581568,
+          628703232,
+          2
+        ],
+        [
+          2.168,
+          688340992,
+          619462656,
+          2
+        ],
+        [
+          2.282,
+          694910976,
+          626032640,
+          2
+        ],
+        [
+          2.384,
+          708706304,
+          639680512,
+          2
+        ],
+        [
+          2.486,
+          714850304,
+          645824512,
+          2
+        ],
+        [
+          2.588,
+          714850304,
+          645824512,
+          2
+        ],
+        [
+          2.688,
+          714850304,
+          645824512,
+          2
+        ],
+        [
+          2.792,
+          710737920,
+          641712128,
+          2
+        ],
+        [
+          2.894,
+          710754304,
+          641728512,
+          2
+        ],
+        [
+          2.995,
+          712245248,
+          643219456,
+          2
+        ],
+        [
+          3.107,
+          714932224,
+          645906432,
+          2
+        ]
+      ]
+    },
+    {
+      "id": "graph-10000-1",
+      "kind": "graph",
+      "repeat": 1,
+      "sourceFiles": 10000,
+      "sourceBytes": 347843,
+      "node": "/Users/nickdejesus/.nvm/versions/node/v26.5.0/bin/node",
+      "parallel": false,
+      "wallMs": 2993.6,
+      "exit": -6,
+      "stop": null,
+      "peaks": {
+        "groupRssBytes": 758104064,
+        "parentRssBytes": 674267136,
+        "childRssBytes": 107003904,
+        "processCount": 2
+      },
+      "result": null,
+      "stderr": "ers/nickdejesus/.nvm/versions/node/v26.5.0/bin/node]\n30: 0x104987d74 v8::Function::Call(v8::Isolate*, v8::Local<v8::Context>, v8::Local<v8::Value>, int, v8::Local<v8::Value>*) [/Users/nickdejesus/.nvm/versions/node/v26.5.0/bin/node]\n31: 0x10463b55c node::InternalMakeCallback(node::Environment*, v8::Local<v8::Object>, v8::Local<v8::Object>, v8::Local<v8::Function>, int, v8::Local<v8::Value>*, node::async_context, v8::Local<v8::Value>) [/Users/nickdejesus/.nvm/versions/node/v26.5.0/bin/node]\n32: 0x10464f250 node::AsyncWrap::MakeCallback(v8::Local<v8::Function>, int, v8::Local<v8::Value>*) [/Users/nickdejesus/.nvm/versions/node/v26.5.0/bin/node]\n33: 0x10486ab0c node::StreamBase::CallJSOnreadMethod(long, v8::Local<v8::ArrayBuffer>, unsigned long, node::StreamBase::StreamBaseJSChecks) [/Users/nickdejesus/.nvm/versions/node/v26.5.0/bin/node]\n34: 0x10486cac0 node::EmitToJSStreamListener::OnStreamRead(long, uv_buf_t const&) [/Users/nickdejesus/.nvm/versions/node/v26.5.0/bin/node]\n35: 0x104870ed0 node::LibuvStreamWrap::OnUvRead(long, uv_buf_t const*) [/Users/nickdejesus/.nvm/versions/node/v26.5.0/bin/node]\n36: 0x10487148c node::LibuvStreamWrap::ReadStart()::$_1::__invoke(uv_stream_s*, long, uv_buf_t const*) [/Users/nickdejesus/.nvm/versions/node/v26.5.0/bin/node]\n37: 0x105631f3c uv__stream_io [/Users/nickdejesus/.nvm/versions/node/v26.5.0/bin/node]\n38: 0x1056396e0 uv__io_poll [/Users/nickdejesus/.nvm/versions/node/v26.5.0/bin/node]\n39: 0x1056257fc uv_run [/Users/nickdejesus/.nvm/versions/node/v26.5.0/bin/node]\n40: 0x10463c6d0 node::SpinEventLoopInternal(node::Environment*) [/Users/nickdejesus/.nvm/versions/node/v26.5.0/bin/node]\n41: 0x106c1dec8 node::NodeMainInstance::Run() (.cold.1) [/Users/nickdejesus/.nvm/versions/node/v26.5.0/bin/node]\n42: 0x10477bfa8 node::NodeMainInstance::Run() [/Users/nickdejesus/.nvm/versions/node/v26.5.0/bin/node]\n43: 0x1046f30cc node::Start(int, char**) [/Users/nickdejesus/.nvm/versions/node/v26.5.0/bin/node]\n44: 0x18b0984e4 start [/usr/lib/dyld]\n",
+      "remainingProcessesBeforeCleanup": 1,
+      "samples": [
+        [
+          0.002,
+          507904,
+          507904,
+          1
+        ],
+        [
+          0.104,
+          88817664,
+          88817664,
+          1
+        ],
+        [
+          0.212,
+          157941760,
+          157941760,
+          1
+        ],
+        [
+          0.33,
+          172654592,
+          172408832,
+          2
+        ],
+        [
+          0.432,
+          263159808,
+          172408832,
+          2
+        ],
+        [
+          0.543,
+          291422208,
+          184418304,
+          2
+        ],
+        [
+          0.646,
+          303202304,
+          196198400,
+          2
+        ],
+        [
+          0.749,
+          303513600,
+          196509696,
+          2
+        ],
+        [
+          0.851,
+          304611328,
+          197607424,
+          2
+        ],
+        [
+          0.953,
+          353648640,
+          246644736,
+          2
+        ],
+        [
+          1.053,
+          407437312,
+          300433408,
+          2
+        ],
+        [
+          1.159,
+          446955520,
+          339951616,
+          2
+        ],
+        [
+          1.263,
+          518340608,
+          411336704,
+          2
+        ],
+        [
+          1.364,
+          547192832,
+          444596224,
+          2
+        ],
+        [
+          1.466,
+          624050176,
+          535609344,
+          2
+        ],
+        [
+          1.574,
+          682459136,
+          598163456,
+          2
+        ],
+        [
+          1.675,
+          680722432,
+          597016576,
+          2
+        ],
+        [
+          1.776,
+          728662016,
+          644956160,
+          2
+        ],
+        [
+          1.885,
+          752500736,
+          668794880,
+          2
+        ],
+        [
+          1.993,
+          726941696,
+          643235840,
+          2
+        ],
+        [
+          2.098,
+          748912640,
+          665206784,
+          2
+        ],
+        [
+          2.2,
+          750944256,
+          667238400,
+          2
+        ],
+        [
+          2.301,
+          750944256,
+          667238400,
+          2
+        ],
+        [
+          2.403,
+          758104064,
+          674267136,
+          2
+        ],
+        [
+          2.507,
+          758104064,
+          674267136,
+          2
+        ],
+        [
+          2.608,
+          758104064,
+          674267136,
+          2
+        ],
+        [
+          2.709,
+          756039680,
+          672202752,
+          2
+        ],
+        [
+          2.812,
+          756039680,
+          672202752,
+          2
+        ],
+        [
+          2.912,
+          757972992,
+          674136064,
+          2
+        ]
+      ]
+    },
+    {
+      "id": "convex-100-assignments-1-0",
+      "kind": "convex-100-assignments",
+      "repeat": 0,
+      "sourceFiles": 1,
+      "sourceBytes": 5043,
+      "node": "/Users/nickdejesus/.nvm/versions/node/v26.5.0/bin/node",
+      "parallel": false,
+      "wallMs": 710.6,
+      "exit": 0,
+      "stop": null,
+      "peaks": {
+        "groupRssBytes": 284786688,
+        "parentRssBytes": 184926208,
+        "childRssBytes": 99860480,
+        "processCount": 2
+      },
+      "result": {
+        "results": [
+          {
+            "name": "convex.mjs",
+            "ok": true,
+            "files": 1,
+            "findings": 0,
+            "runnerMs": 233
+          }
+        ],
+        "wallMs": 410.802625,
+        "maxHeartbeatGapMs": 64.45958300000001,
+        "beats": 7,
+        "node": "v26.5.0",
+        "memoryAtEnd": {
+          "rss": 185057280,
+          "heapTotal": 54951936,
+          "heapUsed": 35608568,
+          "external": 22337810,
+          "arrayBuffers": 163945
+        }
+      },
+      "stderr": "",
+      "remainingProcessesBeforeCleanup": 0,
+      "samples": [
+        [
+          0.002,
+          688128,
+          688128,
+          1
+        ],
+        [
+          0.103,
+          90259456,
+          90259456,
+          1
+        ],
+        [
+          0.206,
+          159105024,
+          159105024,
+          1
+        ],
+        [
+          0.307,
+          214089728,
+          174735360,
+          2
+        ],
+        [
+          0.408,
+          267960320,
+          176750592,
+          2
+        ],
+        [
+          0.51,
+          284721152,
+          184909824,
+          2
+        ],
+        [
+          0.612,
+          284786688,
+          184926208,
+          2
+        ]
+      ]
+    },
+    {
+      "id": "convex-100-assignments-1-1",
+      "kind": "convex-100-assignments",
+      "repeat": 1,
+      "sourceFiles": 1,
+      "sourceBytes": 5043,
+      "node": "/Users/nickdejesus/.nvm/versions/node/v26.5.0/bin/node",
+      "parallel": false,
+      "wallMs": 712.3,
+      "exit": 0,
+      "stop": null,
+      "peaks": {
+        "groupRssBytes": 286244864,
+        "parentRssBytes": 185958400,
+        "childRssBytes": 100286464,
+        "processCount": 2
+      },
+      "result": {
+        "results": [
+          {
+            "name": "convex.mjs",
+            "ok": true,
+            "files": 1,
+            "findings": 0,
+            "runnerMs": 233
+          }
+        ],
+        "wallMs": 410.267459,
+        "maxHeartbeatGapMs": 64.84325000000001,
+        "beats": 7,
+        "node": "v26.5.0",
+        "memoryAtEnd": {
+          "rss": 186122240,
+          "heapTotal": 54689792,
+          "heapUsed": 35571656,
+          "external": 22337810,
+          "arrayBuffers": 163945
+        }
+      },
+      "stderr": "",
+      "remainingProcessesBeforeCleanup": 0,
+      "samples": [
+        [
+          0.003,
+          688128,
+          688128,
+          1
+        ],
+        [
+          0.105,
+          90931200,
+          90931200,
+          1
+        ],
+        [
+          0.208,
+          159367168,
+          159367168,
+          1
+        ],
+        [
+          0.309,
+          213467136,
+          175112192,
+          2
+        ],
+        [
+          0.412,
+          268353536,
+          177143808,
+          2
+        ],
+        [
+          0.515,
+          285868032,
+          185958400,
+          2
+        ],
+        [
+          0.617,
+          286244864,
+          185958400,
+          2
+        ]
+      ]
+    },
+    {
+      "id": "convex-1000-assignments-1-0",
+      "kind": "convex-1000-assignments",
+      "repeat": 0,
+      "sourceFiles": 1,
+      "sourceBytes": 49143,
+      "node": "/Users/nickdejesus/.nvm/versions/node/v26.5.0/bin/node",
+      "parallel": false,
+      "wallMs": 14448.5,
+      "exit": 0,
+      "stop": null,
+      "peaks": {
+        "groupRssBytes": 495370240,
+        "parentRssBytes": 278052864,
+        "childRssBytes": 217530368,
+        "processCount": 2
+      },
+      "result": {
+        "results": [
+          {
+            "name": "convex.mjs",
+            "ok": true,
+            "files": 1,
+            "findings": 0,
+            "runnerMs": 13957
+          }
+        ],
+        "wallMs": 14136.56325,
+        "maxHeartbeatGapMs": 237.169291,
+        "beats": 273,
+        "node": "v26.5.0",
+        "memoryAtEnd": {
+          "rss": 259801088,
+          "heapTotal": 111771648,
+          "heapUsed": 40224904,
+          "external": 22337556,
+          "arrayBuffers": 163691
+        }
+      },
+      "stderr": "",
+      "remainingProcessesBeforeCleanup": 0,
+      "samples": [
+        [
+          0.003,
+          688128,
+          688128,
+          1
+        ],
+        [
+          0.105,
+          89669632,
+          89669632,
+          1
+        ],
+        [
+          0.207,
+          159023104,
+          159023104,
+          1
+        ],
+        [
+          0.309,
+          207257600,
+          174653440,
+          2
+        ],
+        [
+          0.41,
+          267616256,
+          176586752,
+          2
+        ],
+        [
+          0.513,
+          337969152,
+          246611968,
+          2
+        ],
+        [
+          0.615,
+          361218048,
+          269860864,
+          2
+        ],
+        [
+          0.717,
+          469221376,
+          278052864,
+          2
+        ],
+        [
+          0.818,
+          482508800,
+          278052864,
+          2
+        ],
+        [
+          0.919,
+          491159552,
+          278052864,
+          2
+        ],
+        [
+          1.04,
+          491208704,
+          278052864,
+          2
+        ],
+        [
+          1.141,
+          491225088,
+          278052864,
+          2
+        ],
+        [
+          1.242,
+          491241472,
+          278052864,
+          2
+        ],
+        [
+          1.343,
+          491257856,
+          278052864,
+          2
+        ],
+        [
+          1.464,
+          491290624,
+          278052864,
+          2
+        ],
+        [
+          1.566,
+          491307008,
+          278052864,
+          2
+        ],
+        [
+          1.668,
+          491356160,
+          278052864,
+          2
+        ],
+        [
+          1.769,
+          491372544,
+          278052864,
+          2
+        ],
+        [
+          1.87,
+          491388928,
+          278052864,
+          2
+        ],
+        [
+          1.971,
+          491421696,
+          278052864,
+          2
+        ],
+        [
+          2.071,
+          491421696,
+          278052864,
+          2
+        ],
+        [
+          2.173,
+          491454464,
+          278052864,
+          2
+        ],
+        [
+          2.273,
+          491601920,
+          278052864,
+          2
+        ],
+        [
+          2.393,
+          491618304,
+          278052864,
+          2
+        ],
+        [
+          2.495,
+          491634688,
+          278052864,
+          2
+        ],
+        [
+          2.595,
+          491634688,
+          278052864,
+          2
+        ],
+        [
+          2.697,
+          491651072,
+          278052864,
+          2
+        ],
+        [
+          2.817,
+          491667456,
+          278052864,
+          2
+        ],
+        [
+          2.918,
+          491700224,
+          278052864,
+          2
+        ],
+        [
+          3.02,
+          491732992,
+          278052864,
+          2
+        ],
+        [
+          3.122,
+          491782144,
+          278052864,
+          2
+        ],
+        [
+          3.224,
+          491814912,
+          278052864,
+          2
+        ],
+        [
+          3.325,
+          491847680,
+          278052864,
+          2
+        ],
+        [
+          3.445,
+          491896832,
+          278052864,
+          2
+        ],
+        [
+          3.546,
+          491929600,
+          278052864,
+          2
+        ],
+        [
+          3.647,
+          491962368,
+          278052864,
+          2
+        ],
+        [
+          3.749,
+          492011520,
+          278052864,
+          2
+        ],
+        [
+          3.85,
+          492044288,
+          278052864,
+          2
+        ],
+        [
+          3.952,
+          492077056,
+          278052864,
+          2
+        ],
+        [
+          4.052,
+          492109824,
+          278052864,
+          2
+        ],
+        [
+          4.153,
+          492175360,
+          278052864,
+          2
+        ],
+        [
+          4.254,
+          492208128,
+          278052864,
+          2
+        ],
+        [
+          4.374,
+          492257280,
+          278052864,
+          2
+        ],
+        [
+          4.475,
+          492290048,
+          278052864,
+          2
+        ],
+        [
+          4.576,
+          492322816,
+          278052864,
+          2
+        ],
+        [
+          4.676,
+          492355584,
+          278052864,
+          2
+        ],
+        [
+          4.777,
+          492404736,
+          278052864,
+          2
+        ],
+        [
+          4.878,
+          492437504,
+          278052864,
+          2
+        ],
+        [
+          4.999,
+          492486656,
+          278052864,
+          2
+        ],
+        [
+          5.099,
+          492519424,
+          278052864,
+          2
+        ],
+        [
+          5.201,
+          492552192,
+          278052864,
+          2
+        ],
+        [
+          5.301,
+          492584960,
+          278052864,
+          2
+        ],
+        [
+          5.401,
+          492634112,
+          278052864,
+          2
+        ],
+        [
+          5.502,
+          492666880,
+          278052864,
+          2
+        ],
+        [
+          5.603,
+          492699648,
+          278052864,
+          2
+        ],
+        [
+          5.705,
+          492732416,
+          278052864,
+          2
+        ],
+        [
+          5.806,
+          492748800,
+          278036480,
+          2
+        ],
+        [
+          5.907,
+          492797952,
+          278036480,
+          2
+        ],
+        [
+          6.008,
+          492830720,
+          278036480,
+          2
+        ],
+        [
+          6.109,
+          492863488,
+          278036480,
+          2
+        ],
+        [
+          6.21,
+          492929024,
+          278036480,
+          2
+        ],
+        [
+          6.311,
+          492961792,
+          278036480,
+          2
+        ],
+        [
+          6.412,
+          492994560,
+          278036480,
+          2
+        ],
+        [
+          6.514,
+          493043712,
+          278036480,
+          2
+        ],
+        [
+          6.619,
+          493076480,
+          278036480,
+          2
+        ],
+        [
+          6.725,
+          493109248,
+          278036480,
+          2
+        ],
+        [
+          6.827,
+          493142016,
+          278036480,
+          2
+        ],
+        [
+          6.929,
+          493191168,
+          278036480,
+          2
+        ],
+        [
+          7.031,
+          493223936,
+          278036480,
+          2
+        ],
+        [
+          7.134,
+          493256704,
+          278036480,
+          2
+        ],
+        [
+          7.236,
+          493289472,
+          278036480,
+          2
+        ],
+        [
+          7.338,
+          493338624,
+          278036480,
+          2
+        ],
+        [
+          7.439,
+          493371392,
+          278036480,
+          2
+        ],
+        [
+          7.56,
+          493420544,
+          278036480,
+          2
+        ],
+        [
+          7.66,
+          493453312,
+          278036480,
+          2
+        ],
+        [
+          7.762,
+          493486080,
+          278036480,
+          2
+        ],
+        [
+          7.883,
+          493535232,
+          278036480,
+          2
+        ],
+        [
+          7.984,
+          493568000,
+          278036480,
+          2
+        ],
+        [
+          8.085,
+          493600768,
+          278036480,
+          2
+        ],
+        [
+          8.185,
+          493649920,
+          278036480,
+          2
+        ],
+        [
+          8.286,
+          493682688,
+          278036480,
+          2
+        ],
+        [
+          8.387,
+          493731840,
+          278036480,
+          2
+        ],
+        [
+          8.49,
+          493780992,
+          278036480,
+          2
+        ],
+        [
+          8.592,
+          493813760,
+          278036480,
+          2
+        ],
+        [
+          8.693,
+          493846528,
+          278036480,
+          2
+        ],
+        [
+          8.793,
+          493879296,
+          278036480,
+          2
+        ],
+        [
+          8.895,
+          493928448,
+          278036480,
+          2
+        ],
+        [
+          8.997,
+          493961216,
+          278036480,
+          2
+        ],
+        [
+          9.099,
+          493993984,
+          278036480,
+          2
+        ],
+        [
+          9.202,
+          494026752,
+          278036480,
+          2
+        ],
+        [
+          9.303,
+          494075904,
+          278036480,
+          2
+        ],
+        [
+          9.405,
+          494108672,
+          278036480,
+          2
+        ],
+        [
+          9.506,
+          494141440,
+          278036480,
+          2
+        ],
+        [
+          9.606,
+          494223360,
+          278036480,
+          2
+        ],
+        [
+          9.709,
+          494272512,
+          278036480,
+          2
+        ],
+        [
+          9.81,
+          494403584,
+          278036480,
+          2
+        ],
+        [
+          9.912,
+          494419968,
+          278036480,
+          2
+        ],
+        [
+          10.012,
+          494452736,
+          278036480,
+          2
+        ],
+        [
+          10.113,
+          494469120,
+          278036480,
+          2
+        ],
+        [
+          10.216,
+          494501888,
+          278036480,
+          2
+        ],
+        [
+          10.317,
+          494518272,
+          278036480,
+          2
+        ],
+        [
+          10.418,
+          494551040,
+          278036480,
+          2
+        ],
+        [
+          10.519,
+          494583808,
+          278036480,
+          2
+        ],
+        [
+          10.621,
+          494600192,
+          278036480,
+          2
+        ],
+        [
+          10.722,
+          494632960,
+          278036480,
+          2
+        ],
+        [
+          10.823,
+          494649344,
+          278036480,
+          2
+        ],
+        [
+          10.924,
+          494698496,
+          278036480,
+          2
+        ],
+        [
+          11.025,
+          494714880,
+          278036480,
+          2
+        ],
+        [
+          11.127,
+          494747648,
+          278036480,
+          2
+        ],
+        [
+          11.229,
+          494780416,
+          278036480,
+          2
+        ],
+        [
+          11.332,
+          494796800,
+          278036480,
+          2
+        ],
+        [
+          11.433,
+          494829568,
+          278036480,
+          2
+        ],
+        [
+          11.535,
+          494845952,
+          278036480,
+          2
+        ],
+        [
+          11.635,
+          494878720,
+          278036480,
+          2
+        ],
+        [
+          11.737,
+          494895104,
+          278036480,
+          2
+        ],
+        [
+          11.839,
+          494927872,
+          278036480,
+          2
+        ],
+        [
+          11.942,
+          494960640,
+          278036480,
+          2
+        ],
+        [
+          12.043,
+          494977024,
+          278036480,
+          2
+        ],
+        [
+          12.145,
+          495009792,
+          278036480,
+          2
+        ],
+        [
+          12.246,
+          495026176,
+          278036480,
+          2
+        ],
+        [
+          12.348,
+          495058944,
+          278036480,
+          2
+        ],
+        [
+          12.449,
+          495091712,
+          278036480,
+          2
+        ],
+        [
+          12.551,
+          495108096,
+          278036480,
+          2
+        ],
+        [
+          12.652,
+          495140864,
+          278036480,
+          2
+        ],
+        [
+          12.753,
+          495157248,
+          278036480,
+          2
+        ],
+        [
+          12.855,
+          495190016,
+          278036480,
+          2
+        ],
+        [
+          12.956,
+          495206400,
+          278036480,
+          2
+        ],
+        [
+          13.058,
+          495239168,
+          278036480,
+          2
+        ],
+        [
+          13.159,
+          495271936,
+          278036480,
+          2
+        ],
+        [
+          13.259,
+          495288320,
+          278036480,
+          2
+        ],
+        [
+          13.361,
+          495321088,
+          278036480,
+          2
+        ],
+        [
+          13.463,
+          495337472,
+          278036480,
+          2
+        ],
+        [
+          13.564,
+          495370240,
+          278036480,
+          2
+        ],
+        [
+          13.666,
+          477134848,
+          259784704,
+          2
+        ],
+        [
+          13.768,
+          477167616,
+          259784704,
+          2
+        ],
+        [
+          13.868,
+          477200384,
+          259784704,
+          2
+        ],
+        [
+          13.97,
+          477233152,
+          259784704,
+          2
+        ],
+        [
+          14.09,
+          477265920,
+          259784704,
+          2
+        ],
+        [
+          14.191,
+          477298688,
+          259784704,
+          2
+        ],
+        [
+          14.293,
+          477315072,
+          259784704,
+          2
+        ],
+        [
+          14.393,
+          259801088,
+          259801088,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "convex-1000-assignments-1-1",
+      "kind": "convex-1000-assignments",
+      "repeat": 1,
+      "sourceFiles": 1,
+      "sourceBytes": 49143,
+      "node": "/Users/nickdejesus/.nvm/versions/node/v26.5.0/bin/node",
+      "parallel": false,
+      "wallMs": 14521.9,
+      "exit": 0,
+      "stop": null,
+      "peaks": {
+        "groupRssBytes": 494895104,
+        "parentRssBytes": 281214976,
+        "childRssBytes": 217563136,
+        "processCount": 2
+      },
+      "result": {
+        "results": [
+          {
+            "name": "convex.mjs",
+            "ok": true,
+            "files": 1,
+            "findings": 0,
+            "runnerMs": 14031
+          }
+        ],
+        "wallMs": 14213.078292,
+        "maxHeartbeatGapMs": 244.383708,
+        "beats": 275,
+        "node": "v26.5.0",
+        "memoryAtEnd": {
+          "rss": 256393216,
+          "heapTotal": 115179520,
+          "heapUsed": 40239024,
+          "external": 22337556,
+          "arrayBuffers": 163691
+        }
+      },
+      "stderr": "",
+      "remainingProcessesBeforeCleanup": 0,
+      "samples": [
+        [
+          0.003,
+          606208,
+          606208,
+          1
+        ],
+        [
+          0.104,
+          90472448,
+          90472448,
+          1
+        ],
+        [
+          0.206,
+          158957568,
+          158957568,
+          1
+        ],
+        [
+          0.307,
+          209387520,
+          174997504,
+          2
+        ],
+        [
+          0.409,
+          267436032,
+          176865280,
+          2
+        ],
+        [
+          0.511,
+          339886080,
+          248938496,
+          2
+        ],
+        [
+          0.612,
+          351535104,
+          260587520,
+          2
+        ],
+        [
+          0.716,
+          472317952,
+          281214976,
+          2
+        ],
+        [
+          0.818,
+          485638144,
+          281214976,
+          2
+        ],
+        [
+          0.919,
+          494305280,
+          281214976,
+          2
+        ],
+        [
+          1.021,
+          494338048,
+          281214976,
+          2
+        ],
+        [
+          1.122,
+          494354432,
+          281214976,
+          2
+        ],
+        [
+          1.222,
+          494370816,
+          281214976,
+          2
+        ],
+        [
+          1.324,
+          494387200,
+          281214976,
+          2
+        ],
+        [
+          1.425,
+          494403584,
+          281214976,
+          2
+        ],
+        [
+          1.525,
+          494452736,
+          281214976,
+          2
+        ],
+        [
+          1.626,
+          494485504,
+          281214976,
+          2
+        ],
+        [
+          1.727,
+          494501888,
+          281214976,
+          2
+        ],
+        [
+          1.828,
+          494518272,
+          281214976,
+          2
+        ],
+        [
+          1.929,
+          494551040,
+          281214976,
+          2
+        ],
+        [
+          2.031,
+          494567424,
+          281214976,
+          2
+        ],
+        [
+          2.132,
+          494600192,
+          281214976,
+          2
+        ],
+        [
+          2.234,
+          494616576,
+          281214976,
+          2
+        ],
+        [
+          2.335,
+          494764032,
+          281214976,
+          2
+        ],
+        [
+          2.436,
+          494764032,
+          281214976,
+          2
+        ],
+        [
+          2.537,
+          494780416,
+          281214976,
+          2
+        ],
+        [
+          2.638,
+          494796800,
+          281214976,
+          2
+        ],
+        [
+          2.741,
+          494796800,
+          281214976,
+          2
+        ],
+        [
+          2.842,
+          494813184,
+          281214976,
+          2
+        ],
+        [
+          2.945,
+          494862336,
+          281214976,
+          2
+        ],
+        [
+          3.046,
+          494895104,
+          281214976,
+          2
+        ],
+        [
+          3.146,
+          485801984,
+          272089088,
+          2
+        ],
+        [
+          3.247,
+          485851136,
+          272089088,
+          2
+        ],
+        [
+          3.349,
+          485900288,
+          272089088,
+          2
+        ],
+        [
+          3.45,
+          485933056,
+          272089088,
+          2
+        ],
+        [
+          3.571,
+          485982208,
+          272089088,
+          2
+        ],
+        [
+          3.691,
+          486014976,
+          272089088,
+          2
+        ],
+        [
+          3.791,
+          486047744,
+          272089088,
+          2
+        ],
+        [
+          3.892,
+          486096896,
+          272089088,
+          2
+        ],
+        [
+          3.993,
+          486129664,
+          272089088,
+          2
+        ],
+        [
+          4.113,
+          486178816,
+          272089088,
+          2
+        ],
+        [
+          4.213,
+          486211584,
+          272089088,
+          2
+        ],
+        [
+          4.315,
+          486244352,
+          272089088,
+          2
+        ],
+        [
+          4.416,
+          486277120,
+          272089088,
+          2
+        ],
+        [
+          4.517,
+          486326272,
+          272089088,
+          2
+        ],
+        [
+          4.619,
+          486359040,
+          272089088,
+          2
+        ],
+        [
+          4.72,
+          486391808,
+          272089088,
+          2
+        ],
+        [
+          4.821,
+          486424576,
+          272089088,
+          2
+        ],
+        [
+          4.922,
+          486457344,
+          272089088,
+          2
+        ],
+        [
+          5.042,
+          486506496,
+          272089088,
+          2
+        ],
+        [
+          5.143,
+          486539264,
+          272089088,
+          2
+        ],
+        [
+          5.245,
+          486588416,
+          272089088,
+          2
+        ],
+        [
+          5.349,
+          486621184,
+          272089088,
+          2
+        ],
+        [
+          5.45,
+          486653952,
+          272089088,
+          2
+        ],
+        [
+          5.551,
+          486703104,
+          272089088,
+          2
+        ],
+        [
+          5.652,
+          486752256,
+          272089088,
+          2
+        ],
+        [
+          5.753,
+          486785024,
+          272089088,
+          2
+        ],
+        [
+          5.855,
+          486834176,
+          272089088,
+          2
+        ],
+        [
+          5.956,
+          486866944,
+          272089088,
+          2
+        ],
+        [
+          6.056,
+          486916096,
+          272089088,
+          2
+        ],
+        [
+          6.16,
+          477822976,
+          262963200,
+          2
+        ],
+        [
+          6.28,
+          477855744,
+          262963200,
+          2
+        ],
+        [
+          6.381,
+          477904896,
+          262963200,
+          2
+        ],
+        [
+          6.49,
+          477937664,
+          262963200,
+          2
+        ],
+        [
+          6.59,
+          477970432,
+          262963200,
+          2
+        ],
+        [
+          6.69,
+          478003200,
+          262963200,
+          2
+        ],
+        [
+          6.79,
+          478035968,
+          262963200,
+          2
+        ],
+        [
+          6.891,
+          478085120,
+          262963200,
+          2
+        ],
+        [
+          6.993,
+          478117888,
+          262963200,
+          2
+        ],
+        [
+          7.093,
+          478150656,
+          262963200,
+          2
+        ],
+        [
+          7.194,
+          471597056,
+          256376832,
+          2
+        ],
+        [
+          7.294,
+          471646208,
+          256376832,
+          2
+        ],
+        [
+          7.396,
+          471678976,
+          256376832,
+          2
+        ],
+        [
+          7.497,
+          471711744,
+          256376832,
+          2
+        ],
+        [
+          7.599,
+          471744512,
+          256376832,
+          2
+        ],
+        [
+          7.7,
+          471810048,
+          256376832,
+          2
+        ],
+        [
+          7.802,
+          471842816,
+          256376832,
+          2
+        ],
+        [
+          7.904,
+          471875584,
+          256376832,
+          2
+        ],
+        [
+          8.005,
+          471908352,
+          256376832,
+          2
+        ],
+        [
+          8.105,
+          471957504,
+          256376832,
+          2
+        ],
+        [
+          8.207,
+          471990272,
+          256376832,
+          2
+        ],
+        [
+          8.307,
+          472023040,
+          256376832,
+          2
+        ],
+        [
+          8.408,
+          472055808,
+          256376832,
+          2
+        ],
+        [
+          8.509,
+          472088576,
+          256376832,
+          2
+        ],
+        [
+          8.611,
+          472137728,
+          256376832,
+          2
+        ],
+        [
+          8.731,
+          472170496,
+          256376832,
+          2
+        ],
+        [
+          8.832,
+          472219648,
+          256376832,
+          2
+        ],
+        [
+          8.932,
+          472252416,
+          256376832,
+          2
+        ],
+        [
+          9.033,
+          472285184,
+          256376832,
+          2
+        ],
+        [
+          9.135,
+          472317952,
+          256376832,
+          2
+        ],
+        [
+          9.236,
+          472367104,
+          256376832,
+          2
+        ],
+        [
+          9.338,
+          472399872,
+          256376832,
+          2
+        ],
+        [
+          9.458,
+          472432640,
+          256376832,
+          2
+        ],
+        [
+          9.559,
+          472481792,
+          256376832,
+          2
+        ],
+        [
+          9.661,
+          472580096,
+          256376832,
+          2
+        ],
+        [
+          9.762,
+          472612864,
+          256376832,
+          2
+        ],
+        [
+          9.863,
+          472727552,
+          256376832,
+          2
+        ],
+        [
+          9.964,
+          472776704,
+          256376832,
+          2
+        ],
+        [
+          10.065,
+          472809472,
+          256376832,
+          2
+        ],
+        [
+          10.165,
+          472825856,
+          256376832,
+          2
+        ],
+        [
+          10.266,
+          472858624,
+          256376832,
+          2
+        ],
+        [
+          10.366,
+          472875008,
+          256376832,
+          2
+        ],
+        [
+          10.467,
+          472907776,
+          256376832,
+          2
+        ],
+        [
+          10.588,
+          472940544,
+          256376832,
+          2
+        ],
+        [
+          10.689,
+          472956928,
+          256376832,
+          2
+        ],
+        [
+          10.79,
+          472989696,
+          256376832,
+          2
+        ],
+        [
+          10.89,
+          473006080,
+          256376832,
+          2
+        ],
+        [
+          11.011,
+          473038848,
+          256376832,
+          2
+        ],
+        [
+          11.132,
+          473071616,
+          256376832,
+          2
+        ],
+        [
+          11.233,
+          473104384,
+          256376832,
+          2
+        ],
+        [
+          11.333,
+          473120768,
+          256376832,
+          2
+        ],
+        [
+          11.454,
+          473153536,
+          256376832,
+          2
+        ],
+        [
+          11.555,
+          473186304,
+          256376832,
+          2
+        ],
+        [
+          11.656,
+          473202688,
+          256376832,
+          2
+        ],
+        [
+          11.757,
+          473235456,
+          256376832,
+          2
+        ],
+        [
+          11.878,
+          473268224,
+          256376832,
+          2
+        ],
+        [
+          11.98,
+          473284608,
+          256376832,
+          2
+        ],
+        [
+          12.08,
+          473317376,
+          256376832,
+          2
+        ],
+        [
+          12.181,
+          473333760,
+          256376832,
+          2
+        ],
+        [
+          12.282,
+          473366528,
+          256376832,
+          2
+        ],
+        [
+          12.385,
+          473399296,
+          256376832,
+          2
+        ],
+        [
+          12.486,
+          473415680,
+          256376832,
+          2
+        ],
+        [
+          12.586,
+          473448448,
+          256376832,
+          2
+        ],
+        [
+          12.707,
+          473464832,
+          256376832,
+          2
+        ],
+        [
+          12.827,
+          473497600,
+          256376832,
+          2
+        ],
+        [
+          12.928,
+          473530368,
+          256376832,
+          2
+        ],
+        [
+          13.029,
+          473563136,
+          256376832,
+          2
+        ],
+        [
+          13.13,
+          473595904,
+          256376832,
+          2
+        ],
+        [
+          13.251,
+          473628672,
+          256376832,
+          2
+        ],
+        [
+          13.371,
+          473661440,
+          256376832,
+          2
+        ],
+        [
+          13.473,
+          473677824,
+          256376832,
+          2
+        ],
+        [
+          13.574,
+          473710592,
+          256376832,
+          2
+        ],
+        [
+          13.676,
+          473726976,
+          256376832,
+          2
+        ],
+        [
+          13.778,
+          473759744,
+          256376832,
+          2
+        ],
+        [
+          13.89,
+          473792512,
+          256376832,
+          2
+        ],
+        [
+          13.991,
+          473808896,
+          256376832,
+          2
+        ],
+        [
+          14.091,
+          473841664,
+          256376832,
+          2
+        ],
+        [
+          14.192,
+          473858048,
+          256376832,
+          2
+        ],
+        [
+          14.293,
+          473890816,
+          256376832,
+          2
+        ],
+        [
+          14.395,
+          473939968,
+          256376832,
+          2
+        ]
+      ]
+    },
+    {
+      "id": "read-16KiB-1000-0",
+      "kind": "read-16KiB",
+      "repeat": 0,
+      "sourceFiles": 1000,
+      "sourceBytes": 16384000,
+      "node": "/Users/nickdejesus/.nvm/versions/node/v26.5.0/bin/node",
+      "parallel": false,
+      "wallMs": 929.3,
+      "exit": 0,
+      "stop": null,
+      "peaks": {
+        "groupRssBytes": 305037312,
+        "parentRssBytes": 174604288,
+        "childRssBytes": 132431872,
+        "processCount": 2
+      },
+      "result": {
+        "results": [
+          {
+            "name": "read.mjs",
+            "ok": true,
+            "files": 1000,
+            "findings": 1,
+            "runnerMs": 377,
+            "measurement": {
+              "count": 1000
+            },
+            "correct": true
+          }
+        ],
+        "wallMs": 587.319708,
+        "maxHeartbeatGapMs": 68.168,
+        "beats": 11,
+        "node": "v26.5.0",
+        "memoryAtEnd": {
+          "rss": 174915584,
+          "heapTotal": 47349760,
+          "heapUsed": 32239608,
+          "external": 22320795,
+          "arrayBuffers": 146930
+        }
+      },
+      "stderr": "",
+      "remainingProcessesBeforeCleanup": 0,
+      "samples": [
+        [
+          0.003,
+          606208,
+          606208,
+          1
+        ],
+        [
+          0.104,
+          83263488,
+          83263488,
+          1
+        ],
+        [
+          0.206,
+          132153344,
+          132153344,
+          1
+        ],
+        [
+          0.307,
+          167755776,
+          167755776,
+          1
+        ],
+        [
+          0.408,
+          237780992,
+          172589056,
+          2
+        ],
+        [
+          0.508,
+          278446080,
+          172589056,
+          2
+        ],
+        [
+          0.629,
+          297517056,
+          172589056,
+          2
+        ],
+        [
+          0.73,
+          305037312,
+          172605440,
+          2
+        ],
+        [
+          0.832,
+          174604288,
+          174604288,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "read-16KiB-1000-1",
+      "kind": "read-16KiB",
+      "repeat": 1,
+      "sourceFiles": 1000,
+      "sourceBytes": 16384000,
+      "node": "/Users/nickdejesus/.nvm/versions/node/v26.5.0/bin/node",
+      "parallel": false,
+      "wallMs": 786.5,
+      "exit": 0,
+      "stop": null,
+      "peaks": {
+        "groupRssBytes": 315293696,
+        "parentRssBytes": 175538176,
+        "childRssBytes": 142475264,
+        "processCount": 2
+      },
+      "result": {
+        "results": [
+          {
+            "name": "read.mjs",
+            "ok": true,
+            "files": 1000,
+            "findings": 1,
+            "runnerMs": 293,
+            "measurement": {
+              "count": 1000
+            },
+            "correct": true
+          }
+        ],
+        "wallMs": 485.27695900000003,
+        "maxHeartbeatGapMs": 68.96320800000001,
+        "beats": 9,
+        "node": "v26.5.0",
+        "memoryAtEnd": {
+          "rss": 175538176,
+          "heapTotal": 47611904,
+          "heapUsed": 32236616,
+          "external": 22320795,
+          "arrayBuffers": 146930
+        }
+      },
+      "stderr": "",
+      "remainingProcessesBeforeCleanup": 0,
+      "samples": [
+        [
+          0.003,
+          688128,
+          688128,
+          1
+        ],
+        [
+          0.104,
+          91389952,
+          91389952,
+          1
+        ],
+        [
+          0.206,
+          159383552,
+          159383552,
+          1
+        ],
+        [
+          0.308,
+          172703744,
+          172703744,
+          2
+        ],
+        [
+          0.409,
+          268894208,
+          172818432,
+          2
+        ],
+        [
+          0.511,
+          296927232,
+          172818432,
+          2
+        ],
+        [
+          0.612,
+          315293696,
+          172818432,
+          2
+        ],
+        [
+          0.732,
+          175538176,
+          175538176,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "bundled-real-sequential-54-0",
+      "kind": "bundled-real-sequential",
+      "repeat": 0,
+      "sourceFiles": 54,
+      "sourceBytes": 647913,
+      "node": "/Users/nickdejesus/.nvm/versions/node/v26.5.0/bin/node",
+      "parallel": false,
+      "wallMs": 12558.5,
+      "exit": 0,
+      "stop": null,
+      "peaks": {
+        "groupRssBytes": 638697472,
+        "parentRssBytes": 370753536,
+        "childRssBytes": 318390272,
+        "processCount": 3
+      },
+      "result": {
+        "results": [
+          {
+            "name": "async.mjs",
+            "ok": true,
+            "files": 51,
+            "findings": 0,
+            "runnerMs": 2866
+          },
+          {
+            "name": "convex.mjs",
+            "ok": true,
+            "files": 51,
+            "findings": 0,
+            "runnerMs": 1669
+          },
+          {
+            "name": "deepgram.mjs",
+            "ok": true,
+            "files": 51,
+            "findings": 0,
+            "runnerMs": 1125
+          },
+          {
+            "name": "effect-v4-kitlangton.mjs",
+            "ok": true,
+            "files": 51,
+            "findings": 2,
+            "runnerMs": 1596
+          },
+          {
+            "name": "openrouter.mjs",
+            "ok": true,
+            "files": 51,
+            "findings": 0,
+            "runnerMs": 1813
+          },
+          {
+            "name": "slop.mjs",
+            "ok": true,
+            "files": 51,
+            "findings": 10,
+            "runnerMs": 2580,
+            "graphSourceBytes": 647913,
+            "graphIssues": 7
+          }
+        ],
+        "wallMs": 12251.879208999999,
+        "maxHeartbeatGapMs": 310.54212499999994,
+        "beats": 230,
+        "node": "v26.5.0",
+        "memoryAtEnd": {
+          "rss": 311623680,
+          "heapTotal": 174555136,
+          "heapUsed": 129607072,
+          "external": 22404849,
+          "arrayBuffers": 236097
+        }
+      },
+      "stderr": "",
+      "remainingProcessesBeforeCleanup": 0,
+      "samples": [
+        [
+          0.003,
+          589824,
+          589824,
+          1
+        ],
+        [
+          0.103,
+          90652672,
+          90652672,
+          1
+        ],
+        [
+          0.205,
+          159072256,
+          159072256,
+          1
+        ],
+        [
+          0.306,
+          216727552,
+          172457984,
+          2
+        ],
+        [
+          0.407,
+          268009472,
+          174751744,
+          2
+        ],
+        [
+          0.509,
+          310247424,
+          203669504,
+          2
+        ],
+        [
+          0.61,
+          346931200,
+          216662016,
+          2
+        ],
+        [
+          0.711,
+          381206528,
+          240402432,
+          2
+        ],
+        [
+          0.813,
+          392298496,
+          252231680,
+          2
+        ],
+        [
+          0.914,
+          407404544,
+          259162112,
+          2
+        ],
+        [
+          1.015,
+          424378368,
+          269664256,
+          2
+        ],
+        [
+          1.123,
+          495288320,
+          276332544,
+          2
+        ],
+        [
+          1.223,
+          499613696,
+          276332544,
+          2
+        ],
+        [
+          1.325,
+          506757120,
+          277069824,
+          2
+        ],
+        [
+          1.425,
+          512737280,
+          277479424,
+          2
+        ],
+        [
+          1.528,
+          533692416,
+          285130752,
+          2
+        ],
+        [
+          1.648,
+          539443200,
+          288292864,
+          2
+        ],
+        [
+          1.749,
+          541327360,
+          289996800,
+          2
+        ],
+        [
+          1.855,
+          546439168,
+          289079296,
+          2
+        ],
+        [
+          1.956,
+          549093376,
+          289079296,
+          2
+        ],
+        [
+          2.056,
+          551305216,
+          290291712,
+          2
+        ],
+        [
+          2.156,
+          563167232,
+          292978688,
+          2
+        ],
+        [
+          2.259,
+          573751296,
+          293208064,
+          2
+        ],
+        [
+          2.377,
+          579518464,
+          297893888,
+          2
+        ],
+        [
+          2.479,
+          588201984,
+          304726016,
+          2
+        ],
+        [
+          2.579,
+          595247104,
+          307675136,
+          2
+        ],
+        [
+          2.68,
+          597819392,
+          309133312,
+          2
+        ],
+        [
+          2.781,
+          615890944,
+          314458112,
+          2
+        ],
+        [
+          2.887,
+          629915648,
+          311525376,
+          2
+        ],
+        [
+          2.991,
+          582500352,
+          317620224,
+          2
+        ],
+        [
+          3.092,
+          586219520,
+          317620224,
+          2
+        ],
+        [
+          3.192,
+          581287936,
+          321273856,
+          2
+        ],
+        [
+          3.293,
+          356990976,
+          321454080,
+          2
+        ],
+        [
+          3.394,
+          431489024,
+          321454080,
+          2
+        ],
+        [
+          3.496,
+          459554816,
+          327614464,
+          2
+        ],
+        [
+          3.597,
+          473661440,
+          329318400,
+          2
+        ],
+        [
+          3.698,
+          521043968,
+          341442560,
+          2
+        ],
+        [
+          3.8,
+          528007168,
+          343179264,
+          2
+        ],
+        [
+          3.901,
+          544751616,
+          347127808,
+          2
+        ],
+        [
+          4.003,
+          544833536,
+          347127808,
+          2
+        ],
+        [
+          4.104,
+          554352640,
+          347127808,
+          2
+        ],
+        [
+          4.204,
+          554385408,
+          347127808,
+          2
+        ],
+        [
+          4.304,
+          554401792,
+          347127808,
+          2
+        ],
+        [
+          4.406,
+          554516480,
+          347127808,
+          2
+        ],
+        [
+          4.507,
+          583172096,
+          352944128,
+          2
+        ],
+        [
+          4.611,
+          587825152,
+          352944128,
+          2
+        ],
+        [
+          4.712,
+          586039296,
+          356401152,
+          2
+        ],
+        [
+          4.812,
+          607387648,
+          362856448,
+          2
+        ],
+        [
+          4.912,
+          587022336,
+          347717632,
+          2
+        ],
+        [
+          5.014,
+          500269056,
+          347717632,
+          2
+        ],
+        [
+          5.12,
+          448954368,
+          347734016,
+          2
+        ],
+        [
+          5.221,
+          477839360,
+          347734016,
+          2
+        ],
+        [
+          5.324,
+          493748224,
+          350093312,
+          2
+        ],
+        [
+          5.425,
+          543358976,
+          359825408,
+          2
+        ],
+        [
+          5.525,
+          543195136,
+          347734016,
+          2
+        ],
+        [
+          5.627,
+          544751616,
+          347734016,
+          2
+        ],
+        [
+          5.73,
+          555614208,
+          350240768,
+          2
+        ],
+        [
+          5.831,
+          567984128,
+          351453184,
+          2
+        ],
+        [
+          5.933,
+          591003648,
+          356564992,
+          2
+        ],
+        [
+          6.034,
+          596082688,
+          363102208,
+          2
+        ],
+        [
+          6.135,
+          586170368,
+          347668480,
+          2
+        ],
+        [
+          6.236,
+          348078080,
+          347684864,
+          2
+        ],
+        [
+          6.338,
+          452263936,
+          347766784,
+          3
+        ],
+        [
+          6.446,
+          485949440,
+          353419264,
+          2
+        ],
+        [
+          6.546,
+          508166144,
+          358596608,
+          2
+        ],
+        [
+          6.646,
+          568999936,
+          352665600,
+          2
+        ],
+        [
+          6.747,
+          575979520,
+          352665600,
+          2
+        ],
+        [
+          6.849,
+          581976064,
+          355172352,
+          2
+        ],
+        [
+          6.97,
+          591200256,
+          356679680,
+          2
+        ],
+        [
+          7.071,
+          609763328,
+          362643456,
+          2
+        ],
+        [
+          7.172,
+          611860480,
+          352845824,
+          2
+        ],
+        [
+          7.274,
+          632012800,
+          352944128,
+          2
+        ],
+        [
+          7.393,
+          576323584,
+          353075200,
+          2
+        ],
+        [
+          7.494,
+          591265792,
+          353075200,
+          2
+        ],
+        [
+          7.596,
+          599343104,
+          353075200,
+          2
+        ],
+        [
+          7.717,
+          599375872,
+          353075200,
+          2
+        ],
+        [
+          7.818,
+          617332736,
+          353091584,
+          2
+        ],
+        [
+          7.919,
+          354304000,
+          353091584,
+          2
+        ],
+        [
+          8.02,
+          442368000,
+          334839808,
+          2
+        ],
+        [
+          8.138,
+          464617472,
+          334839808,
+          2
+        ],
+        [
+          8.239,
+          480378880,
+          338247680,
+          2
+        ],
+        [
+          8.34,
+          484687872,
+          341196800,
+          2
+        ],
+        [
+          8.441,
+          533610496,
+          333479936,
+          2
+        ],
+        [
+          8.542,
+          533659648,
+          333479936,
+          2
+        ],
+        [
+          8.642,
+          544063488,
+          333479936,
+          2
+        ],
+        [
+          8.743,
+          544079872,
+          333479936,
+          2
+        ],
+        [
+          8.843,
+          549355520,
+          336003072,
+          2
+        ],
+        [
+          8.963,
+          549371904,
+          336003072,
+          2
+        ],
+        [
+          9.064,
+          549044224,
+          331087872,
+          2
+        ],
+        [
+          9.166,
+          545439744,
+          332972032,
+          2
+        ],
+        [
+          9.267,
+          561070080,
+          337428480,
+          2
+        ],
+        [
+          9.368,
+          563707904,
+          338706432,
+          2
+        ],
+        [
+          9.469,
+          573390848,
+          332709888,
+          2
+        ],
+        [
+          9.59,
+          561250304,
+          332709888,
+          2
+        ],
+        [
+          9.69,
+          591691776,
+          332709888,
+          2
+        ],
+        [
+          9.791,
+          573636608,
+          332709888,
+          2
+        ],
+        [
+          9.893,
+          435224576,
+          332709888,
+          2
+        ],
+        [
+          9.995,
+          471400448,
+          340492288,
+          2
+        ],
+        [
+          10.096,
+          476889088,
+          329433088,
+          2
+        ],
+        [
+          10.198,
+          532414464,
+          332333056,
+          2
+        ],
+        [
+          10.298,
+          523911168,
+          332480512,
+          2
+        ],
+        [
+          10.399,
+          536281088,
+          333217792,
+          2
+        ],
+        [
+          10.501,
+          537165824,
+          333332480,
+          2
+        ],
+        [
+          10.602,
+          547700736,
+          335839232,
+          2
+        ],
+        [
+          10.722,
+          553910272,
+          335839232,
+          2
+        ],
+        [
+          10.823,
+          583892992,
+          335839232,
+          2
+        ],
+        [
+          10.925,
+          592363520,
+          335855616,
+          2
+        ],
+        [
+          11.028,
+          587726848,
+          336805888,
+          2
+        ],
+        [
+          11.129,
+          593952768,
+          337707008,
+          2
+        ],
+        [
+          11.231,
+          608501760,
+          339525632,
+          2
+        ],
+        [
+          11.334,
+          604110848,
+          347471872,
+          2
+        ],
+        [
+          11.451,
+          625328128,
+          368721920,
+          2
+        ],
+        [
+          11.553,
+          627359744,
+          370753536,
+          2
+        ],
+        [
+          11.654,
+          625491968,
+          368803840,
+          2
+        ],
+        [
+          11.756,
+          626425856,
+          368803840,
+          2
+        ],
+        [
+          11.857,
+          628752384,
+          368803840,
+          2
+        ],
+        [
+          11.959,
+          634142720,
+          368836608,
+          2
+        ],
+        [
+          12.06,
+          638697472,
+          368836608,
+          2
+        ],
+        [
+          12.16,
+          583008256,
+          308854784,
+          2
+        ],
+        [
+          12.261,
+          574406656,
+          309329920,
+          2
+        ],
+        [
+          12.362,
+          548585472,
+          310640640,
+          2
+        ],
+        [
+          12.463,
+          311607296,
+          311607296,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "bundled-real-sequential-54-1",
+      "kind": "bundled-real-sequential",
+      "repeat": 1,
+      "sourceFiles": 54,
+      "sourceBytes": 647913,
+      "node": "/Users/nickdejesus/.nvm/versions/node/v26.5.0/bin/node",
+      "parallel": false,
+      "wallMs": 12451.3,
+      "exit": 0,
+      "stop": null,
+      "peaks": {
+        "groupRssBytes": 652509184,
+        "parentRssBytes": 379322368,
+        "childRssBytes": 311017472,
+        "processCount": 3
+      },
+      "result": {
+        "results": [
+          {
+            "name": "async.mjs",
+            "ok": true,
+            "files": 51,
+            "findings": 0,
+            "runnerMs": 2726
+          },
+          {
+            "name": "convex.mjs",
+            "ok": true,
+            "files": 51,
+            "findings": 0,
+            "runnerMs": 1656
+          },
+          {
+            "name": "deepgram.mjs",
+            "ok": true,
+            "files": 51,
+            "findings": 0,
+            "runnerMs": 1120
+          },
+          {
+            "name": "effect-v4-kitlangton.mjs",
+            "ok": true,
+            "files": 51,
+            "findings": 2,
+            "runnerMs": 1584
+          },
+          {
+            "name": "openrouter.mjs",
+            "ok": true,
+            "files": 51,
+            "findings": 0,
+            "runnerMs": 1817
+          },
+          {
+            "name": "slop.mjs",
+            "ok": true,
+            "files": 51,
+            "findings": 10,
+            "runnerMs": 2592,
+            "graphSourceBytes": 647913,
+            "graphIssues": 7
+          }
+        ],
+        "wallMs": 12079.868625,
+        "maxHeartbeatGapMs": 338.0087910000002,
+        "beats": 226,
+        "node": "v26.5.0",
+        "memoryAtEnd": {
+          "rss": 322945024,
+          "heapTotal": 177946624,
+          "heapUsed": 129622072,
+          "external": 22404848,
+          "arrayBuffers": 236096
+        }
+      },
+      "stderr": "",
+      "remainingProcessesBeforeCleanup": 0,
+      "samples": [
+        [
+          0.003,
+          507904,
+          507904,
+          1
+        ],
+        [
+          0.103,
+          83017728,
+          83017728,
+          1
+        ],
+        [
+          0.204,
+          130777088,
+          130777088,
+          1
+        ],
+        [
+          0.304,
+          165265408,
+          165265408,
+          1
+        ],
+        [
+          0.405,
+          235896832,
+          172982272,
+          2
+        ],
+        [
+          0.507,
+          292651008,
+          191840256,
+          2
+        ],
+        [
+          0.608,
+          338132992,
+          213581824,
+          2
+        ],
+        [
+          0.709,
+          354680832,
+          222281728,
+          2
+        ],
+        [
+          0.81,
+          384598016,
+          249856000,
+          2
+        ],
+        [
+          0.913,
+          392790016,
+          252395520,
+          2
+        ],
+        [
+          1.034,
+          415449088,
+          260571136,
+          2
+        ],
+        [
+          1.135,
+          494157824,
+          277348352,
+          2
+        ],
+        [
+          1.236,
+          498860032,
+          277413888,
+          2
+        ],
+        [
+          1.337,
+          504496128,
+          277577728,
+          2
+        ],
+        [
+          1.438,
+          509755392,
+          277823488,
+          2
+        ],
+        [
+          1.539,
+          540393472,
+          287473664,
+          2
+        ],
+        [
+          1.659,
+          545865728,
+          290701312,
+          2
+        ],
+        [
+          1.759,
+          547831808,
+          291684352,
+          2
+        ],
+        [
+          1.86,
+          555532288,
+          298074112,
+          2
+        ],
+        [
+          1.961,
+          555991040,
+          292012032,
+          2
+        ],
+        [
+          2.063,
+          546111488,
+          279150592,
+          2
+        ],
+        [
+          2.163,
+          549289984,
+          282083328,
+          2
+        ],
+        [
+          2.263,
+          562216960,
+          283082752,
+          2
+        ],
+        [
+          2.364,
+          600735744,
+          296517632,
+          2
+        ],
+        [
+          2.466,
+          588152832,
+          296648704,
+          2
+        ],
+        [
+          2.566,
+          596803584,
+          300957696,
+          2
+        ],
+        [
+          2.667,
+          600358912,
+          304201728,
+          2
+        ],
+        [
+          2.768,
+          620773376,
+          309755904,
+          2
+        ],
+        [
+          2.869,
+          560709632,
+          299384832,
+          2
+        ],
+        [
+          2.969,
+          577732608,
+          305381376,
+          2
+        ],
+        [
+          3.07,
+          581894144,
+          306167808,
+          2
+        ],
+        [
+          3.191,
+          353402880,
+          310411264,
+          2
+        ],
+        [
+          3.291,
+          423215104,
+          314867712,
+          2
+        ],
+        [
+          3.411,
+          462422016,
+          318275584,
+          2
+        ],
+        [
+          3.512,
+          465649664,
+          320651264,
+          2
+        ],
+        [
+          3.613,
+          517947392,
+          330547200,
+          2
+        ],
+        [
+          3.715,
+          536068096,
+          341393408,
+          2
+        ],
+        [
+          3.817,
+          534183936,
+          335577088,
+          2
+        ],
+        [
+          3.917,
+          535347200,
+          335577088,
+          2
+        ],
+        [
+          4.038,
+          543670272,
+          335577088,
+          2
+        ],
+        [
+          4.139,
+          543686656,
+          335577088,
+          2
+        ],
+        [
+          4.259,
+          538722304,
+          330579968,
+          2
+        ],
+        [
+          4.379,
+          560545792,
+          338657280,
+          2
+        ],
+        [
+          4.481,
+          574390272,
+          338657280,
+          2
+        ],
+        [
+          4.582,
+          572030976,
+          341491712,
+          2
+        ],
+        [
+          4.683,
+          593952768,
+          348553216,
+          2
+        ],
+        [
+          4.785,
+          576094208,
+          335970304,
+          2
+        ],
+        [
+          4.885,
+          589463552,
+          335970304,
+          2
+        ],
+        [
+          4.987,
+          434634752,
+          335970304,
+          2
+        ],
+        [
+          5.088,
+          466206720,
+          335970304,
+          2
+        ],
+        [
+          5.188,
+          479510528,
+          335970304,
+          2
+        ],
+        [
+          5.29,
+          519241728,
+          336560128,
+          2
+        ],
+        [
+          5.391,
+          525434880,
+          330989568,
+          2
+        ],
+        [
+          5.492,
+          526909440,
+          330989568,
+          2
+        ],
+        [
+          5.593,
+          543195136,
+          338624512,
+          2
+        ],
+        [
+          5.695,
+          554205184,
+          338624512,
+          2
+        ],
+        [
+          5.796,
+          572211200,
+          338624512,
+          2
+        ],
+        [
+          5.897,
+          577011712,
+          344883200,
+          2
+        ],
+        [
+          5.999,
+          571162624,
+          333545472,
+          2
+        ],
+        [
+          6.1,
+          333791232,
+          333545472,
+          2
+        ],
+        [
+          6.203,
+          447791104,
+          333627392,
+          3
+        ],
+        [
+          6.306,
+          470188032,
+          335855616,
+          2
+        ],
+        [
+          6.407,
+          486752256,
+          335413248,
+          2
+        ],
+        [
+          6.508,
+          552468480,
+          334512128,
+          2
+        ],
+        [
+          6.608,
+          564969472,
+          340279296,
+          2
+        ],
+        [
+          6.728,
+          570949632,
+          340279296,
+          2
+        ],
+        [
+          6.828,
+          577437696,
+          340951040,
+          2
+        ],
+        [
+          6.929,
+          594018304,
+          346013696,
+          2
+        ],
+        [
+          7.05,
+          609468416,
+          337494016,
+          2
+        ],
+        [
+          7.152,
+          621608960,
+          337657856,
+          2
+        ],
+        [
+          7.264,
+          639647744,
+          337739776,
+          2
+        ],
+        [
+          7.365,
+          586317824,
+          337739776,
+          2
+        ],
+        [
+          7.485,
+          586694656,
+          337739776,
+          2
+        ],
+        [
+          7.587,
+          590872576,
+          337788928,
+          2
+        ],
+        [
+          7.688,
+          605175808,
+          337788928,
+          2
+        ],
+        [
+          7.789,
+          365625344,
+          337788928,
+          2
+        ],
+        [
+          7.89,
+          447660032,
+          337788928,
+          2
+        ],
+        [
+          7.991,
+          469745664,
+          337788928,
+          2
+        ],
+        [
+          8.092,
+          482148352,
+          337788928,
+          2
+        ],
+        [
+          8.193,
+          485998592,
+          340443136,
+          2
+        ],
+        [
+          8.295,
+          539918336,
+          331120640,
+          2
+        ],
+        [
+          8.395,
+          539951104,
+          331120640,
+          2
+        ],
+        [
+          8.496,
+          547979264,
+          331120640,
+          2
+        ],
+        [
+          8.596,
+          547995648,
+          331120640,
+          2
+        ],
+        [
+          8.716,
+          553336832,
+          331120640,
+          2
+        ],
+        [
+          8.817,
+          553353216,
+          331120640,
+          2
+        ],
+        [
+          8.938,
+          554565632,
+          331120640,
+          2
+        ],
+        [
+          9.039,
+          567984128,
+          333004800,
+          2
+        ],
+        [
+          9.141,
+          574423040,
+          337461248,
+          2
+        ],
+        [
+          9.243,
+          574537728,
+          337461248,
+          2
+        ],
+        [
+          9.363,
+          581599232,
+          332742656,
+          2
+        ],
+        [
+          9.482,
+          581222400,
+          329334784,
+          2
+        ],
+        [
+          9.603,
+          585433088,
+          329334784,
+          2
+        ],
+        [
+          9.703,
+          385368064,
+          329334784,
+          2
+        ],
+        [
+          9.804,
+          437239808,
+          331399168,
+          2
+        ],
+        [
+          9.908,
+          465666048,
+          332218368,
+          2
+        ],
+        [
+          10.009,
+          482689024,
+          332562432,
+          2
+        ],
+        [
+          10.109,
+          523780096,
+          332660736,
+          2
+        ],
+        [
+          10.21,
+          524713984,
+          332726272,
+          2
+        ],
+        [
+          10.313,
+          543244288,
+          332677120,
+          2
+        ],
+        [
+          10.414,
+          543457280,
+          332726272,
+          2
+        ],
+        [
+          10.519,
+          546504704,
+          332857344,
+          2
+        ],
+        [
+          10.64,
+          557219840,
+          332857344,
+          2
+        ],
+        [
+          10.742,
+          581042176,
+          332922880,
+          2
+        ],
+        [
+          10.847,
+          579108864,
+          333611008,
+          2
+        ],
+        [
+          10.953,
+          596688896,
+          333856768,
+          2
+        ],
+        [
+          11.054,
+          592838656,
+          336379904,
+          2
+        ],
+        [
+          11.155,
+          595034112,
+          338477056,
+          2
+        ],
+        [
+          11.255,
+          613793792,
+          357236736,
+          2
+        ],
+        [
+          11.355,
+          635305984,
+          378748928,
+          2
+        ],
+        [
+          11.456,
+          635879424,
+          379322368,
+          2
+        ],
+        [
+          11.558,
+          634159104,
+          377470976,
+          2
+        ],
+        [
+          11.659,
+          637157376,
+          377470976,
+          2
+        ],
+        [
+          11.76,
+          641040384,
+          377470976,
+          2
+        ],
+        [
+          11.86,
+          645578752,
+          377470976,
+          2
+        ],
+        [
+          11.981,
+          647987200,
+          377536512,
+          2
+        ],
+        [
+          12.102,
+          652509184,
+          377536512,
+          2
+        ],
+        [
+          12.205,
+          560070656,
+          322142208,
+          2
+        ],
+        [
+          12.308,
+          560889856,
+          322928640,
+          2
+        ],
+        [
+          12.416,
+          0,
+          0,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "bundled-real-pool4-54-0",
+      "kind": "bundled-real-pool4",
+      "repeat": 0,
+      "sourceFiles": 54,
+      "sourceBytes": 647913,
+      "node": "/Users/nickdejesus/.nvm/versions/node/v26.5.0/bin/node",
+      "parallel": true,
+      "wallMs": 5428.2,
+      "exit": 0,
+      "stop": null,
+      "peaks": {
+        "groupRssBytes": 1166344192,
+        "parentRssBytes": 362266624,
+        "childRssBytes": 842858496,
+        "processCount": 6
+      },
+      "result": {
+        "results": [
+          {
+            "name": "async.mjs",
+            "ok": true,
+            "files": 51,
+            "findings": 0,
+            "runnerMs": 3673
+          },
+          {
+            "name": "convex.mjs",
+            "ok": true,
+            "files": 51,
+            "findings": 0,
+            "runnerMs": 2191
+          },
+          {
+            "name": "deepgram.mjs",
+            "ok": true,
+            "files": 51,
+            "findings": 0,
+            "runnerMs": 1872
+          },
+          {
+            "name": "effect-v4-kitlangton.mjs",
+            "ok": true,
+            "files": 51,
+            "findings": 2,
+            "runnerMs": 2876
+          },
+          {
+            "name": "openrouter.mjs",
+            "ok": true,
+            "files": 51,
+            "findings": 0,
+            "runnerMs": 2199
+          },
+          {
+            "name": "slop.mjs",
+            "ok": true,
+            "files": 51,
+            "findings": 10,
+            "runnerMs": 2623,
+            "graphSourceBytes": 647913,
+            "graphIssues": 7
+          }
+        ],
+        "wallMs": 5083.526583,
+        "maxHeartbeatGapMs": 291.85512500000004,
+        "beats": 90,
+        "node": "v26.5.0",
+        "memoryAtEnd": {
+          "rss": 353599488,
+          "heapTotal": 177618944,
+          "heapUsed": 117579600,
+          "external": 22402115,
+          "arrayBuffers": 233363
+        }
+      },
+      "stderr": "",
+      "remainingProcessesBeforeCleanup": 0,
+      "samples": [
+        [
+          0.003,
+          540672,
+          540672,
+          1
+        ],
+        [
+          0.103,
+          82952192,
+          82952192,
+          1
+        ],
+        [
+          0.203,
+          131973120,
+          131973120,
+          1
+        ],
+        [
+          0.324,
+          180043776,
+          178716672,
+          2
+        ],
+        [
+          0.431,
+          533954560,
+          179257344,
+          5
+        ],
+        [
+          0.539,
+          588627968,
+          187629568,
+          6
+        ],
+        [
+          0.645,
+          676708352,
+          244006912,
+          5
+        ],
+        [
+          0.75,
+          791642112,
+          262881280,
+          5
+        ],
+        [
+          0.851,
+          850362368,
+          282279936,
+          5
+        ],
+        [
+          0.966,
+          874741760,
+          291782656,
+          5
+        ],
+        [
+          1.068,
+          1031667712,
+          302874624,
+          5
+        ],
+        [
+          1.178,
+          1033519104,
+          306167808,
+          5
+        ],
+        [
+          1.279,
+          1082097664,
+          323272704,
+          5
+        ],
+        [
+          1.381,
+          1082032128,
+          317325312,
+          5
+        ],
+        [
+          1.484,
+          1151123456,
+          313622528,
+          5
+        ],
+        [
+          1.588,
+          1136033792,
+          312721408,
+          5
+        ],
+        [
+          1.693,
+          1149747200,
+          313032704,
+          5
+        ],
+        [
+          1.808,
+          1143013376,
+          313098240,
+          5
+        ],
+        [
+          1.909,
+          1057718272,
+          297418752,
+          5
+        ],
+        [
+          2.01,
+          1090420736,
+          302415872,
+          5
+        ],
+        [
+          2.111,
+          1125187584,
+          305446912,
+          5
+        ],
+        [
+          2.219,
+          1105788928,
+          307609600,
+          5
+        ],
+        [
+          2.32,
+          896106496,
+          310657024,
+          5
+        ],
+        [
+          2.42,
+          1029046272,
+          310673408,
+          5
+        ],
+        [
+          2.525,
+          1062240256,
+          311230464,
+          5
+        ],
+        [
+          2.63,
+          873676800,
+          312541184,
+          5
+        ],
+        [
+          2.731,
+          980107264,
+          312655872,
+          5
+        ],
+        [
+          2.832,
+          1038843904,
+          314851328,
+          5
+        ],
+        [
+          2.932,
+          1071235072,
+          315949056,
+          5
+        ],
+        [
+          3.034,
+          1100759040,
+          318832640,
+          5
+        ],
+        [
+          3.139,
+          1136328704,
+          319897600,
+          5
+        ],
+        [
+          3.24,
+          1166344192,
+          323485696,
+          5
+        ],
+        [
+          3.341,
+          947093504,
+          328155136,
+          4
+        ],
+        [
+          3.441,
+          960299008,
+          330055680,
+          4
+        ],
+        [
+          3.541,
+          956858368,
+          334888960,
+          4
+        ],
+        [
+          3.642,
+          984711168,
+          337756160,
+          4
+        ],
+        [
+          3.745,
+          1043955712,
+          339623936,
+          4
+        ],
+        [
+          3.849,
+          1041661952,
+          332906496,
+          4
+        ],
+        [
+          3.95,
+          1056079872,
+          332709888,
+          4
+        ],
+        [
+          4.051,
+          1063026688,
+          334610432,
+          4
+        ],
+        [
+          4.153,
+          827572224,
+          334626816,
+          3
+        ],
+        [
+          4.254,
+          839548928,
+          346587136,
+          3
+        ],
+        [
+          4.354,
+          854884352,
+          361922560,
+          3
+        ],
+        [
+          4.455,
+          855293952,
+          362266624,
+          3
+        ],
+        [
+          4.561,
+          864698368,
+          358989824,
+          3
+        ],
+        [
+          4.661,
+          621019136,
+          360628224,
+          2
+        ],
+        [
+          4.762,
+          624918528,
+          360628224,
+          2
+        ],
+        [
+          4.863,
+          629784576,
+          360906752,
+          2
+        ],
+        [
+          4.963,
+          624476160,
+          353239040,
+          2
+        ],
+        [
+          5.084,
+          628883456,
+          353517568,
+          2
+        ],
+        [
+          5.185,
+          592166912,
+          353566720,
+          2
+        ],
+        [
+          5.287,
+          592199680,
+          353566720,
+          2
+        ],
+        [
+          5.388,
+          353583104,
+          353583104,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "bundled-real-pool4-54-1",
+      "kind": "bundled-real-pool4",
+      "repeat": 1,
+      "sourceFiles": 54,
+      "sourceBytes": 647913,
+      "node": "/Users/nickdejesus/.nvm/versions/node/v26.5.0/bin/node",
+      "parallel": true,
+      "wallMs": 5369.3,
+      "exit": 0,
+      "stop": null,
+      "peaks": {
+        "groupRssBytes": 1261780992,
+        "parentRssBytes": 403161088,
+        "childRssBytes": 909656064,
+        "processCount": 5
+      },
+      "result": {
+        "results": [
+          {
+            "name": "async.mjs",
+            "ok": true,
+            "files": 51,
+            "findings": 0,
+            "runnerMs": 3702
+          },
+          {
+            "name": "convex.mjs",
+            "ok": true,
+            "files": 51,
+            "findings": 0,
+            "runnerMs": 2165
+          },
+          {
+            "name": "deepgram.mjs",
+            "ok": true,
+            "files": 51,
+            "findings": 0,
+            "runnerMs": 1832
+          },
+          {
+            "name": "effect-v4-kitlangton.mjs",
+            "ok": true,
+            "files": 51,
+            "findings": 2,
+            "runnerMs": 2790
+          },
+          {
+            "name": "openrouter.mjs",
+            "ok": true,
+            "files": 51,
+            "findings": 0,
+            "runnerMs": 2246
+          },
+          {
+            "name": "slop.mjs",
+            "ok": true,
+            "files": 51,
+            "findings": 10,
+            "runnerMs": 2614,
+            "graphSourceBytes": 647913,
+            "graphIssues": 7
+          }
+        ],
+        "wallMs": 5057.162084,
+        "maxHeartbeatGapMs": 309.4121250000003,
+        "beats": 91,
+        "node": "v26.5.0",
+        "memoryAtEnd": {
+          "rss": 389316608,
+          "heapTotal": 181305344,
+          "heapUsed": 127968256,
+          "external": 22404859,
+          "arrayBuffers": 236107
+        }
+      },
+      "stderr": "",
+      "remainingProcessesBeforeCleanup": 0,
+      "samples": [
+        [
+          0.003,
+          507904,
+          507904,
+          1
+        ],
+        [
+          0.103,
+          90554368,
+          90554368,
+          1
+        ],
+        [
+          0.205,
+          158990336,
+          158990336,
+          1
+        ],
+        [
+          0.306,
+          224002048,
+          178700288,
+          2
+        ],
+        [
+          0.408,
+          559382528,
+          180420608,
+          5
+        ],
+        [
+          0.513,
+          634585088,
+          199507968,
+          5
+        ],
+        [
+          0.629,
+          765902848,
+          245219328,
+          5
+        ],
+        [
+          0.732,
+          847347712,
+          281165824,
+          5
+        ],
+        [
+          0.835,
+          867975168,
+          284147712,
+          5
+        ],
+        [
+          0.937,
+          965607424,
+          298319872,
+          5
+        ],
+        [
+          1.038,
+          1018609664,
+          299843584,
+          5
+        ],
+        [
+          1.14,
+          1050755072,
+          311754752,
+          5
+        ],
+        [
+          1.242,
+          1070104576,
+          311541760,
+          5
+        ],
+        [
+          1.344,
+          1086603264,
+          321683456,
+          5
+        ],
+        [
+          1.46,
+          1159315456,
+          339755008,
+          5
+        ],
+        [
+          1.563,
+          1147256832,
+          320487424,
+          5
+        ],
+        [
+          1.665,
+          1178632192,
+          321208320,
+          5
+        ],
+        [
+          1.773,
+          1201192960,
+          327974912,
+          5
+        ],
+        [
+          1.879,
+          1219117056,
+          339230720,
+          5
+        ],
+        [
+          1.984,
+          1232830464,
+          347652096,
+          5
+        ],
+        [
+          2.097,
+          1214382080,
+          344211456,
+          5
+        ],
+        [
+          2.198,
+          1240268800,
+          345341952,
+          5
+        ],
+        [
+          2.307,
+          1087569920,
+          345489408,
+          5
+        ],
+        [
+          2.41,
+          1147502592,
+          345489408,
+          5
+        ],
+        [
+          2.511,
+          1188757504,
+          347275264,
+          5
+        ],
+        [
+          2.613,
+          993476608,
+          345686016,
+          5
+        ],
+        [
+          2.715,
+          1073184768,
+          347635712,
+          5
+        ],
+        [
+          2.819,
+          1152942080,
+          348160000,
+          5
+        ],
+        [
+          2.922,
+          1178599424,
+          349470720,
+          5
+        ],
+        [
+          3.042,
+          1261780992,
+          352124928,
+          5
+        ],
+        [
+          3.143,
+          1247100928,
+          357400576,
+          5
+        ],
+        [
+          3.245,
+          1022738432,
+          366641152,
+          4
+        ],
+        [
+          3.346,
+          1026981888,
+          364281856,
+          4
+        ],
+        [
+          3.448,
+          1042513920,
+          366903296,
+          4
+        ],
+        [
+          3.548,
+          1067057152,
+          368459776,
+          4
+        ],
+        [
+          3.65,
+          1095729152,
+          368459776,
+          4
+        ],
+        [
+          3.751,
+          1103593472,
+          368476160,
+          4
+        ],
+        [
+          3.851,
+          1106116608,
+          369344512,
+          4
+        ],
+        [
+          3.953,
+          1127366656,
+          369377280,
+          4
+        ],
+        [
+          4.073,
+          1158856704,
+          372129792,
+          4
+        ],
+        [
+          4.184,
+          896614400,
+          378372096,
+          3
+        ],
+        [
+          4.284,
+          920977408,
+          402735104,
+          3
+        ],
+        [
+          4.385,
+          921403392,
+          403161088,
+          3
+        ],
+        [
+          4.486,
+          852590592,
+          386138112,
+          3
+        ],
+        [
+          4.586,
+          646496256,
+          388235264,
+          2
+        ],
+        [
+          4.687,
+          653410304,
+          388907008,
+          2
+        ],
+        [
+          4.787,
+          655753216,
+          389169152,
+          2
+        ],
+        [
+          4.888,
+          659947520,
+          389169152,
+          2
+        ],
+        [
+          5.009,
+          664436736,
+          389185536,
+          2
+        ],
+        [
+          5.13,
+          627867648,
+          389283840,
+          2
+        ],
+        [
+          5.23,
+          627900416,
+          389283840,
+          2
+        ],
+        [
+          5.331,
+          301367296,
+          301367296,
+          1
+        ]
+      ]
+    }
+  ],
+  "productionUnchanged": true
+}

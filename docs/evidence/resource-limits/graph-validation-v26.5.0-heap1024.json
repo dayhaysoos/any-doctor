@@ -1,0 +1,696 @@
+{
+  "createdAt": "2026-10-18T00:46:23.805629+00:00",
+  "suite": "graph-validation",
+  "head": "1711d819be3b6fdbfb08e6734f76c71c28ab47ec",
+  "platform": "ProductName:\t\tmacOS\nProductVersion:\t\t26.6.2\nBuildVersion:\t\t25G83\n",
+  "arch": "arm64",
+  "node": "v26.5.0",
+  "machineMemoryBytes": 17179869184,
+  "guards": {
+    "parentOldSpaceMiB": 1024,
+    "sampledGroupRssMiB": 1536,
+    "sampleIntervalMs": 100,
+    "wallSecondsPerJob": 45,
+    "outputBytesPerStream": 1048576
+  },
+  "caveats": [
+    "Sampled summed RSS includes shared pages and can miss peaks; guard is not kernel enforcement.",
+    "Fresh processes per job; filesystem cache is warm after fixture creation; no cold-disk claim.",
+    "Parent old-space flag is a harness safeguard; doctor loader flags and limits are unchanged.",
+    "Only own source files and deterministic synthetic inputs; no secrets or unrelated repositories."
+  ],
+  "codeSha256": {
+    "src/doctor-tree.ts": "766312534207d4fbfa14d29baf64412a2c10b8bbc2598abffd8f119d532958a2",
+    "src/score.ts": "be3b87ae84f771071e4fa7f2b47c8521262253fffaae1c7d86fb43d5aa8d6b0a",
+    "src/function-structure.ts": "714c98cd713a458967a1a3228d9201a0c3e31bf6556ffc59adbf99ddaf783b66",
+    "src/recipe-definitions.ts": "3fe2542ea3e25c3b636edc42b1a03ee00f61ebdc58536a16f499d2a1f4c838d8",
+    "src/report.ts": "b7a0b367f9b7ec1286157fe9ef09c3e7feef47f38639dc7fc76ecb9c0bcd246e",
+    "src/identity.ts": "142637e5c4510c1f1503fc49b7d8b8a5eb642710ebb4e42ac5a1f13f4d92229d",
+    "src/search-host.ts": "7b95ebdc901340ca91c142e77cdaa0f4cc05679656566a31248a3345342e8256",
+    "src/spinner.ts": "a67bdc775ae4030ce41e74949301453c8393d8c03be33fd5de2f0b288e928d48",
+    "src/doctor-sandbox.ts": "d5ee7f1b832ccce2df02e2afe175b82885451a6d5921c9d48135c1b1e1703c92",
+    "src/contract.ts": "c2cd0f0b374858381ea01dead1cdaa0dd4f7302e783c9bb2d8ef3a5c0d0f3ad4",
+    "src/certify.ts": "c1b3a233e6c9134e00d0fade6ef6b66e86b5fbfebc26e634e81175b12d81c9c8",
+    "src/clipboard.ts": "e57c9f53b4d658eb0e48736e47c5e7f608c98f2929cf4a237243f09bb244f5e2",
+    "src/select.ts": "37f7b9b4c3639974dcc5d4fdd46d7cfd0ebd88a8d438a9baeb657a8ca61bd6b1",
+    "src/diff.ts": "60b5f0909d884c58eed2d31d3e96881c7d744945ab6a98dbb246fc508d6f54bc",
+    "src/gate.ts": "967a4ea6b26397d2d885846b1e9b737de75bd5c0a20198fb5246efcbe0c5cb23",
+    "src/scan-capture.ts": "aa24cea6ea0575632c963c1014058c444328218378ab82fca4d4df206f773c5d",
+    "src/cli.ts": "5256dc0d7fd570ffee5991c5913ce6443d58d0df21debdbf3f95194a468a6c44",
+    "src/authoring.ts": "adcb4bffb48ae400333c46a9e8c2e0a3576d6ad9ebc7f80dbf0256ff530a9162",
+    "src/capabilities.ts": "096efd1b14d64ead60b1a553186834bdc53598c3573645056b2da3760c97e95b",
+    "src/project-consumers.ts": "be18aaee83bb4addafbf940c16087fd79d115ee879bc1fb4d761e1abe4a8f030",
+    "src/engine.ts": "5379960636bf26170a6e2dbc3ceb22d964121a3a494eddcc719fda416aa3cd36",
+    "src/summary.ts": "be8342d2b5fb5b5118635127dc786c0ddf0d55b5b5ce405c42fe0b64b820a81d",
+    "src/doctor-loader.mts": "02a5fce7167789b66160d72d3b6b8ae66176418ebdbde0a4bb3aa5366b9913d0",
+    "src/dashboard.ts": "296f169af0c274ebbbf11dc66cd1eb2761c3fca3e88ad031f1b3dff37578b087",
+    "src/doctor-limits.ts": "0a964a531ae3dded474a491a53dfbaddbcde4ba1f120d8ff4302ee1077cfeff0",
+    "src/review.ts": "4e3610e1d54d2550fb682b0065f907b68ece52eb97b0fc1f332a628d10013c0c",
+    "src/palette.ts": "de73fb5701646c8434d96919817f5749fcd911ad20779841dffa7bba7a49f4c8",
+    "src/prompts.ts": "5eceac40c86656bc16178a534a3b05c2a2591a9d7b2a499360435c53a098249b",
+    "src/finding-state.ts": "e82f35046d59a641407545f691a5998796cd060099ffa145b64746b68528cf58",
+    "src/keys.ts": "178a01bb2d640e30140764c50428ff98befc51077b384ed249afafac58dd7e75",
+    "src/file-scope.ts": "b14160fb266a2c0a1f63561bd366f951393b249de1983a24b8830ae2c60285ca",
+    "src/discover.ts": "d296dbf0a164ddd82e746a2650b10dc2c13dea7f6e5731684a24d1d914fb1105",
+    "src/cohort.ts": "e90bfdde4ffc7fab1b4e37b484af193fb182b5fccd87a7353155164c903daa4f",
+    "src/sdk.ts": "533f9ce259aa1aa0b24addd7db36eb0bfbe9ab6dbf28c61c7af4e927c48bbfa8",
+    "src/call-structure.ts": "659110c94c7ed8c14fa05c6b4627cbb74e2bc06d13fb7bb5a5e1ce5e01b928ad",
+    "src/analysis.ts": "1b11f3274c46a24ae351c414c2467873f3cfb2b2d1df97c9a868a09f65dfafc6",
+    "src/tty.ts": "f8262f34f5fff0a7fdf4f123378f0e2d35e13bdc00a6f9151621ffcd6c68161a",
+    "src/runner.ts": "a24be7719b391bbf18f2c74f59d31cfee899cc554ad2a4e809471cfcd2ae20e6",
+    "src/semantic-query-parsers.ts": "a016fdc458570fb8e9961fb80d5d64a776d7ec382224e1669e032f52d33c3bab",
+    "src/fuzzy.ts": "6671f697d2d7d95f6acd0074208f8a39a85db3f4d3b710a08733ee331d97f2a0",
+    "src/picker.ts": "f43e920c118739cebbf63badec262c01cb9d44fd364828a4795034d68e0c5d78",
+    "src/mask.ts": "d28e15ef7f1440418cfe8832002e030b5e3cff043e065071b67f664f20b2eee7",
+    "src/analysis-host.ts": "23b1c28c0a567c19da9c8d0c13c45a26994d36e62072455c3e63cf5e1a0695df",
+    "src/doctor-sdk.ts": "f3b2926137dfca55396dfc2152d432eadb3bed15c28e0172a999eb519d46c29f",
+    "src/quickjs-memory-compat.ts": "2205b28563fb4b9ec63984d2715d15f4bf3875eecb40bb2ab3476a2ab2d43748",
+    "src/value-flow.ts": "5f094a42b0eb0050936b25f1cac4ea9b2698f7a9335063161c3aaa2adab85060",
+    "src/recipes/unhandled-value.ts": "dcdb824714ec68119a7caa19df66a4204fc2170087b383c30c136aa629841ef4",
+    "src/recipes/required-option.ts": "9696cfcbf2b1caf4011e7fcb3bdac1060b68a96b52bba13aceddbc2ed5b11576",
+    "src/recipes/types.ts": "f8db99f2e381bf2798a1df3ed3b0afdca34280181aef53f72b2a201b9ff68ee9",
+    "src/recipes/resource-without-release.ts": "f67ff3438202cbffe52e6223ca81f19d7d8b832a642f07788479b6563e213a06",
+    "src/recipes/support.ts": "947bda956615c218d7968628027beccfbcb12f8699946329811a191d5b5e809f",
+    "src/recipes/forbidden-call.ts": "a9fd26f5983fd789012291951b4d4f30f7626e8b29be90be3c7d78a616d68580",
+    "bin/file-scope.js": "b922a11ad361d3de817d3ce1aad71879d4d222223e055b4d00b92ddebe031cf5",
+    "bin/sdk.d.ts": "ac34356fece0b631fd1d3353e7a1adf1b78ea14e59995e30a9aafbc32f31359d",
+    "bin/discover.js": "0efc51166b4e7032fec935f45e2fd8ce4b67205fc45129f96d182ca12c4977a7",
+    "bin/summary.d.ts": "032c00bcf5ff6528c89db435df7d5c84dfbde02bfa3e0a0dec8abfa4198527f6",
+    "bin/diff.d.ts": "634fb5a10b628cc71db660672ccaa59fcbd9d1f359cc2ff057e1e92e78b86cd8",
+    "bin/certify.d.ts": "5490574b5d98ece97ea8bac46fba4d602a6e1f263e4c5cac9bb25fecd0de5b6a",
+    "bin/review.js": "3498614d6063119ffde262c77aa78ddd9bb596f607944d9f7a4310f440c2042f",
+    "bin/palette.js": "219f66beabbec81b675d923cbaff4c39f09d6c2e69cf3d54abea4e17772db33a",
+    "bin/function-structure.d.ts": "2aefae64f6faf94bf2805c12dceacdef2d5281e9701ac8327ec0b90139ba550e",
+    "bin/prompts.js": "38227a2909f720417474158afef2c7145ec7b11f0b6f8f2bb45a04b11343e20e",
+    "bin/tty.d.ts": "7011b880730e05e290ddf30d9bc6bb30e85a09ea34a04f73fb3fe51a61c54e87",
+    "bin/report.d.ts": "e215d7ba057ec85d9671cdda1385fe065b26786584dfaaf120df65c651af40a4",
+    "bin/finding-state.js": "5bdfd0b90d29442215e39c37351af9cce3972c88f3ac23ce03a483a9488e2ef7",
+    "bin/keys.js": "e3801d12a00c9c1f74b21c15de4d86805f0c5d389aceecf2b91b14789bbfbbef",
+    "bin/doctor-sandbox.d.ts": "571c3327fcc0b9e644db12ba9bf0873d5ed241744ffd2662ca70ff0f4b3f3fee",
+    "bin/capabilities.d.ts": "910f155dd9cc2adb2c8545c904eb90968384630ee4cd1cbe9910cbd63eb9c420",
+    "bin/semantic-query-parsers.js": "20b3108b84c073907797568d6e6290dcabb5f5d679ea05ddab2ff1d5c94e55e8",
+    "bin/runner.js": "ce0abcef09da03fe233c1045715b23814805112b2c34ab6c49c25a99ee4e68f0",
+    "bin/spinner.d.ts": "a10ea20bda52368b4b260a274379898195e40480b7f0798b6cd97642fc64bbd8",
+    "bin/discover.d.ts": "4ecd3e786096282f4807d0e0200917ae3ecab9ce95124bc40e58d86c8329aff0",
+    "bin/file-scope.d.ts": "2b83d4a7383ac53402cc24c4ac25fc301d86d790ae0d93f356b74849328c3a27",
+    "bin/picker.js": "fae5a3852c270802519678f3d2bf54dbb2786d09a657daed8f0b4e9963cd880c",
+    "bin/fuzzy.js": "778895a0221843bde12733112ec05d8372d8194b33abb6eee5be1e849db08805",
+    "bin/gate.d.ts": "7b8cfa4e4383a41a538c7381835df073f1f962d60145c120b94fc7f0c0d68837",
+    "bin/cohort.d.ts": "fb7a42b45088112322af8b8b2fe1d6b8dbe499806e8fa839c1a04160d5ca47b0",
+    "bin/doctor-tree.d.ts": "d9eaa2163d899c7c226708940db5f988024fd15e765b8da564dbac5d01aa927e",
+    "bin/mask.js": "8d7a95d085c47a25a575f7e5737067a76b6513ab0297ac78d8ddb0d76e94093a",
+    "bin/quickjs-memory-compat.d.ts": "3b419576f47d145304a9dce65a23a8f3d99771bfb3e0216057b6b720924688c0",
+    "bin/doctor-sdk.js": "2dc202678ad50920d801a9d8fb9291a9874b97d5e28ca3869ff51d218fff14d8",
+    "bin/analysis-host.js": "b44ce808a8fd8dd517e957b0c7b206f705101097b2fe854e8a9f59814fe4fffd",
+    "bin/quickjs-memory-compat.js": "d012dafd64fcf36c8f763e06ba55922b8683bead1c335422707007d32ab742b1",
+    "bin/score.d.ts": "15baa41dc83b59778afe0e8ce528c051b682bd729c4d3c97a8fcf92107fce5a2",
+    "bin/value-flow.js": "d1bac4ce4c3d889a6b2c6c8e52dc329ada002bbd7ce019ef3adf53e733971c7e",
+    "bin/finding-state.d.ts": "cdc88261884ea2167ca7ec9cfbad78222917a452eb8c5cb29be263f525c7719a",
+    "bin/doctor-loader.d.mts": "8e609bb71c20b858c77f0e9f90bb1319db8477b13f9f965f1a1e18524bf50881",
+    "bin/engine.d.ts": "938fefdccf29b4893ddf74720b688c8b0d23d2706467497e5b70d26a99cd51e7",
+    "bin/cli.d.ts": "ec9a8eb77abf1e6428bffb29b9882c94bc7d7a641e32ece090d2cc2c88743970",
+    "bin/doctor-limits.d.ts": "46ed4f88e3fbab613f86c8fb44ba4f923356081a5dc7f114a2521241c29b5359",
+    "bin/cohort.js": "db87379e50513cae3a70dd41fc2da036eea109310c14ff629874056600c7504a",
+    "bin/semantic-query-parsers.d.ts": "b6cf5d2ec06ea367ea27c737efe90fef28e3a51a02353e3e10a1ef31e5968bdc",
+    "bin/sdk.js": "6a602e7c50a789b471d7a3d4022468625e61dc248f076b3b08587afce5ee48ed",
+    "bin/authoring.d.ts": "60f4b46a5d53ffd64c433e5985ba989f07d13a3fe0f2d1bb05fa6147d126b939",
+    "bin/call-structure.js": "dbad0dac260f1e27fd88b28befc496ddf917c6951b0a88a1669c1a2ce2431858",
+    "bin/analysis.js": "ccf41de3bc5e5e94dd760370ca0fbf906d64633b4e9d96419f5f85c6579340cb",
+    "bin/tty.js": "09d16b200da1dd8db308996b1a15f89abab4db460e0a239928996081ac1d6b82",
+    "bin/recipe-definitions.d.ts": "9632bcf4323e7a0093b8bc0fdcb5331698b119ffec3614a4dbcca627accd9343",
+    "bin/spinner.js": "90abf1cd7d0416ceb33b289a7d6b6fece22ab675dde3227e7f8cda79a7b92253",
+    "bin/palette.d.ts": "4eb4bfd3f5c40a3ac2573d42b3b5fc44016f9e47d4fd17deda2ea55991d87b92",
+    "bin/contract.js": "1a067b81c97fa039019db6de743e4b586bff03c3e2e6bc9821e8ddcccabc648e",
+    "bin/doctor-sandbox.js": "2f8ef71e4264f4f60f8e9a857431aa5aa68b6f16e32e7feb5956348ddd2eeed1",
+    "bin/certify.js": "4218663ef6389c9587f2948c9289511cbecf2e2e7cade26d7ebbfb037689c7aa",
+    "bin/value-flow.d.ts": "8dd1336defb7f1c2c6657fdc902f593c4f2fe69ca93058d11754160c236fc96a",
+    "bin/dashboard.d.ts": "fabe5ad1e2ba6db82038f6c7649d7e0e066fe6430e639dd0b71c3c5cb609d84a",
+    "bin/clipboard.js": "3a03c480a4bdc09635e39374a7761b3b2411544e374271241bccf0a125b77386",
+    "bin/project-consumers.d.ts": "cc4a64ca383a714443b288e3aa666d04fc49a67ff556c8693509dc13326c4015",
+    "bin/clipboard.d.ts": "b01ae9202a8422b20b05a3219f844610af55951a6a4d29d41dbfbdf238c82bbb",
+    "bin/runner.d.ts": "ee8dd824bc94e091cdf92f6d4eb1b248245e66cb0053a76e2080792c069775a4",
+    "bin/identity.d.ts": "c4e56f75eea6066b70234443bf700ff7c7dc7d01f6c3a0fb3eadc1667b06bd8f",
+    "bin/select.js": "b6581304918b86c7be9d3844a56802826ce58f52fb7d20b14dc4cfef6bafceae",
+    "bin/keys.d.ts": "4f10f70efd0ad46081b2884336f38250351ae3bab42158fe8651cf1d4d782859",
+    "bin/mask.d.ts": "1282c43ae83a2298d2c18520e9b9eb7613b92ff786bb54715e21c1a47ea3ddd2",
+    "bin/prompts.d.ts": "3e7cc4749359742b048881fdb599d9d1bce0bb3cfbbd03c9bf7a55ee70a29815",
+    "bin/doctor-tree.js": "55e5ac8786eb330850c2348e4f6e3bcc2985d39e29761204b34a06aa036446fa",
+    "bin/score.js": "7568c1bc683ffebc374f253325009437f01596e504b0095f43311f450599bfdc",
+    "bin/function-structure.js": "589f61958410d150032522e0f6dd90f61d2ec594a971b9135fb89a95d82600dd",
+    "bin/recipe-definitions.js": "f71495be8f9e58c9e9b4b11850bd737bb8930678cf6ba62cdf5cd9f5dddc33cf",
+    "bin/report.js": "584f796e2913fc587622853a4515e3fa89c2ecadfd70871fbf75716ec92a6642",
+    "bin/identity.js": "12a1c67b9a8ddef5d51e930431bdf1e58a018ca43201a9891e8508abb2e8ee20",
+    "bin/search-host.js": "4a0227ccad75f0b7613b57a70ac07e24058c509270ffe8090e633c5269ba1842",
+    "bin/picker.d.ts": "1f6350b85b36c113f982e9edad9b9715bd45c790fbc02ec0b71cb1a8f8b4f06e",
+    "bin/fuzzy.d.ts": "05e16571d64ca59668ebf09a73437d62954c85d649c57dc1e39c7a68b2779389",
+    "bin/authoring.js": "997c271dc70fff47b2de8bf3077f117cbc8bc6a0eadff5fddd30b0b235be9c23",
+    "bin/cli.js": "e05e69b262ec0260f4d6e007417f0a9294a0251e4b496dcaa200b0396b798cdf",
+    "bin/capabilities.js": "ddc25cbd1f1c7cbb22c797284359e7d52133917161e7cdfa20c8d0d58e4364b9",
+    "bin/analysis.d.ts": "f55a189d891198406aee769f6db2a7a078b954c2f9d80952acdde0d8063dc532",
+    "bin/engine.js": "a8f48e4410fe4616b6c31e9bcb74a6285414e849fdd05cc66c0f2fd93077554a",
+    "bin/project-consumers.js": "e5d8c211ac0a600a774b00a37659f20a09d9f1ae0df05746bfc85f85aae19179",
+    "bin/summary.js": "4e5d26af5d3c266f25f5213dd8f13bc95d725bec6ccba03849cce540010c16ce",
+    "bin/doctor-loader.mjs": "869cc837f4a9a7de8e65bcaf67cde60d7c5b4ecef09fd753bc10cb68c221a31d",
+    "bin/review.d.ts": "cf7e6e28cc33bc212b55d7cd2197e0690af245617df12c762df56ee5a897b1a0",
+    "bin/dashboard.js": "bf44a577b255691be237756003784311366a57ec71741a693bdf310f5a33bce0",
+    "bin/search-host.d.ts": "87ce7d6b9f4273f2b46e2f89de56d53c8f30f67477af4150a74063e0c6bc24ee",
+    "bin/scan-capture.d.ts": "4836a34bfa2fcbbf07ea7f28a90646dcc2c8283dcdc5463376408e0ac21701d8",
+    "bin/doctor-limits.js": "3b6afb9079ee3b712c0bcfc27669aaa1ef06daedb7e8a325a6d20daa1c1e1c5d",
+    "bin/call-structure.d.ts": "f53cd5e2c31f78cbd3e82cc3cc5322ebbb73b99c1fc2805f5d11c08caebe0ba1",
+    "bin/diff.js": "971c4ab7de4a80b4bbdef2f72e57fc34815dd007e33ab5192569aaf282bbae4c",
+    "bin/analysis-host.d.ts": "0b1be27237ab0338c40b6c1084ebc2de4a5b6082678ab875551fbfc870604a5c",
+    "bin/gate.js": "5a3a63e50468461beb0c94fbc74def8372609995a03cfc28b40218c4effa5a93",
+    "bin/contract.d.ts": "2905f57fa93c23b028d379a7a029c5cd1c1d30000037cba9f0e61e062110f3cd",
+    "bin/select.d.ts": "8312d44d6d78557e97c2435239661e50b06e65aed8cc3d4d523325d633aa58ab",
+    "bin/scan-capture.js": "525e53cf6c62bda93cb75500761a8036b36ed8f9599151605233dfd307b67a7d",
+    "bin/doctor-sdk.d.ts": "6fbb8db343545d8bc00704c8d5dcdf08771af79124621e3a2fd16fbc91a2ed67",
+    "bin/recipes/resource-without-release.d.ts": "4ad0e1dedcc0e1277fce9c4c9c5668b390066331031ca55c8d5984a0b9191665",
+    "bin/recipes/required-option.d.ts": "56c6865e66de2d9e5110aade08c67fcde5a87f9990833e078cd7ddb85702437b",
+    "bin/recipes/resource-without-release.js": "30aa378bf9530ad456c0d6e130d2fa6630a79ecb8f08e0530e7f740608e2e0a2",
+    "bin/recipes/types.js": "8e609bb71c20b858c77f0e9f90bb1319db8477b13f9f965f1a1e18524bf50881",
+    "bin/recipes/types.d.ts": "7df0a19ae3260f777a77b56d4a91771caf929110137ee956dcf3453ecda443b1",
+    "bin/recipes/forbidden-call.js": "4e58ca07ba8297e427ba9f01b7d38d8827ed42cbbc2713021197c3f470e04661",
+    "bin/recipes/support.js": "2f211b4ff90dd99cf18a35d370c0ce3854a9f2a21433861677f19f0fb23d158a",
+    "bin/recipes/unhandled-value.js": "3e464834c37674dd46d645b31697321c2c8ad45802900444f0c9cda2dfe7a87d",
+    "bin/recipes/forbidden-call.d.ts": "c49fe852f6b44d054b3377ba29e13df6e0b123051d3e4559f53792f747ee1a03",
+    "bin/recipes/support.d.ts": "58810e7fb73b18fd5384cb433fdc07684fc88f7c195c8df1935e380fbb377727",
+    "bin/recipes/required-option.js": "2efba166da1df0b91e8bb399e639cdf6f032394df64d54825a762a349be43703",
+    "bin/recipes/unhandled-value.d.ts": "2dea576b4857f602fd67695e4e82ac1c9a2f02805375dee9437cd7999a3609d5",
+    "doctors/slop.fixtures.mjs": "3a95c7eb56e1b0b579b4a2a86b209b66f2f6301291ea80e81e052ea1c368ffea",
+    "doctors/openrouter.fixtures.mjs": "8ecf40f8c4da5ab7b3638d813040d2b3676e8f469f20738c4e6381c3f531844f",
+    "doctors/openrouter.mjs": "133fa392612651d0b87885d19966dadc817ab0c2d3cbf98d5500fde40a05f2a5",
+    "doctors/deepgram.fixtures.mjs": "fc1a49acd7680882e13b8aecf00df955df9c05ede51a318ea72cfff0d0df1aaa",
+    "doctors/convex.fixtures.mjs": "fe646c2cdb6cfe29e5bde891956e38189b9058f4470e287ef5836df09d1d9f11",
+    "doctors/convex.mjs": "405d9dc373ca5d0134bf3c2757d3b4428d7da366d6e2712c63355077945090b7",
+    "doctors/slop.mjs": "eb6688acaec1484361a377efeb62809821cb8b95b31fb0c0ee420ed56c2a29d3",
+    "doctors/async.mjs": "1f6ea407b4783bc1f886ca4b689ee6286c05123f6cfe354dee6f7b7ee6db60ca",
+    "doctors/AGENTS.md": "c44b52e4e39121e701b3bc59313edc91be44876fa818fa44c6a4deeb4c1043b9",
+    "doctors/effect-v4-kitlangton.mjs": "b9956cfad32d8b9d133f5a83091cac85fb3737772555594c05e037b4464fc9b1",
+    "doctors/async.fixtures.mjs": "33b7a63e8b564ee4d3e9d8a46e8ef2842927383cf8493968b07a1c9c54d2d89a",
+    "doctors/deepgram.mjs": "53c7c3c7e7cf9c6253c18c2ad6692f54099d1d7b9d697a8383cbc0e2e71e03a9",
+    "doctors/effect-v4-kitlangton.fixtures.mjs": "342d4a7d3c9d93e9ccd4ba8f6912606eb1fb8f883c894b53aac85081238fc79e",
+    "package.json": "1da01b2ccbe906d977751f8c0461765378783c475ba97a3ef5bd1f5dfb926258",
+    "package-lock.json": "df1ac7317c5092c52c58d9317c4b4e7857945f340b964c918e4e819ab717f0bb",
+    "test/fixtures/bundled-node-baseline.json": "272c3d90d5d15c43519af970fee2b255195efdb01ff13582e95deb69235aa184"
+  },
+  "dependencies": {
+    "effect": "4.0.0-rc.112",
+    "typescript": "5.9.3",
+    "quickjs-emscripten": "0.32.0",
+    "@ast-grep/cli": "0.45.3",
+    "oxc-parser": "0.149.0"
+  },
+  "runs": [
+    {
+      "id": "graph-10000-0",
+      "kind": "graph",
+      "repeat": 0,
+      "sourceFiles": 10000,
+      "sourceBytes": 347843,
+      "node": "/Users/nickdejesus/.nvm/versions/node/v26.5.0/bin/node",
+      "parallel": false,
+      "wallMs": 3233.1,
+      "exit": 0,
+      "stop": null,
+      "peaks": {
+        "groupRssBytes": 1084227584,
+        "parentRssBytes": 884178944,
+        "childRssBytes": 200212480,
+        "processCount": 2
+      },
+      "result": {
+        "results": [
+          {
+            "name": "graph.mjs",
+            "ok": true,
+            "files": 10000,
+            "findings": 1,
+            "findingsSha256": "bfba8a39d98fc43d4b92078e571378ce293b6dd62f1b8dbd1a0d4746288ca807",
+            "runnerMs": 2711,
+            "graphSourceBytes": 347843,
+            "graphIssues": 0,
+            "measurement": {
+              "count": 10000,
+              "crossFileEdge": true
+            },
+            "correct": true
+          }
+        ],
+        "wallMs": 2890.586875,
+        "maxHeartbeatGapMs": 1668.270084,
+        "beats": 24,
+        "node": "v26.5.0",
+        "memoryAtEnd": {
+          "rss": 884195328,
+          "heapTotal": 712589312,
+          "heapUsed": 642164208,
+          "external": 23621228,
+          "arrayBuffers": 1447363
+        }
+      },
+      "stderr": "",
+      "remainingProcessesBeforeCleanup": 0,
+      "remainingProcessesAfterCleanup": 0,
+      "samples": [
+        [
+          0.003,
+          688128,
+          688128,
+          1
+        ],
+        [
+          0.106,
+          93208576,
+          93208576,
+          1
+        ],
+        [
+          0.212,
+          158957568,
+          158957568,
+          1
+        ],
+        [
+          0.314,
+          173424640,
+          172752896,
+          2
+        ],
+        [
+          0.416,
+          263143424,
+          172769280,
+          2
+        ],
+        [
+          0.521,
+          291684352,
+          185434112,
+          2
+        ],
+        [
+          0.624,
+          303185920,
+          196935680,
+          2
+        ],
+        [
+          0.729,
+          303513600,
+          197263360,
+          2
+        ],
+        [
+          0.833,
+          342081536,
+          235831296,
+          2
+        ],
+        [
+          0.937,
+          423182336,
+          316932096,
+          2
+        ],
+        [
+          1.039,
+          477216768,
+          370966528,
+          2
+        ],
+        [
+          1.144,
+          536920064,
+          430669824,
+          2
+        ],
+        [
+          1.248,
+          624279552,
+          518029312,
+          2
+        ],
+        [
+          1.352,
+          672219136,
+          565968896,
+          2
+        ],
+        [
+          1.457,
+          751190016,
+          644939776,
+          2
+        ],
+        [
+          1.56,
+          837238784,
+          730988544,
+          2
+        ],
+        [
+          1.663,
+          891650048,
+          785399808,
+          2
+        ],
+        [
+          1.769,
+          891797504,
+          785547264,
+          2
+        ],
+        [
+          1.874,
+          892944384,
+          786694144,
+          2
+        ],
+        [
+          1.978,
+          971620352,
+          865370112,
+          2
+        ],
+        [
+          2.082,
+          976027648,
+          869777408,
+          2
+        ],
+        [
+          2.183,
+          1034649600,
+          884015104,
+          2
+        ],
+        [
+          2.287,
+          1061044224,
+          884015104,
+          2
+        ],
+        [
+          2.393,
+          1077084160,
+          884015104,
+          2
+        ],
+        [
+          2.497,
+          1078738944,
+          884015104,
+          2
+        ],
+        [
+          2.6,
+          1081245696,
+          884015104,
+          2
+        ],
+        [
+          2.703,
+          1083228160,
+          884015104,
+          2
+        ],
+        [
+          2.806,
+          1083310080,
+          884015104,
+          2
+        ],
+        [
+          2.909,
+          1083867136,
+          884015104,
+          2
+        ],
+        [
+          3.015,
+          1084227584,
+          884015104,
+          2
+        ],
+        [
+          3.121,
+          884178944,
+          884178944,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "graph-10000-1",
+      "kind": "graph",
+      "repeat": 1,
+      "sourceFiles": 10000,
+      "sourceBytes": 347843,
+      "node": "/Users/nickdejesus/.nvm/versions/node/v26.5.0/bin/node",
+      "parallel": false,
+      "wallMs": 3523.2,
+      "exit": 0,
+      "stop": null,
+      "peaks": {
+        "groupRssBytes": 1029996544,
+        "parentRssBytes": 870400000,
+        "childRssBytes": 186990592,
+        "processCount": 2
+      },
+      "result": {
+        "results": [
+          {
+            "name": "graph.mjs",
+            "ok": true,
+            "files": 10000,
+            "findings": 1,
+            "findingsSha256": "bfba8a39d98fc43d4b92078e571378ce293b6dd62f1b8dbd1a0d4746288ca807",
+            "runnerMs": 2991,
+            "graphSourceBytes": 347843,
+            "graphIssues": 0,
+            "measurement": {
+              "count": 10000,
+              "crossFileEdge": true
+            },
+            "correct": true
+          }
+        ],
+        "wallMs": 3169.405916,
+        "maxHeartbeatGapMs": 1808.9250420000003,
+        "beats": 27,
+        "node": "v26.5.0",
+        "memoryAtEnd": {
+          "rss": 793116672,
+          "heapTotal": 713113600,
+          "heapUsed": 642643720,
+          "external": 23621235,
+          "arrayBuffers": 1447370
+        }
+      },
+      "stderr": "",
+      "remainingProcessesBeforeCleanup": 0,
+      "remainingProcessesAfterCleanup": 0,
+      "samples": [
+        [
+          0.003,
+          573440,
+          573440,
+          1
+        ],
+        [
+          0.107,
+          91275264,
+          91275264,
+          1
+        ],
+        [
+          0.212,
+          159023104,
+          159023104,
+          1
+        ],
+        [
+          0.315,
+          172720128,
+          172490752,
+          2
+        ],
+        [
+          0.42,
+          263143424,
+          172490752,
+          2
+        ],
+        [
+          0.521,
+          290766848,
+          184664064,
+          2
+        ],
+        [
+          0.626,
+          302317568,
+          196214784,
+          2
+        ],
+        [
+          0.729,
+          302923776,
+          196820992,
+          2
+        ],
+        [
+          0.833,
+          303939584,
+          197836800,
+          2
+        ],
+        [
+          0.945,
+          371671040,
+          265568256,
+          2
+        ],
+        [
+          1.053,
+          466272256,
+          360169472,
+          2
+        ],
+        [
+          1.16,
+          526516224,
+          420413440,
+          2
+        ],
+        [
+          1.265,
+          613531648,
+          507428864,
+          2
+        ],
+        [
+          1.37,
+          635289600,
+          529186816,
+          2
+        ],
+        [
+          1.473,
+          673218560,
+          567115776,
+          2
+        ],
+        [
+          1.579,
+          760987648,
+          654884864,
+          2
+        ],
+        [
+          1.683,
+          848756736,
+          742653952,
+          2
+        ],
+        [
+          1.789,
+          892223488,
+          786120704,
+          2
+        ],
+        [
+          1.902,
+          892239872,
+          786137088,
+          2
+        ],
+        [
+          2.011,
+          897662976,
+          791560192,
+          2
+        ],
+        [
+          2.117,
+          972554240,
+          866451456,
+          2
+        ],
+        [
+          2.223,
+          976502784,
+          870400000,
+          2
+        ],
+        [
+          2.343,
+          1000538112,
+          860110848,
+          2
+        ],
+        [
+          2.446,
+          1029996544,
+          860110848,
+          2
+        ],
+        [
+          2.549,
+          995819520,
+          815923200,
+          2
+        ],
+        [
+          2.659,
+          999620608,
+          815906816,
+          2
+        ],
+        [
+          2.765,
+          1001111552,
+          815906816,
+          2
+        ],
+        [
+          2.87,
+          1002799104,
+          815808512,
+          2
+        ],
+        [
+          2.975,
+          982466560,
+          799490048,
+          2
+        ],
+        [
+          3.082,
+          977944576,
+          794329088,
+          2
+        ],
+        [
+          3.201,
+          978010112,
+          794329088,
+          2
+        ],
+        [
+          3.306,
+          978534400,
+          794329088,
+          2
+        ],
+        [
+          3.418,
+          793083904,
+          793083904,
+          1
+        ]
+      ]
+    }
+  ],
+  "productionUnchanged": true
+}
