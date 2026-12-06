@@ -11,6 +11,7 @@ export interface AnalysisConfig {
     generated: string[];
     entryPoints: string[];
 }
+export declare function relativePath(from: string, to: string): string;
 export declare const SOURCE_EXTENSIONS: readonly string[];
 export declare function isSourceExtension(extension: unknown): boolean;
 export declare function inDiagnosticScope(role: FileRole, includeTests: boolean): boolean;

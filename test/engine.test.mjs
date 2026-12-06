@@ -51,7 +51,10 @@ test("engine: a #!-shim never shadows the native platform binary (--ignore-scrip
       .find((d) => d.startsWith("cli-"));
     assert.ok(platformDir, "a platform package is installed in this repo");
     const native = path.join(dir, "native");
-    fs.copyFileSync(path.join(REPO, "node_modules", "@ast-grep", platformDir, "ast-grep"), native);
+    // The platform package names its binary ast-grep, or ast-grep.exe on Windows.
+    const binary = ["ast-grep", "ast-grep.exe"].map((name) => path.join(REPO, "node_modules", "@ast-grep", platformDir, name)).find((file) => fs.existsSync(file));
+    assert.ok(binary, "the platform package holds a native binary");
+    fs.copyFileSync(binary, native);
     fs.chmodSync(native, 0o755);
 
     assert.equal(pickNativeBinary([shim, native]), native,

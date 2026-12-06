@@ -10,7 +10,7 @@ import { analysisStatus } from "./analysis.js";
 import { unsafeRefusalLine } from "./report.js";
 import { acquireAnalysis } from "./analysis-supervisor.js";
 import { StringDecoder } from "node:string_decoder";
-import { DOCTOR_LIMITS as LIMITS, quickjsEnvironment, readBoundedFile } from "./doctor-limits.js";
+import { CHILD_CWD, DOCTOR_LIMITS as LIMITS, quickjsEnvironment, readBoundedFile } from "./doctor-limits.js";
 
 // The Runner: the single owner of the doctor-loader protocol. Everything
 // that executes a doctor program — run, verify, meta, count — crosses this
@@ -116,7 +116,7 @@ export interface LoaderOutput {
 // gate on the same answer the runner uses — no copied probes.
 export function supportsPermissionModel(): Promise<boolean> {
   return (probe ??= new Promise<boolean>((resolve) => {
-    const child = spawn(process.execPath, ["--permission", "-e", "0"], { stdio: "ignore", env: quickjsEnvironment() });
+    const child = spawn(process.execPath, ["--permission", "-e", "0"], { stdio: "ignore", env: quickjsEnvironment(), cwd: CHILD_CWD });
     child.on("error", () => resolve(false));
     child.on("close", (code) => resolve(code === 0));
   }));
@@ -159,6 +159,7 @@ function spawnLoader(programPath: string, mode: Mode, timeoutMs: number, nodeFla
     stdio: ["pipe", "pipe", "pipe", "pipe"],
     timeout: timeoutMs,
     env: quickjsEnvironment(),
+    cwd: CHILD_CWD,
   });
   return collectLoaderOutput(child, mode, signal);
 }

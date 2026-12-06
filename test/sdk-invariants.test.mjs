@@ -3,14 +3,14 @@ import test from 'node:test';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import {fileURLToPath} from 'node:url';
+import {fileURLToPath,pathToFileURL} from 'node:url';
 import {spawnSync} from 'node:child_process';
 const root=process.env.DOCTOR_CANDIDATE_ROOT??fileURLToPath(new URL('../',import.meta.url));
-const {dashboardFrame}=await import(path.join(root,'bin/dashboard.js'));
-const {deriveSummary}=await import(path.join(root,'bin/summary.js'));
-const {buildTree}=await import(path.join(root,'bin/doctor-tree.js'));
-const {narrowedCheckIds,checkAnalysisNeeds,recipeAnalysisNeeds}=await import(path.join(root,'bin/contract.js'));
-const {RECIPE_DEFINITIONS}=await import(path.join(root,'bin/recipe-definitions.js'));
+const {dashboardFrame}=await import(pathToFileURL(path.join(root,'bin/dashboard.js')).href);
+const {deriveSummary}=await import(pathToFileURL(path.join(root,'bin/summary.js')).href);
+const {buildTree}=await import(pathToFileURL(path.join(root,'bin/doctor-tree.js')).href);
+const {narrowedCheckIds,checkAnalysisNeeds,recipeAnalysisNeeds}=await import(pathToFileURL(path.join(root,'bin/contract.js')).href);
+const {RECIPE_DEFINITIONS}=await import(pathToFileURL(path.join(root,'bin/recipe-definitions.js')).href);
 const {meta}=await import('../fixtures/doctor-sdk-recipe-only.mjs');
 
 test('recipe declaration implies runtime and certification analysis needs',()=>{
@@ -62,7 +62,7 @@ test('canonical recipe definitions are locally complete and own unique host kind
  }
 });
 test('recipe-only metadata skips analysis-on profiles when the host channel is unavailable',async()=>{
- const {certify}=await import(path.join(root,'bin/certify.js'));
+ const {certify}=await import(pathToFileURL(path.join(root,'bin/certify.js')).href);
  const mod=await import('../fixtures/doctor-sdk-recipe-only.mjs');
  const rows=(await certify(mod,[])).filter(row=>row.name.startsWith('challenge profile:'));
  assert.equal(rows.length,6);assert.equal(rows.filter(row=>row.skipped).length,5);
@@ -71,7 +71,7 @@ test('recipe-only metadata skips analysis-on profiles when the host channel is u
 
 
 test('recipe-only location coverage skips without an analysis host',async()=>{
- const {certify}=await import(path.join(root,'bin/certify.js'));
+ const {certify}=await import(pathToFileURL(path.join(root,'bin/certify.js')).href);
  const mod=await import('../fixtures/doctor-sdk-recipe-only.mjs');
  const {fixtures}=await import('../fixtures/doctor-sdk-recipe-only.fixtures.mjs');
  const rows=await certify(mod,fixtures);
@@ -98,7 +98,7 @@ test('analysis-off author fixture cannot witness recipe-implied location coverag
 });
 
 test('all maintained analysis-on profiles explicitly classify semantic coverage',async()=>{
- const {challengeProfileFixtures}=await import(path.join(root,'bin/certify.js'));
+ const {challengeProfileFixtures}=await import(pathToFileURL(path.join(root,'bin/certify.js')).href);
  const expected={
   'forbidden-call':['complete','complete','complete','complete','complete','narrowed','complete'],
   'unhandled-value':['complete','complete','complete','narrowed','complete'],
@@ -106,7 +106,7 @@ test('all maintained analysis-on profiles explicitly classify semantic coverage'
   'resource-without-release':['complete','complete','complete','complete','complete','narrowed','complete'],
  };
  for(const file of ['doctors/async.mjs','fixtures/doctor-sdk-reference.mjs']){
-  const {meta}=await import(path.join(root,file));
+  const {meta}=await import(pathToFileURL(path.join(root,file)).href);
   for(const check of meta.checks){
    const actual=challengeProfileFixtures(check).filter(f=>f.analysis!=='off').map(f=>f.expectedSemantic);
    const maintained=expected[check.recipe.name];
@@ -117,7 +117,7 @@ test('all maintained analysis-on profiles explicitly classify semantic coverage'
 });
 
 test('resource recipe profiles exercise every declared identity and release form',async()=>{
- const {challengeProfileFixtures}=await import(path.join(root,'bin/certify.js'));
+ const {challengeProfileFixtures}=await import(pathToFileURL(path.join(root,'bin/certify.js')).href);
  const check={
   id:'interval-cleanup',severity:'warning',reportingUnit:'occurrence',
   recipe:{name:'resource-without-release',query:{
@@ -139,7 +139,7 @@ test('resource recipe profiles exercise every declared identity and release form
 });
 
 test('all identity-based recipe families exercise additional declared identities',async()=>{
- const {challengeProfileFixtures}=await import(path.join(root,'bin/certify.js'));
+ const {challengeProfileFixtures}=await import(pathToFileURL(path.join(root,'bin/certify.js')).href);
  const checks=[
   {id:'forbidden',recipe:{name:'forbidden-call',query:{target:{globals:['process.exit','Deno.exit']}}}},
   {id:'option',recipe:{name:'required-or-recommended-option',query:{call:{imports:[{source:'client',names:['request','*.request']}]},option:{option:'signal',sources:['RequestInit']}}}},

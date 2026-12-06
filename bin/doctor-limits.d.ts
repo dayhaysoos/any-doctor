@@ -27,6 +27,7 @@ export declare const DOCTOR_LIMITS: Readonly<{
 export declare class DoctorLimit extends Error {
     constructor(resource: string);
 }
+export declare const CHILD_CWD: string;
 export declare function quickjsEnvironment(parent?: NodeJS.ProcessEnv): NodeJS.ProcessEnv;
 export declare function readBoundedFile(file: string, maxBytes: number): string;
 export declare class DoctorWorkBudget {

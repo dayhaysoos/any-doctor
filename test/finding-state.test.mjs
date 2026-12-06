@@ -161,7 +161,10 @@ test("decisions: an interrupted write leaves the original intact (atomicity)", (
   assert.equal(mem.get(decisionsPath(dir)), before, "the failed write changed nothing on record");
 });
 
-test("decisions: a present-but-unreadable file refuses loudly and is never replaced", () => {
+test("decisions: a present-but-unreadable file refuses loudly and is never replaced", {
+  // chmod cannot take read permission away on Windows, so the file stays readable there.
+  skip: process.platform === "win32" ? "Windows has no read-permission bit for chmod to clear" : false,
+}, () => {
   const dir = tmpDir();
   fs.mkdirSync(path.dirname(decisionsPath(dir)), { recursive: true });
   fs.writeFileSync(decisionsPath(dir), JSON.stringify({ schema: 1, decisions: [] }));

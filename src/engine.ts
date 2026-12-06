@@ -4,6 +4,7 @@ import { spawnSync } from "child_process";
 import * as fs from "fs";
 import { createRequire } from "module";
 import * as path from "path";
+import { relativePath } from "./file-scope.js";
 import { fileURLToPath } from "url";
 import type { Capture, Match, NamedRuleQuery, RuleQuery } from "./contract.js";
 
@@ -256,8 +257,7 @@ function toSgRule(query: RuleQuery): Record<string, unknown> {
 // the source inventory name files root-relative with forward slashes; this
 // is the one place that conversion happens.
 function matchFile(file: string, root: string): string {
-  const relative = path.isAbsolute(file) ? path.relative(root, file) : file;
-  return relative.split(path.sep).join("/");
+  return path.isAbsolute(file) ? relativePath(root, file) : file.split(path.sep).join("/");
 }
 
 // The engine's raw match becomes the doctor's Match: extent and captures

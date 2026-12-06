@@ -4,18 +4,18 @@ import { EventEmitter } from "node:events";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 const candidate=process.env.DOCTOR_CANDIDATE_ROOT ?? fileURLToPath(new URL("../", import.meta.url));
 
 // The clipboard is injected via deps in runDashboardOn tests, keeping them
 // deterministic and spawn-free.
-const { buildListRows, scoreBar, runDashboardOn, dashboardFrame } = await import(`${candidate}/bin/dashboard.js`);
-const { buildTree } = await import(`${candidate}/bin/doctor-tree.js`);
-const { reviewOf } = await import(`${candidate}/bin/review.js`);
-const { encodeDecisionKey } = await import(`${candidate}/bin/finding-state.js`);
-const { captureScan } = await import(`${candidate}/bin/scan-capture.js`);
-const deriveSummaryOf = (await import(`${candidate}/bin/summary.js`)).deriveSummary;
+const { buildListRows, scoreBar, runDashboardOn, dashboardFrame } = await import(pathToFileURL(path.join(candidate, "bin/dashboard.js")).href);
+const { buildTree } = await import(pathToFileURL(path.join(candidate, "bin/doctor-tree.js")).href);
+const { reviewOf } = await import(pathToFileURL(path.join(candidate, "bin/review.js")).href);
+const { encodeDecisionKey } = await import(pathToFileURL(path.join(candidate, "bin/finding-state.js")).href);
+const { captureScan } = await import(pathToFileURL(path.join(candidate, "bin/scan-capture.js")).href);
+const deriveSummaryOf = (await import(pathToFileURL(path.join(candidate, "bin/summary.js")).href)).deriveSummary;
 import { terminalCells, plainSgr } from "./support/terminal-cells.mjs";
 const widthMeasurements = [];
 // TTY paint controls move/clear the cursor; preserve SGR color for the independent cell oracle.
@@ -35,11 +35,11 @@ function assertFrameFits(frame, {cols, rows, label, useColor}) {
 after(() => {
   if (process.env.DASHBOARD_WIDTH_EVIDENCE) fs.writeFileSync(process.env.DASHBOARD_WIDTH_EVIDENCE, JSON.stringify(widthMeasurements, null, 2)+'\n');
 });
-const { doctorDigests } = await import(`${candidate}/bin/identity.js`);
+const { doctorDigests } = await import(pathToFileURL(path.join(candidate, "bin/identity.js")).href);
 const provOf = (doctorId, programText) => ({ revisions: new Map(), programDigests: new Map([[doctorId, doctorDigests([{ id: doctorId, programPath: "/fixture" }], () => programText)[0].digest]]) });
 
 
-const { deriveSummary } = await import(`${candidate}/bin/summary.js`);
+const { deriveSummary } = await import(pathToFileURL(path.join(candidate, "bin/summary.js")).href);
 // The tree consumes the Summary's check buckets; tests build them the way
 // production does — through the one derivation.
 const gcOf = (groups) => deriveSummary({ groups, crashed: [], skippedUnsafe: [], doctorPaths: new Map(), fileCount: 0, durationMs: 0, targetDir: "." }).groupChecks;
@@ -71,7 +71,7 @@ const groups = [
 ];
 
 test("buildListRows: multi-doctor frames render collapsible doctor rows", async () => {
-  const { initialExpanded } = await import(`${candidate}/bin/doctor-tree.js`);
+  const { initialExpanded } = await import(pathToFileURL(path.join(candidate, "bin/doctor-tree.js")).href);
   const gc = gcOf(groups);
   const expanded = initialExpanded(buildTree(gc, 10));
   assert.ok(expanded.has("stripe-doctor"), "the error-carrying top doctor opens on entry");
@@ -277,8 +277,8 @@ const multiGroups = [{
 }];
 
 test("tree: checks render as severity-ordered rows; errors start expanded, warnings collapsed", async () => {
-  const { buildListRows } = await import(`${candidate}/bin/dashboard.js`);
-  const { initialExpanded } = await import(`${candidate}/bin/doctor-tree.js`);
+  const { buildListRows } = await import(pathToFileURL(path.join(candidate, "bin/dashboard.js")).href);
+  const { initialExpanded } = await import(pathToFileURL(path.join(candidate, "bin/doctor-tree.js")).href);
   const gc = gcOf(multiGroups);
   const expanded = initialExpanded(buildTree(gc, 10));
   assert.deepEqual([...expanded], ["multi-doctor/bad-error"], "only the error check opens on entry");
@@ -293,8 +293,8 @@ test("tree: checks render as severity-ordered rows; errors start expanded, warni
 });
 
 test("tree: expanding a warning check reveals its instances in the frame", async () => {
-  const { dashboardFrame } = await import(`${candidate}/bin/dashboard.js`);
-  const { initialExpanded } = await import(`${candidate}/bin/doctor-tree.js`);
+  const { dashboardFrame } = await import(pathToFileURL(path.join(candidate, "bin/dashboard.js")).href);
+  const { initialExpanded } = await import(pathToFileURL(path.join(candidate, "bin/doctor-tree.js")).href);
   const gc = gcOf(multiGroups);
   const base = { tree: buildTree(gc, 10), selectedRow: 1, readKeys: new Set(), readSource: () => null, filesTotal: 1, durationMs: 5, useColor: false, cols: 120, rows: 34 };
   const closed = dashboardFrame({ ...base, expanded: initialExpanded(buildTree(gc, 10)) });
@@ -304,8 +304,8 @@ test("tree: expanding a warning check reveals its instances in the frame", async
 });
 
 test("tree: a check row's detail pane tells the check's story", async () => {
-  const { dashboardFrame } = await import(`${candidate}/bin/dashboard.js`);
-  const { initialExpanded } = await import(`${candidate}/bin/doctor-tree.js`);
+  const { dashboardFrame } = await import(pathToFileURL(path.join(candidate, "bin/dashboard.js")).href);
+  const { initialExpanded } = await import(pathToFileURL(path.join(candidate, "bin/doctor-tree.js")).href);
   const gc = gcOf(multiGroups);
   const out = dashboardFrame({ tree: buildTree(gc, 10), selectedRow: 1, readKeys: new Set(), readSource: () => null, expanded: initialExpanded(buildTree(gc, 10)), filesTotal: 1, durationMs: 5, useColor: false, cols: 120, rows: 34 });
   assert.ok(out.includes("multi-doctor/bad-error"), "checkKey in the detail pane");
@@ -314,8 +314,8 @@ test("tree: a check row's detail pane tells the check's story", async () => {
 });
 
 test("tree: 60 findings in one check show 50 instances plus the re-scan affordance", async () => {
-  const { buildListRows } = await import(`${candidate}/bin/dashboard.js`);
-  const { initialExpanded, FINDINGS_PER_CHECK } = await import(`${candidate}/bin/doctor-tree.js`);
+  const { buildListRows } = await import(pathToFileURL(path.join(candidate, "bin/dashboard.js")).href);
+  const { initialExpanded, FINDINGS_PER_CHECK } = await import(pathToFileURL(path.join(candidate, "bin/doctor-tree.js")).href);
   assert.equal(FINDINGS_PER_CHECK, 50);
   const findings = Array.from({ length: 60 }, (_, i) => ({ rule: "bad-error", file: "a.ts", line: i + 1 }));
   const gc = gcOf([{ ...multiGroups[0], findings: [...findings, { rule: "meh-warn", file: "b.ts", line: 3 }] }]);
@@ -328,8 +328,8 @@ test("tree: 60 findings in one check show 50 instances plus the re-scan affordan
 });
 
 test("tree: single-doctor frames stay exactly flat — headers, no tree", async () => {
-  const { buildListRows } = await import(`${candidate}/bin/dashboard.js`);
-  const { initialExpanded } = await import(`${candidate}/bin/doctor-tree.js`);
+  const { buildListRows } = await import(pathToFileURL(path.join(candidate, "bin/dashboard.js")).href);
+  const { initialExpanded } = await import(pathToFileURL(path.join(candidate, "bin/doctor-tree.js")).href);
   const gc = gcOf([groups[0]]);
   assert.deepEqual([...initialExpanded(buildTree(gc, 10))], [], "nothing to expand in a single-doctor frame");
   const rows = buildListRows(buildTree(gc, 10), false, 0, new Set(), initialExpanded(buildTree(gc, 10)));
@@ -375,8 +375,8 @@ const aggregateGroups = [
 ];
 
 test("aggregate: doctors sort worst-severity-first and the top doctor opens", async () => {
-  const { buildListRows } = await import(`${candidate}/bin/dashboard.js`);
-  const { initialExpanded } = await import(`${candidate}/bin/doctor-tree.js`);
+  const { buildListRows } = await import(pathToFileURL(path.join(candidate, "bin/dashboard.js")).href);
+  const { initialExpanded } = await import(pathToFileURL(path.join(candidate, "bin/doctor-tree.js")).href);
   const gc = gcOf(aggregateGroups);
   const expanded = initialExpanded(buildTree(gc, 10));
   assert.ok(expanded.has("multi-doctor"), "the error-carrying doctor is expanded");
@@ -408,8 +408,8 @@ test("aggregate: enter on a doctor row toggles it and the doctor detail pane ren
 });
 
 test("tree: children hang off connectors; guides hold the column under an expanded check", async () => {
-  const { buildListRows } = await import(`${candidate}/bin/dashboard.js`);
-  const { initialExpanded } = await import(`${candidate}/bin/doctor-tree.js`);
+  const { buildListRows } = await import(pathToFileURL(path.join(candidate, "bin/dashboard.js")).href);
+  const { initialExpanded } = await import(pathToFileURL(path.join(candidate, "bin/doctor-tree.js")).href);
   const gc = gcOf(aggregateGroups);
   const expanded = new Set([...initialExpanded(buildTree(gc, 10)), "multi-doctor/meh-warn"]);
   const rows = buildListRows(buildTree(gc, 10), false, 0, new Set(), expanded);
@@ -450,8 +450,8 @@ test("tree: back collapses up — instance to check, check to doctor", async () 
 });
 
 test("tree: one multi-check doctor run directly nests like the aggregate", async () => {
-  const { buildListRows } = await import(`${candidate}/bin/dashboard.js`);
-  const { initialExpanded } = await import(`${candidate}/bin/doctor-tree.js`);
+  const { buildListRows } = await import(pathToFileURL(path.join(candidate, "bin/dashboard.js")).href);
+  const { initialExpanded } = await import(pathToFileURL(path.join(candidate, "bin/doctor-tree.js")).href);
   const gc = gcOf(multiGroups);
   const rows = buildListRows(buildTree(gc, 10), false, 1, new Set(), initialExpanded(buildTree(gc, 10)));
   const texts = rows.map(r => r.text);
@@ -500,8 +500,8 @@ test("runDashboard: `c` copies at the level you are on", async () => {
 });
 
 test("rows reference their items directly — no index bookkeeping", async () => {
-  const { buildListRows } = await import(`${candidate}/bin/dashboard.js`);
-  const { buildTree, initialExpanded } = await import(`${candidate}/bin/doctor-tree.js`);
+  const { buildListRows } = await import(pathToFileURL(path.join(candidate, "bin/dashboard.js")).href);
+  const { buildTree, initialExpanded } = await import(pathToFileURL(path.join(candidate, "bin/doctor-tree.js")).href);
   const tree = buildTree(gcOf(groups), 10);
   const treeItems = tree.flatMap(d => d.checks.flatMap(g => g.items));
   const rows = buildListRows(tree, false, 0, new Set(), initialExpanded(tree));
@@ -510,8 +510,8 @@ test("rows reference their items directly — no index bookkeeping", async () =>
 });
 
 test("more-row on a flat doctor carries its story — the detail pane never blanks", async () => {
-  const { buildListRows } = await import(`${candidate}/bin/dashboard.js`);
-  const { buildTree, FINDINGS_PER_CHECK } = await import(`${candidate}/bin/doctor-tree.js`);
+  const { buildListRows } = await import(pathToFileURL(path.join(candidate, "bin/dashboard.js")).href);
+  const { buildTree, FINDINGS_PER_CHECK } = await import(pathToFileURL(path.join(candidate, "bin/doctor-tree.js")).href);
   const many = Array.from({ length: FINDINGS_PER_CHECK + 10 }, (_, i) => ({ file: "src/big.ts", line: i + 1 }));
   const groups = [
     { programName: "flat.mjs", meta: { id: "flat-doctor", description: "Flat", severity: "warning" }, findings: many },
@@ -552,7 +552,7 @@ test("runDashboard: copied prompts resolve the re-run command per doctor", async
 });
 
 test("dashboard and report render the same finding count for one duplicate-laden outcome", async () => {
-  const { renderReport } = await import(`${candidate}/bin/report.js`);
+  const { renderReport } = await import(pathToFileURL(path.join(candidate, "bin/report.js")).href);
   const dupGroups = [
     { programName: "a.mjs", meta: { id: "a", description: "x", severity: "warning" }, findings: [{ file: "src/a.ts", line: 1 }] },
     { programName: "b.mjs", meta: { id: "b", description: "x", severity: "warning" }, findings: [{ file: "src/a.ts", line: 1 }] },
@@ -608,8 +608,8 @@ test("dashboard tree keeps a same-doctor second check at one site (both diagnose
 });
 
 test("tree: the doctor row shows its own score against the same denominator", async () => {
-  const { buildTree } = await import(`${candidate}/bin/doctor-tree.js`);
-  const { buildListRows } = await import(`${candidate}/bin/dashboard.js`);
+  const { buildTree } = await import(pathToFileURL(path.join(candidate, "bin/doctor-tree.js")).href);
+  const { buildListRows } = await import(pathToFileURL(path.join(candidate, "bin/dashboard.js")).href);
   const twoDoctors = [
     { programName: "a.mjs", meta: { id: "a", description: "x", severity: "warning" }, findings: [{ file: "f1.ts", line: 1 }, { file: "f2.ts", line: 1 }] },
     { programName: "b.mjs", meta: { id: "b", description: "x", severity: "warning" }, findings: [{ file: "f1.ts", line: 9 }] },
@@ -623,8 +623,8 @@ test("tree: the doctor row shows its own score against the same denominator", as
 });
 
 test("dashboard header: the selected doctor's score, never a cohort total", async () => {
-  const { dashboardFrame } = await import(`${candidate}/bin/dashboard.js`);
-  const { buildTree } = await import(`${candidate}/bin/doctor-tree.js`);
+  const { dashboardFrame } = await import(pathToFileURL(path.join(candidate, "bin/dashboard.js")).href);
+  const { buildTree } = await import(pathToFileURL(path.join(candidate, "bin/doctor-tree.js")).href);
   const twoDoctors = [
     { programName: "a.mjs", meta: { id: "a", description: "x", severity: "warning" }, findings: [{ file: "f1.ts", line: 1 }, { file: "f2.ts", line: 1 }] },
     { programName: "b.mjs", meta: { id: "b", description: "x", severity: "warning" }, findings: [{ file: "f1.ts", line: 9 }] },
@@ -634,7 +634,7 @@ test("dashboard header: the selected doctor's score, never a cohort total", asyn
   const state = (selectedRow) => ({ tree, selectedRow, readKeys: new Set(), readSource: () => null, expanded: new Set(["a", "b"]), filesTotal: 10, durationMs: 5, useColor: false, cols: 120, rows: 34 });
 
   // Selection on doctor a's row: the header is a's report.
-  const rowsA = (await import(`${candidate}/bin/dashboard.js`)).buildListRows(tree, false, 0, new Set(), new Set(["a", "b"]));
+  const rowsA = (await import(pathToFileURL(path.join(candidate, "bin/dashboard.js")).href)).buildListRows(tree, false, 0, new Set(), new Set(["a", "b"]));
   const aRow = rowsA.findIndex(r => r.doctor?.doctorId === "a");
   const frameA = dashboardFrame(state(aRow));
   assert.match(frameA, /a  Score: 90 \/ 100/);
@@ -651,14 +651,14 @@ test("dashboard header: the selected doctor's score, never a cohort total", asyn
 });
 
 test("dashboard header: a clean scan has no score to scope — No findings", async () => {
-  const { dashboardFrame } = await import(`${candidate}/bin/dashboard.js`);
+  const { dashboardFrame } = await import(pathToFileURL(path.join(candidate, "bin/dashboard.js")).href);
   const frame = dashboardFrame({ tree: [], selectedRow: 0, readKeys: new Set(), readSource: () => null, filesTotal: 6, durationMs: 5, useColor: false, cols: 120, rows: 34 });
   assert.match(frame, /No findings/);
   assert.match(frame, /0 findings · 6 files/);
 });
 
 test("dashboard header: zero groups over zero files is n/a in yellow, never a green 100", async () => {
-  const { dashboardFrame } = await import(`${candidate}/bin/dashboard.js`);
+  const { dashboardFrame } = await import(pathToFileURL(path.join(candidate, "bin/dashboard.js")).href);
   const plain = dashboardFrame({ tree: [], selectedRow: 0, readKeys: new Set(), readSource: () => null, filesTotal: 0, durationMs: 114, useColor: false, cols: 120, rows: 34 });
   assert.match(plain, /Score: n\/a — no files scanned/);
   assert.match(plain, /0 findings · 0 files · 114ms/);
@@ -670,8 +670,8 @@ test("dashboard header: zero groups over zero files is n/a in yellow, never a gr
 });
 
 test("dashboard header: a doctor over zero scanned files reports n/a, not Excellent", async () => {
-  const { buildListRows, dashboardFrame } = await import(`${candidate}/bin/dashboard.js`);
-  const { buildTree } = await import(`${candidate}/bin/doctor-tree.js`);
+  const { buildListRows, dashboardFrame } = await import(pathToFileURL(path.join(candidate, "bin/dashboard.js")).href);
+  const { buildTree } = await import(pathToFileURL(path.join(candidate, "bin/doctor-tree.js")).href);
   // Two doctors whose findings name files outside the default-extension
   // walk: tree rows exist, but the scan's denominator is zero.
   const mk = (id, file) => ({ programName: id + ".mjs", meta: { id, description: "x", severity: "warning" }, findings: [{ file, line: 1 }] });
@@ -688,7 +688,7 @@ test("dashboard header: a doctor over zero scanned files reports n/a, not Excell
 });
 
 test("tree: a doctor with zero findings contributes no node — clean cohorts render, never crash", async () => {
-  const { buildTree } = await import(`${candidate}/bin/doctor-tree.js`);
+  const { buildTree } = await import(pathToFileURL(path.join(candidate, "bin/doctor-tree.js")).href);
   const clean = { programName: "clean.mjs", meta: { id: "clean-doctor", description: "x", severity: "warning" }, findings: [] };
   assert.deepEqual(buildTree(gcOf([clean]), 10), [], "the empty-bucket group is filtered before any checks[0] deref");
   const mixed = buildTree(gcOf([groups[0], clean]), 10);

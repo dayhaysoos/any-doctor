@@ -4,6 +4,7 @@ import { spawnSync } from "child_process";
 import * as fs from "fs";
 import { createRequire } from "module";
 import * as path from "path";
+import { relativePath } from "./file-scope.js";
 import { fileURLToPath } from "url";
 // The Engine: the one place that knows how to run ast-grep. The search
 // host sits on it — there is exactly one path from ctx.search to here
@@ -212,8 +213,7 @@ function toSgRule(query) {
 // the source inventory name files root-relative with forward slashes; this
 // is the one place that conversion happens.
 function matchFile(file, root) {
-    const relative = path.isAbsolute(file) ? path.relative(root, file) : file;
-    return relative.split(path.sep).join("/");
+    return path.isAbsolute(file) ? relativePath(root, file) : file.split(path.sep).join("/");
 }
 // The engine's raw match becomes the doctor's Match: extent and captures
 // kept, sigils stripped ($$$ARGS arrives as captures.ARGS — an array for

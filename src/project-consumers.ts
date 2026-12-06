@@ -13,6 +13,7 @@ import {
   FileInventory,
   FileRole,
   SOURCE_EXTENSIONS,
+  relativePath,
 } from "./file-scope.js";
 
 export interface ConsumerEvidence {
@@ -209,7 +210,7 @@ export function projectConsumers(root: string): ProjectConsumers {
       if (typeof data.name === "string")
         packages.set(data.name, { dir: path.dirname(abs), data });
     } catch {
-      throw new Error(`invalid package.json: ${path.relative(root, abs)}`);
+      throw new Error(`invalid package.json: ${relativePath(root, abs)}`);
     }
   }
   function resolve(
@@ -259,8 +260,8 @@ export function projectConsumers(root: string): ProjectConsumers {
       undefined,
       resolutionMode,
     ).resolvedModule;
-    if (result && modules.has(path.relative(root, result.resolvedFileName)))
-      return path.relative(root, result.resolvedFileName);
+    if (result && modules.has(relativePath(root, result.resolvedFileName)))
+      return relativePath(root, result.resolvedFileName);
     const packageName = specifier.startsWith("@")
       ? specifier.split("/").slice(0, 2).join("/")
       : specifier.split("/")[0];
@@ -292,7 +293,7 @@ export function projectConsumers(root: string): ProjectConsumers {
       if (typeof entry === "string" && entry.startsWith(".")) {
         const rel =
           "./" +
-          path.relative(
+          relativePath(
             path.dirname(path.resolve(root, from)),
             path.resolve(pkg.dir, entry),
           );
@@ -304,15 +305,15 @@ export function projectConsumers(root: string): ProjectConsumers {
         ).resolvedModule;
         if (
           resolved &&
-          modules.has(path.relative(root, resolved.resolvedFileName))
+          modules.has(relativePath(root, resolved.resolvedFileName))
         )
-          return path.relative(root, resolved.resolvedFileName);
+          return relativePath(root, resolved.resolvedFileName);
       }
       issues.add(
         `${from}: unsupported or unavailable workspace entry ${specifier}`,
       );
       uncertainScope(
-        path.relative(root, pkg.dir),
+        relativePath(root, pkg.dir),
         from,
         1,
         `unresolved workspace entry ${specifier}`,
@@ -1037,7 +1038,7 @@ export function projectConsumers(root: string): ProjectConsumers {
                 (quasi.value as { cooked?: string }).cooked ?? "!",
               ));
           const scope = contained && prefix?.startsWith(".")
-            ? path.relative(
+            ? relativePath(
                 root,
                 path.resolve(
                   root,
@@ -1178,23 +1179,23 @@ export function projectConsumers(root: string): ProjectConsumers {
       ])
         leaves(field);
       for (const entry of targets) {
-        const rel = path.relative(root, path.resolve(dir, entry));
+        const rel = relativePath(root, path.resolve(dir, entry));
         const selected = [...modules.keys()].filter((f) => matchesPath(f, rel));
         if (selected.length)
           for (const file of selected)
             targetEvidence(file, "*", {
               kind: "public",
-              file: path.relative(root, abs),
+              file: relativePath(root, abs),
               line: 1,
               detail: `package entry ${entry}`,
             });
         else {
           issues.add(
-            `${path.relative(root, abs)}: entry ${entry} has no captured source mapping`,
+            `${relativePath(root, abs)}: entry ${entry} has no captured source mapping`,
           );
           uncertainScope(
-            path.relative(root, dir),
-            path.relative(root, abs),
+            relativePath(root, dir),
+            relativePath(root, abs),
             1,
             `public entry ${entry} lacks source mapping`,
           );
@@ -1206,10 +1207,10 @@ export function projectConsumers(root: string): ProjectConsumers {
     uncertainScope("", from, 1, detail);
   for (const [dir, reasons] of configIssues)
     for (const reason of reasons) {
-      issues.add(`${path.relative(root, dir) || "."}: ${reason}`);
+      issues.add(`${relativePath(root, dir) || "."}: ${reason}`);
       uncertainScope(
-        path.relative(root, dir),
-        path.relative(root, dir),
+        relativePath(root, dir),
+        relativePath(root, dir),
         1,
         reason,
       );
@@ -1226,12 +1227,12 @@ export function projectConsumers(root: string): ProjectConsumers {
   let sourceBytes = 0;
   for (const [file, source] of sources) {
     digest
-      .update(path.relative(root, file))
+      .update(relativePath(root, file))
       .update("\0")
       .update(source)
       .update("\0");
     sourceBytes += Buffer.byteLength(source);
-    sourceDigests[path.relative(root, file)] = createHash("sha256")
+    sourceDigests[relativePath(root, file)] = createHash("sha256")
       .update(source)
       .digest("hex");
   }

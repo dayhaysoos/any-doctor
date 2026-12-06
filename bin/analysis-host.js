@@ -5,6 +5,7 @@ import { projectConsumers } from "./project-consumers.js";
 import { functionStructures } from "./function-structure.js";
 import * as fs from "fs";
 import * as path from "path";
+import { relativePath } from "./file-scope.js";
 import { searchBase, SEMANTIC_RESULT_VERSION, withinBase, withinDir } from "./contract.js";
 import { analysisStatus, analyzeBindings, analyzeSpans, analyzeCalls, semanticProviderProvenance } from "./analysis.js";
 import { callIdentityResult, identityResult, optionPresenceResult, recipeEvaluationRuntime, resourceLifetimeResult, valueAtPathResult, valueDispositionResult } from "./doctor-sdk.js";
@@ -229,7 +230,7 @@ function cachedModel(abs, root, cache, compute, relFile, expectedDigest) {
     catch (error) {
         return { error: error instanceof Error && isLimitFailure(error) ? error.message : `ctx.analysis failed: cannot read ${relFile}` };
     }
-    const rel = path.relative(root, abs);
+    const rel = relativePath(root, abs);
     const r = compute(rel, source);
     if (!r.ok)
         return { error: r.error };

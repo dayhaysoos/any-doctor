@@ -32,7 +32,7 @@ test("runDoctor: executes the doctor against the sample app", async () => {
 test("runDoctor: missing program throws ProgramMissing, not a silent zero", async () => {
   await assert.rejects(
     runDoctor({ programPath: "/nope/missing.mjs", targetDir: TARGET }),
-    (e) => e._tag === "ProgramMissing" && e.programPath === "/nope/missing.mjs",
+    (e) => e._tag === "ProgramMissing" && e.programPath === path.resolve("/nope/missing.mjs"),
   );
 });
 

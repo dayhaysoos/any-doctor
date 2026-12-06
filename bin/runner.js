@@ -10,7 +10,7 @@ import { analysisStatus } from "./analysis.js";
 import { unsafeRefusalLine } from "./report.js";
 import { acquireAnalysis } from "./analysis-supervisor.js";
 import { StringDecoder } from "node:string_decoder";
-import { DOCTOR_LIMITS as LIMITS, quickjsEnvironment, readBoundedFile } from "./doctor-limits.js";
+import { CHILD_CWD, DOCTOR_LIMITS as LIMITS, quickjsEnvironment, readBoundedFile } from "./doctor-limits.js";
 // The Runner: the single owner of the doctor-loader protocol. Everything
 // that executes a doctor program — run, verify, meta, count — crosses this
 // interface: the argv shapes (built from a Mode value), the sentinel
@@ -85,7 +85,7 @@ const META_TIMEOUT_MS = 30 * 1000;
 // gate on the same answer the runner uses — no copied probes.
 export function supportsPermissionModel() {
     return (probe !== null && probe !== void 0 ? probe : (probe = new Promise((resolve) => {
-        const child = spawn(process.execPath, ["--permission", "-e", "0"], { stdio: "ignore", env: quickjsEnvironment() });
+        const child = spawn(process.execPath, ["--permission", "-e", "0"], { stdio: "ignore", env: quickjsEnvironment(), cwd: CHILD_CWD });
         child.on("error", () => resolve(false));
         child.on("close", (code) => resolve(code === 0));
     })));
@@ -129,6 +129,7 @@ function spawnLoader(programPath, mode, timeoutMs, nodeFlags, signal) {
         stdio: ["pipe", "pipe", "pipe", "pipe"],
         timeout: timeoutMs,
         env: quickjsEnvironment(),
+        cwd: CHILD_CWD,
     });
     return collectLoaderOutput(child, mode, signal);
 }

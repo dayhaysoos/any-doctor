@@ -6,7 +6,7 @@ import { createHash } from "node:crypto";
 import ts from "typescript";
 import { analyzeSyntax } from "./analysis.js";
 import { children } from "./function-structure.js";
-import { inventory, readAnalysisConfig, matchesPath, SOURCE_EXTENSIONS, } from "./file-scope.js";
+import { inventory, readAnalysisConfig, matchesPath, SOURCE_EXTENSIONS, relativePath, } from "./file-scope.js";
 const codeExtensions = SOURCE_EXTENSIONS;
 const nodeName = (n) => { var _a, _b; return String((_b = (_a = n === null || n === void 0 ? void 0 : n.name) !== null && _a !== void 0 ? _a : n === null || n === void 0 ? void 0 : n.value) !== null && _b !== void 0 ? _b : ""); };
 const literal = (n) => typeof (n === null || n === void 0 ? void 0 : n.value) === "string"
@@ -132,7 +132,7 @@ export function projectConsumers(root) {
                 packages.set(data.name, { dir: path.dirname(abs), data });
         }
         catch {
-            throw new Error(`invalid package.json: ${path.relative(root, abs)}`);
+            throw new Error(`invalid package.json: ${relativePath(root, abs)}`);
         }
     }
     function resolve(specifier, from, typeOnly = false) {
@@ -167,8 +167,8 @@ export function projectConsumers(root) {
             unboundedConfigTargets.set(from + "\0" + specifier, { from, detail });
         }
         const result = ts.resolveModuleName(specifier, path.resolve(root, from), opts, host, undefined, undefined, resolutionMode).resolvedModule;
-        if (result && modules.has(path.relative(root, result.resolvedFileName)))
-            return path.relative(root, result.resolvedFileName);
+        if (result && modules.has(relativePath(root, result.resolvedFileName)))
+            return relativePath(root, result.resolvedFileName);
         const packageName = specifier.startsWith("@")
             ? specifier.split("/").slice(0, 2).join("/")
             : specifier.split("/")[0];
@@ -196,14 +196,14 @@ export function projectConsumers(root) {
             }
             if (typeof entry === "string" && entry.startsWith(".")) {
                 const rel = "./" +
-                    path.relative(path.dirname(path.resolve(root, from)), path.resolve(pkg.dir, entry));
+                    relativePath(path.dirname(path.resolve(root, from)), path.resolve(pkg.dir, entry));
                 const resolved = ts.resolveModuleName(rel, path.resolve(root, from), opts, host).resolvedModule;
                 if (resolved &&
-                    modules.has(path.relative(root, resolved.resolvedFileName)))
-                    return path.relative(root, resolved.resolvedFileName);
+                    modules.has(relativePath(root, resolved.resolvedFileName)))
+                    return relativePath(root, resolved.resolvedFileName);
             }
             issues.add(`${from}: unsupported or unavailable workspace entry ${specifier}`);
-            uncertainScope(path.relative(root, pkg.dir), from, 1, `unresolved workspace entry ${specifier}`);
+            uncertainScope(relativePath(root, pkg.dir), from, 1, `unresolved workspace entry ${specifier}`);
         }
         if (specifier.startsWith(".") ||
             specifier.startsWith("/") ||
@@ -854,7 +854,7 @@ export function projectConsumers(root) {
                             return /^[A-Za-z0-9_.-]*$/.test((_a = quasi.value.cooked) !== null && _a !== void 0 ? _a : "!");
                         });
                     const scope = contained && (prefix === null || prefix === void 0 ? void 0 : prefix.startsWith("."))
-                        ? path.relative(root, path.resolve(root, path.dirname(m.file), prefix.slice(0, prefix.lastIndexOf("/") + 1)))
+                        ? relativePath(root, path.resolve(root, path.dirname(m.file), prefix.slice(0, prefix.lastIndexOf("/") + 1)))
                         : "";
                     uncertainScope(scope, m.file, lineOf(m, n), detail);
                 }
@@ -967,19 +967,19 @@ export function projectConsumers(root) {
             ])
                 leaves(field);
             for (const entry of targets) {
-                const rel = path.relative(root, path.resolve(dir, entry));
+                const rel = relativePath(root, path.resolve(dir, entry));
                 const selected = [...modules.keys()].filter((f) => matchesPath(f, rel));
                 if (selected.length)
                     for (const file of selected)
                         targetEvidence(file, "*", {
                             kind: "public",
-                            file: path.relative(root, abs),
+                            file: relativePath(root, abs),
                             line: 1,
                             detail: `package entry ${entry}`,
                         });
                 else {
-                    issues.add(`${path.relative(root, abs)}: entry ${entry} has no captured source mapping`);
-                    uncertainScope(path.relative(root, dir), path.relative(root, abs), 1, `public entry ${entry} lacks source mapping`);
+                    issues.add(`${relativePath(root, abs)}: entry ${entry} has no captured source mapping`);
+                    uncertainScope(relativePath(root, dir), relativePath(root, abs), 1, `public entry ${entry} lacks source mapping`);
                 }
             }
         }
@@ -988,8 +988,8 @@ export function projectConsumers(root) {
         uncertainScope("", from, 1, detail);
     for (const [dir, reasons] of configIssues)
         for (const reason of reasons) {
-            issues.add(`${path.relative(root, dir) || "."}: ${reason}`);
-            uncertainScope(path.relative(root, dir), path.relative(root, dir), 1, reason);
+            issues.add(`${relativePath(root, dir) || "."}: ${reason}`);
+            uncertainScope(relativePath(root, dir), relativePath(root, dir), 1, reason);
         }
     for (const origin of origins.values())
         for (const ev of origin.evidence)
@@ -1005,12 +1005,12 @@ export function projectConsumers(root) {
     let sourceBytes = 0;
     for (const [file, source] of sources) {
         digest
-            .update(path.relative(root, file))
+            .update(relativePath(root, file))
             .update("\0")
             .update(source)
             .update("\0");
         sourceBytes += Buffer.byteLength(source);
-        sourceDigests[path.relative(root, file)] = createHash("sha256")
+        sourceDigests[relativePath(root, file)] = createHash("sha256")
             .update(source)
             .digest("hex");
     }

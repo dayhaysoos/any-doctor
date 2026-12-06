@@ -5,6 +5,7 @@ import { projectConsumers, ProjectConsumers } from "./project-consumers.js";
 import { functionStructures, FunctionStructure } from "./function-structure.js";
 import * as fs from "fs";
 import * as path from "path";
+import { relativePath } from "./file-scope.js";
 import { AnalysisFile, AnalysisSpans, AnalysisCalls, ExpressionRef, IdentityQuery, IdentityValue, Mode, OptionPresence, OptionPresenceQuery, RecipeDecision, ResourceLifetime, ResourceLifetimeQuery, searchBase, SemanticResult, SEMANTIC_RESULT_VERSION, SourceRange, ValueDisposition, ValueDispositionQuery, ValuePathQuery, ValuePathValue, withinBase, withinDir } from "./contract.js";
 import { analysisStatus, analyzeBindings, analyzeSpans, analyzeCalls, AnalysisResult, AnalysisStatusResult, semanticProviderProvenance, SpansResult } from "./analysis.js";
 import { callIdentityResult, identityResult, optionPresenceResult, recipeEvaluationRuntime, resourceLifetimeResult, valueAtPathResult, valueDispositionResult } from "./doctor-sdk.js";
@@ -273,7 +274,7 @@ function cachedModel<T>(
   } catch (error) {
     return { error: error instanceof Error && isLimitFailure(error) ? error.message : `ctx.analysis failed: cannot read ${relFile}` };
   }
-  const rel = path.relative(root, abs);
+  const rel = relativePath(root, abs);
   const r = compute(rel, source);
   if (!r.ok) return { error: r.error };
   cache.set(cacheKey, { digest, file: r.file });

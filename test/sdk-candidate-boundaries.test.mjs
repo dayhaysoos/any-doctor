@@ -4,13 +4,13 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {spawnSync} from 'node:child_process';
-import {fileURLToPath} from 'node:url';
+import {fileURLToPath,pathToFileURL} from 'node:url';
 
 const repo=fileURLToPath(new URL('../',import.meta.url));
 const root=process.env.DOCTOR_CANDIDATE_ROOT??repo;
-const {renderReport,renderJson}=await import(path.join(root,'bin/report.js'));
-const {deriveSummary}=await import(path.join(root,'bin/summary.js'));
-const {dashboardFrame}=await import(path.join(root,'bin/dashboard.js'));
+const {renderReport,renderJson}=await import(pathToFileURL(path.join(root,'bin/report.js')).href);
+const {deriveSummary}=await import(pathToFileURL(path.join(root,'bin/summary.js')).href);
+const {dashboardFrame}=await import(pathToFileURL(path.join(root,'bin/dashboard.js')).href);
 const map='unawaited-async-map',fetchRule='fetch-calls-without-abortsignal';
 export const cases=[
  ['local-async-map','const object = { map: async callback => callback(1) }; object.map(async value => value);',[]],

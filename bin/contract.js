@@ -214,7 +214,10 @@ export function withinDir(p, dir) {
     return p === dir || p.startsWith(dir + path.sep);
 }
 export function withinBase(root, base) {
-    return base.endsWith("-") ? root.startsWith(base) : withinDir(root, base);
+    // Callers resolve `root`; resolve the base the same way, or a base written
+    // with forward slashes never contains anything on Windows.
+    const resolved = path.resolve(base);
+    return base.endsWith("-") ? root.startsWith(resolved) : withinDir(root, resolved);
 }
 // The base a mode's reads must stay within: a run's target directory, a
 // verify's sandbox prefix under the temp dir, or nothing for meta (meta

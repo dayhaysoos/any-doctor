@@ -6,6 +6,13 @@ import { HOST_LIMITS, HostResourceLimit } from "./host-limits.js";
 // The source inventory's extensions: the files a doctor may read, search,
 // analyze and report on. One list; the SDK's inventory, project analysis and
 // source authorization all take it from here.
+// Source inventory entries, match files and module identities are relative
+// paths with forward slashes on every platform. path.relative answers with
+// the platform separator, so every relative path that becomes an identity is
+// made here.
+export function relativePath(from, to) {
+    return path.relative(from, to).split(path.sep).join("/");
+}
 export const SOURCE_EXTENSIONS = [".ts", ".tsx", ".js", ".jsx", ".mjs", ".mts", ".cts", ".cjs"];
 const dotted = (extension) => (extension.startsWith(".") ? extension : "." + extension);
 export function isSourceExtension(extension) {
@@ -90,7 +97,7 @@ export function inventory(root, exts = DEFAULT_EXTS, config = readAnalysisConfig
             for (let entry = handle.readSync(); entry !== null; entry = handle.readSync()) {
                 if (++visited > HOST_LIMITS.directoryEntries)
                     throw new HostResourceLimit("directory entries");
-                const abs = path.join(dir, entry.name), rel = path.relative(root, abs).split(path.sep).join("/");
+                const abs = path.join(dir, entry.name), rel = relativePath(root, abs);
                 if (entry.name === "node_modules" ||
                     entry.name.startsWith(".") ||
                     config.exclude.some((p) => matchesPath(rel, p)))

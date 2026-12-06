@@ -2,7 +2,7 @@ import { spawn, type ChildProcessWithoutNullStreams } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { StringDecoder } from "node:string_decoder";
 import { type Mode, modeArgs } from "./contract.js";
-import { DOCTOR_LIMITS, quickjsEnvironment } from "./doctor-limits.js";
+import { CHILD_CWD, DOCTOR_LIMITS, quickjsEnvironment } from "./doctor-limits.js";
 import { HOST_LIMITS, HostResourceLimit } from "./host-limits.js";
 
 interface Job {
@@ -60,7 +60,7 @@ export class AnalysisSupervisor {
     const child = spawn(process.execPath, [
       `--max-old-space-size=${HOST_LIMITS.heapMiB}`,
       fileURLToPath(new URL("analysis-worker.js", import.meta.url)),
-    ], { stdio: ["pipe", "pipe", "pipe"], detached: process.platform !== "win32", env: quickjsEnvironment() });
+    ], { stdio: ["pipe", "pipe", "pipe"], detached: process.platform !== "win32", env: quickjsEnvironment(), cwd: CHILD_CWD });
     this.child = child;
     this.closed = new Promise(resolve => child.once("close", () => resolve()));
     let pending = "", bytes = 0, stderrBytes = 0;

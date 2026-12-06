@@ -158,7 +158,7 @@ test("scaffold: creates two incomplete files, prints pinned commands, and cannot
     const printed = logs.mock.calls.map(c => c.arguments.map(String).join(" ")).join("\n");
     const exactCli = `node "${path.join(REPO, "bin", "cli.js")}"`;
     assert.ok(printed.includes(`${exactCli} capabilities --format json`));
-    assert.ok(printed.includes(`${exactCli} verify doctors/discarded-background-jobs.mjs`));
+    assert.ok(printed.includes(`${exactCli} verify ${path.join("doctors", "discarded-background-jobs.mjs")}`));
     assert.doesNotMatch(printed, /npx/, "a local or packed candidate never switches to a published package");
     assert.equal(await cli.main(["verify", doctor]), 1, "an untouched scaffold never verifies cleanly");
   } finally {
@@ -201,7 +201,7 @@ test("author surface: capabilities JSON describes runtime-backed facts and recip
     "resource-without-release": ["calls", "identity", "resource-lifetime"],
     "required-or-recommended-option": ["calls", "identity", "option-presence"],
   });
-  assert.ok(result.documentationPath.endsWith("/docs/doctor-sdk.md"));
+  assert.ok(result.documentationPath.endsWith(path.sep + path.join("docs", "doctor-sdk.md")));
   for (const recipe of result.recipes) {
     assert.equal(recipe.inputSchema.type, "object");
     assert.deepEqual(recipe.inputSchema.required, ["file", "expression", "query", "finding"]);
@@ -367,7 +367,7 @@ test("generate: an owned AGENTS file is preserved and never mislabeled as the bu
     const result = JSON.parse(logs.mock.calls.map(c => c.arguments.join(" ")).join(""));
     assert.equal(fs.readFileSync(owned, "utf8"), "our existing instructions\n");
     assert.notEqual(result.agentInstructionsPath, fs.realpathSync(owned));
-    assert.match(result.agentInstructionsPath, /skill\/any-doctor\.skill\.md$/);
+    assert.ok(result.agentInstructionsPath.endsWith(path.join("skill", "any-doctor.skill.md")), result.agentInstructionsPath);
     assert.equal(result.skillPlant, "left-user-copy");
   } finally {
     process.chdir(cwd);

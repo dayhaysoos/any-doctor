@@ -752,7 +752,10 @@ export function withinDir(p: string, dir: string): boolean {
 }
 
 export function withinBase(root: string, base: string): boolean {
-  return base.endsWith("-") ? root.startsWith(base) : withinDir(root, base);
+  // Callers resolve `root`; resolve the base the same way, or a base written
+  // with forward slashes never contains anything on Windows.
+  const resolved = path.resolve(base);
+  return base.endsWith("-") ? root.startsWith(resolved) : withinDir(root, resolved);
 }
 
 // The base a mode's reads must stay within: a run's target directory, a

@@ -381,7 +381,8 @@ test('recipe profiles reject identity, unknown-as-absence and suppression mutati
 
 test('package contents retain public docs and exclude internal evidence',()=>{
   const repo=fileURLToPath(new URL('../',import.meta.url));
-  const run=spawnSync('npm',['pack','--dry-run','--json','--ignore-scripts'],{cwd:repo,encoding:'utf8',timeout:30000});
+  // npm is a .cmd file on Windows, which Node only starts through a shell.
+  const run=spawnSync('npm',['pack','--dry-run','--json','--ignore-scripts'],{cwd:repo,encoding:'utf8',timeout:30000,shell:process.platform==='win32'});
   assert.equal(run.status,0,run.stdout+run.stderr);const files=JSON.parse(run.stdout)[0].files.map(item=>item.path);
   assert.ok(files.includes('docs/doctor-sdk.md'));
   assert.ok(!files.some(file=>file.startsWith('docs/evidence/')));

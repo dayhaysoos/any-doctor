@@ -1,5 +1,6 @@
 import * as fs from "node:fs";
 import * as os from "node:os";
+import { fileURLToPath } from "node:url";
 import { LIMIT_PHRASE } from "./host-limits.js";
 const MiB = 1024 * 1024;
 // Fixed policy, not doctor-controlled knobs. Byte budgets include JSON encoding.
@@ -38,6 +39,11 @@ export class DoctorLimit extends Error {
 // Shared by the permission probe and QuickJS loader. No credentials, HOME,
 // NODE_OPTIONS, NODE_PATH, or startup hooks are inherited. The temp location
 // matches the path used by the parent's verify permission flags.
+// Children name every file absolutely, so they run from the package's own
+// directory. A child started in the caller's working directory keeps that
+// directory in use, and on Windows a directory in use cannot be removed or
+// renamed until the child has exited.
+export const CHILD_CWD = fileURLToPath(new URL(".", import.meta.url));
 export function quickjsEnvironment(parent = process.env) {
     const temp = os.tmpdir();
     const env = {

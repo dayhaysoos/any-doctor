@@ -1,9 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { fileURLToPath } from 'node:url';
+import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { terminalCells, plainSgr } from './support/terminal-cells.mjs';
 const candidate = process.env.DOCTOR_CANDIDATE_ROOT ?? fileURLToPath(new URL('../', import.meta.url));
-const { visibleWidth, truncateVisible } = await import(`${candidate}/bin/tty.js`);
+const { visibleWidth, truncateVisible } = await import(pathToFileURL(path.join(candidate, "bin/tty.js")).href);
 
 const corpus = [
   ['ℹ\u200d', 1], ['©\u200d', 1], ['⚠\u200d', 1], ['⚡', 2], ['\u20e3', 0], ['\u0301\u20e3', 0], ['A\u20e3', 1], ['#️⃣', 2], ['⚠', 1], ['ℹ', 1], ['✔', 1], ['⚠️', 2], ['\x1b[38:2::255:0:0m界\x1b[0m', 2], ['\x1b[38:2::0:255:0me\u0301\x1b[0m', 1], ['abc', 3], ['界', 2], ['界界界', 6], ['Ａ', 2], ['　', 2],

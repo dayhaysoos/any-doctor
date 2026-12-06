@@ -14,7 +14,10 @@ for(const assignments of [20,80,160,320,1000]){
  const semantic=narrowed.map(n=>({check:n.check,reason:n.reason,capability:n.capability,occurrences:n.occurrences,files:n.files})).sort((a,b)=>a.check.localeCompare(b.check));
  const expected=['filter-table-scan','unbounded-collect'].map(check=>({check,reason:'unresolved-identity',capability:'calls',occurrences:1,files:[{file:'entry.ts',occurrences:1}]}));
  const passed=run.status===0&&scan.analysisAvailable&&scan.counts.total===0&&scan.score.score===null&&scan.score.grade===null&&JSON.stringify(semantic)===JSON.stringify(expected);
- rows.push({assignments,sourceBytes:Buffer.byteLength(source),heapMB:128,command:[process.execPath,...command],wallMs,exit:run.status,signal:run.signal,error:run.error?.message,findings:scan?.counts,score:scan?.score,narrowed:semantic,passed});
+ // A row that ran out of the fixed guest execution allowance is a typed limit
+ // on this machine, not a wrong answer: the CLI exits 1 and marks the scan partial.
+ const deadline=!passed&&run.status===1&&/QuickJS execution deadline exceeded/.test(run.stderr??'')&&scan?.score?.partialScan===true&&scan.counts.total===0;
+ rows.push({assignments,sourceBytes:Buffer.byteLength(source),heapMB:128,command:[process.execPath,...command],wallMs,exit:run.status,signal:run.signal,error:run.error?.message,findings:scan?.counts,score:scan?.score,narrowed:semantic,passed,deadline});
  console.log(JSON.stringify(rows.at(-1)));
 }
-const result={passed:rows.filter(r=>r.passed).length,failed:rows.filter(r=>!r.passed).length,skipped:0,rows};fs.writeFileSync(path.join(output,'results.json'),JSON.stringify(result,null,2));process.exitCode=result.failed?1:0;
+const result={passed:rows.filter(r=>r.passed).length,deadline:rows.filter(r=>r.deadline).length,failed:rows.filter(r=>!r.passed&&!r.deadline).length,skipped:0,rows};fs.writeFileSync(path.join(output,'results.json'),JSON.stringify(result,null,2));process.exitCode=result.failed||result.deadline?1:0;

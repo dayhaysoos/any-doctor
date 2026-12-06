@@ -43,12 +43,13 @@ export async function runDiff(spec, baseRef, head) {
     if (!repoRootR.ok) {
         throw new Error("--base failed: " + repoRootR.cause);
     }
-    const repoRoot = repoRootR.out;
-    // git reports the realpath (/private/var on macOS) while callers may
-    // hold the symlinked spelling (/var) — realpath the target or every
-    // temp-dir target would look "outside" the repo.
-    const rel = path.relative(repoRoot, fs.realpathSync(spec.targetDir));
-    if (rel.startsWith("..")) {
+    // git reports the canonical path (/private/var on macOS, long names with
+    // forward slashes on Windows) while callers may hold a symlinked or 8.3
+    // short spelling. Canonicalize both through the operating system, or a
+    // target inside the repository looks "outside" it.
+    const repoRoot = fs.realpathSync.native(repoRootR.out);
+    const rel = path.relative(repoRoot, fs.realpathSync.native(spec.targetDir));
+    if (rel.startsWith("..") || path.isAbsolute(rel)) {
         throw new Error(`--base needs the target inside the git repository (target ${spec.targetDir}, repo ${repoRoot})`);
     }
     const baseShaR = git(["merge-base", baseRef, "HEAD"], repoRoot);
