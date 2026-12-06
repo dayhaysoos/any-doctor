@@ -178,11 +178,49 @@ export function collectLoaderOutput(child, mode, signal) {
         });
         (_c = child.stdin) === null || _c === void 0 ? void 0 : _c.on("error", () => { }); // The child may close with a response queued.
         // fd 3 carries ctx.search requests; the search host answers on stdin.
-        let servicing = false;
+        // One request is answered at a time and one response is in flight:
+        //   idle      -> nothing outstanding
+        //   answering -> a request is with the host; the loader is blocked reading
+        //                stdin, so anything more on fd 3 is pipelining
+        //   draining  -> the response is written but the stream has not reported
+        //                it flushed. The loader may already hold all of it and ask
+        //                again, because the flush callback and the next request are
+        //                separate events whose order the platform does not fix. At
+        //                most one complete request waits here for the flush.
+        let state = "idle";
+        const dispatch = () => {
+            const nl = pending.indexOf("\n");
+            if (nl === -1)
+                return;
+            if (nl !== pending.length - 1)
+                return refuse("pipelined host request");
+            const line = pending.slice(0, nl);
+            pending = "";
+            state = "answering";
+            lease.supervisor.request(line, mode, controller.signal).then(response => {
+                var _a;
+                if (failure || controller.signal.aborted)
+                    return;
+                if (response === null) {
+                    state = "idle";
+                    return;
+                }
+                const bytes = Buffer.byteLength(response) + Buffer.byteLength(SEARCH_RESULT) + 1;
+                if (bytes > LIMITS.responseBytes || (responseBytes += bytes) > LIMITS.scanResponseBytes)
+                    return refuse("host response");
+                state = "draining";
+                (_a = child.stdin) === null || _a === void 0 ? void 0 : _a.write(SEARCH_RESULT + response + "\n", () => {
+                    if (failure)
+                        return;
+                    state = "idle";
+                    dispatch();
+                });
+            }, error => refuse(error instanceof Error ? error.message : "analysis worker failed", ""));
+        };
         (_d = child.stdio[3]) === null || _d === void 0 ? void 0 : _d.on("data", (c) => {
             if (failure)
                 return;
-            if (servicing)
+            if (state === "answering")
                 return refuse("pipelined host request");
             if ((requestBytes += c.length) > LIMITS.scanRequestBytes)
                 return refuse("host request total");
@@ -193,28 +231,11 @@ export function collectLoaderOutput(child, mode, signal) {
                     return refuse("host request frame");
             }
             pending += requestDecoder.write(c);
+            if (state === "idle")
+                return dispatch();
             const nl = pending.indexOf("\n");
-            if (nl === -1)
-                return;
-            if (nl !== pending.length - 1)
+            if (nl !== -1 && nl !== pending.length - 1)
                 return refuse("pipelined host request");
-            const line = pending.slice(0, nl);
-            pending = "";
-            servicing = true;
-            lease.supervisor.request(line, mode, controller.signal).then(response => {
-                var _a;
-                if (failure || controller.signal.aborted)
-                    return;
-                if (response === null) {
-                    servicing = false;
-                    return;
-                }
-                const bytes = Buffer.byteLength(response) + Buffer.byteLength(SEARCH_RESULT) + 1;
-                if (bytes > LIMITS.responseBytes || (responseBytes += bytes) > LIMITS.scanResponseBytes)
-                    return refuse("host response");
-                // One response in flight; release the slot only after the stream drains.
-                (_a = child.stdin) === null || _a === void 0 ? void 0 : _a.write(SEARCH_RESULT + response + "\n", () => { servicing = false; });
-            }, error => refuse(error instanceof Error ? error.message : "analysis worker failed", ""));
         });
         child.on("error", () => resolve({ status: null, stdout, stderr: stderr + "(loader failed to start)" }));
         child.once("close", () => { controller.abort(); signal === null || signal === void 0 ? void 0 : signal.removeEventListener("abort", abort); });

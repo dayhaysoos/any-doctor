@@ -64,7 +64,7 @@ test("handleSearchLine: the run's target and paths inside it are allowed through
     assert.deepEqual(out.matches, [{ file: "a.ts", line: 2, column: 0, text: "a" }]);
   }
   assert.equal(seen.length, 2);
-  assert.deepEqual(seen[0], { query: { op: "pattern", pattern: "fetch($$$A)" }, language: "TypeScript", root: TARGET });
+  assert.deepEqual(seen[0], { query: { op: "pattern", pattern: "fetch($$$A)" }, language: "TypeScript", root: path.resolve(TARGET) });
 });
 
 test("handleSearchLine: an op:rule body reaches the engine as a rule query; matches pass through", () => {
@@ -75,7 +75,7 @@ test("handleSearchLine: an op:rule body reaches the engine as a rule query; matc
   });
   const rule = { pattern: "fetch($$$ARGS)", inside: { pattern: "useEffect($$$B)" } };
   const out = parse(handleSearchLine(request({ op: "rule", rule, language: "JavaScript", root: TARGET }), RUN, engine));
-  assert.deepEqual(seen[0], { query: { op: "rule", rule }, language: "JavaScript", root: TARGET });
+  assert.deepEqual(seen[0], { query: { op: "rule", rule }, language: "JavaScript", root: path.resolve(TARGET) });
   assert.deepEqual(out.matches, [{ file: "a.ts", line: 1, column: 0, text: "t", captures: { ARGS: [{ text: "x", line: 1, column: 6, endLine: 1, endColumn: 7 }] } }]);
 });
 

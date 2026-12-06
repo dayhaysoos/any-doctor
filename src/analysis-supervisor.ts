@@ -25,6 +25,7 @@ export class AnalysisSupervisor {
   private closing = false;
   private stopping?: Promise<void>;
   private closed?: Promise<void>;
+  private killing?: Promise<void>;
   constructor(private readonly operationMs: number = HOST_LIMITS.operationMs) {}
 
   get pid(): number | undefined { return this.child?.pid; }
@@ -115,9 +116,13 @@ export class AnalysisSupervisor {
       if (child.pid && process.platform !== "win32") {
         try { process.kill(-child.pid, "SIGKILL"); } catch { child.kill("SIGKILL"); }
       } else if (child.pid) {
-        const killer = spawn("taskkill", ["/pid", String(child.pid), "/T", "/F"], { stdio: "ignore", windowsHide: true });
-        killer.on("error", () => child.kill("SIGKILL"));
-        killer.on("close", code => { if (code !== 0) child.kill("SIGKILL"); });
+        // taskkill outlives the worker it kills by a moment. It must not start in
+        // the caller's working directory, and close() waits for it to exit.
+        const killer = spawn("taskkill", ["/pid", String(child.pid), "/T", "/F"], { stdio: "ignore", windowsHide: true, cwd: CHILD_CWD });
+        this.killing = new Promise(resolve => {
+          killer.on("error", () => { child.kill("SIGKILL"); resolve(); });
+          killer.on("close", code => { if (code !== 0) child.kill("SIGKILL"); resolve(); });
+        });
       }
     }
     if (this.active) { this.finish(this.active, error); this.active = undefined; }
@@ -133,6 +138,7 @@ export class AnalysisSupervisor {
     this.closing = true;
     this.fail(new Error("analysis supervisor closed"));
     await this.closed;
+    await this.killing;
   }
 }
 

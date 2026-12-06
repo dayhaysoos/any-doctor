@@ -62,7 +62,9 @@ test('abort terminates an active worker and settles the request', async t => {
 });
 
 test('external deadline terminates an unresponsive worker while the parent remains responsive', { skip: process.platform === 'win32' }, async t => {
-  const { host, request } = setup(t, 1000);
+  // The allowance also covers the worker's cold start on the first request,
+  // which takes more than a second on slow runners with Node 20 and 22.
+  const { host, request } = setup(t, 5000);
   await request({ kind: 'available' });
   const pid = host.pid;
   // Deterministic process-level stall; no timing assumptions about parser speed.

@@ -7,6 +7,7 @@ import { spawn, spawnSync } from "node:child_process";
 import { runDoctor, metaDoctor, verifyDoctor, collectLoaderOutput } from "../bin/runner.js";
 import { createBoundedQuickJS } from "../bin/doctor-sandbox.js";
 import { DOCTOR_LIMITS, quickjsEnvironment } from "../bin/doctor-limits.js";
+import { SEARCH_REQUEST, SEARCH_RESULT } from "../bin/contract.js";
 
 delete process.env.ANY_DOCTOR_QUICKJS_PROTOTYPE;
 const meta = `export const meta={id:'limits',description:'Synthetic test',severity:'info'};`;
@@ -179,6 +180,52 @@ test("QuickJS loader environment strips credentials and Node startup hooks", asy
       if(previous[key]===undefined)delete process.env[key];else process.env[key]=previous[key];
     }
   }
+});
+
+// The flush callback for a response and the loader's next request are separate
+// events, and the platform does not fix their order. These synthetic loaders
+// hold a response unread so the transport is provably still waiting for its
+// flush, then ask again: one early request must be answered after the flush,
+// and a second one is pipelining.
+function unreadResponseLoader(t, extraRequests) {
+  const f = fixture(t, "");
+  // Large enough that its analysis response cannot fit in a pipe buffer.
+  fs.writeFileSync(path.join(f.targetDir, "entry.ts"), Array.from({ length: 4000 }, (_, i) => `export const value${i} = ${i};`).join("\n"));
+  const root = fs.realpathSync(f.targetDir);
+  const request = kind => SEARCH_REQUEST + JSON.stringify({ op: "analysis", root, kind, file: "entry.ts" }) + "\n";
+  const body = `
+    const fs = require("fs");
+    const requests = ${JSON.stringify(Array.from({ length: extraRequests }, () => request("bindings")))};
+    let received = "";
+    fs.writeSync(3, ${JSON.stringify(request("calls"))});
+    // Bytes of the first response are arriving and none has been consumed.
+    process.stdin.once("readable", () => {
+      for (const next of requests) fs.writeSync(3, next);
+      process.stdin.on("data", chunk => {
+        received += chunk;
+        const lines = received.split("\\n").filter(Boolean);
+        if (received.endsWith("\\n") && lines.length === 1 + requests.length) {
+          process.stdout.write(JSON.stringify(lines.map(line => Object.keys(JSON.parse(line.slice(${SEARCH_RESULT.length})).file).sort().slice(0, 2))));
+          process.exit(0);
+        }
+      });
+    });`;
+  const child = spawn(process.execPath, ["-e", body], { stdio: ["pipe", "pipe", "pipe", "pipe"], timeout: 30000 });
+  return collectLoaderOutput(child, { kind: "run", root });
+}
+
+test("a request that arrives before the previous response has flushed is answered after it", async t => {
+  const result = await unreadResponseLoader(t, 1);
+  assert.equal(result.stderr, "");
+  assert.equal(result.status, 0);
+  assert.deepEqual(JSON.parse(result.stdout), [["calls", "differences"], ["bindings", "file"]]);
+});
+
+test("a second request before that flush is refused as pipelining", async t => {
+  const result = await unreadResponseLoader(t, 2);
+  assert.equal(result.status, 1);
+  assert.equal(result.stdout, "");
+  assert.match(result.stderr, /output limit exceeded: pipelined host request/);
 });
 
 // Exercise the same parent transport using synthetic pipe producers. There

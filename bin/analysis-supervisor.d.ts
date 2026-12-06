@@ -9,6 +9,7 @@ export declare class AnalysisSupervisor {
     private closing;
     private stopping?;
     private closed?;
+    private killing?;
     constructor(operationMs?: number);
     get pid(): number | undefined;
     request(line: string, mode: Mode, signal?: AbortSignal): Promise<string | null>;
