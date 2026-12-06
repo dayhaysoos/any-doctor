@@ -28,6 +28,11 @@ In 0.3.0:
 - Findings and check metadata with wrongly typed fields now stop the doctor
   with an error naming the field. Previously a severity other than error,
   warning or info produced a score of NaN.
+- A doctor file can no longer freeze the CLI before the sandbox starts. The
+  check that reads a doctor's source before running it slowed down with the
+  square of a line's length, so a single line of a few hundred kilobytes
+  stalled it for seconds to minutes, outside every time limit. `any-doctor
+  verify` also read the doctor file with no size limit.
 
 What this release does not do:
 

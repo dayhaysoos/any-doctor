@@ -1,5 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import { scanCapabilities, capabilitySummary, scanDoctorFile } from "../bin/capabilities.js";
 import { supportsPermissionModel } from "../bin/runner.js";
 
@@ -217,4 +220,136 @@ test("repo doctors all scan clean (dogfood)", async () => {
     const r = scanDoctorFile("doctors/" + f);
     assert.equal(r.red.length, 0, f + " should be gate-clean");
   }
+});
+
+// ---- the scan's own cost ------------------------------------------------
+// The scan runs in the CLI process before the sandbox starts, so no doctor
+// time budget covers it. A regression here blocks synchronously, which no
+// in-process timeout can interrupt: these cases run in a child that is killed
+// at a deadline. Linear work at the size limit takes a few seconds in total.
+
+const { spawnSync } = await import("node:child_process");
+const { DOCTOR_LIMITS } = await import("../bin/doctor-limits.js");
+const moduleUrl = file => new URL(file, import.meta.url).href;
+const inChild = (script, input, deadlineMs) => spawnSync(
+  process.execPath, ["--input-type=module", "-e", script],
+  { input: JSON.stringify(input), encoding: "utf8", timeout: deadlineMs, maxBuffer: 16 * 1024 * 1024 });
+
+test("scanner: a line as large as the runner accepts cannot stall the scan, and is still scanned to its end", () => {
+  // Each shape is one source of exactly the accepted size: `unit` repeated,
+  // ending in `tail`. `expected` is the capability set the contract assigns
+  // to that text, reasoned per shape rather than read from the scanner.
+  const shapes = [
+    // import/export keywords with no module specifier are not an import
+    { name: "import keywords", unit: "import x ", expected: [] },
+    { name: "export keywords", unit: "export x ", expected: [] },
+    // ...but a specifier at the far end of the same line makes it one
+    { name: "import keywords, then a relative module", unit: "import x ", tail: ` from "./helper.mjs"`, expected: ["import"] },
+    { name: "import keywords, then a network module", unit: "import x ", tail: ` from "node:net"`, expected: ["network"] },
+    // a specifier that only precedes the keyword is not an import statement
+    { name: "specifiers, then an import keyword", unit: `from "a" `, tail: " import x", expected: [] },
+    { name: "open calls", unit: "fs.open( ", expected: [] },
+    { name: "open calls, then a write", unit: "fs.open( ", tail: " fs.writeFileSync(p, d)", expected: ["file write"] },
+    { name: "spaced member chains", unit: "fs . promises . ", expected: [] },
+    { name: "spaced member chains, then a read", unit: "fs . promises . ", tail: " fs.readFileSync(p)", expected: ["direct fs read"] },
+    { name: "one long identifier", unit: "a", head: "fs.writeFile", expected: [] },
+    { name: "require openers", unit: "require ( ", expected: [] },
+    { name: "from, then whitespace", unit: " ", head: "from", expected: [] },
+    { name: "import, then tabs", unit: "\t", head: "import", expected: [] },
+    { name: "spaced http", unit: "https . ", expected: [] },
+    { name: "spawn names", unit: "exec ", expected: [] },
+    { name: "spawn names, then a call", unit: "exec ", tail: " execSync(c)", expected: ["subprocess"] },
+    { name: "spaced process", unit: "process . ", tail: " process.env", expected: ["environment"] },
+    { name: "new", unit: "new ", expected: [] },
+    // text the masker has to walk: none of it is code
+    { name: "unterminated block comments", unit: "/* fetch(u) ", expected: [] },
+    { name: "quotes", unit: "'", expected: [] },
+    { name: "slashes", unit: "/", expected: [] },
+    { name: "backslashes", unit: "\\", expected: [] },
+    { name: "template openers", unit: "` ${ ", expected: [] },
+    // many lines rather than one long one
+    { name: "empty lines", unit: "\n", expected: [] },
+    { name: "empty lines, then a fetch", unit: "\n", tail: "fetch(u)", expected: ["network"], lastLine: true },
+  ];
+  const child = inChild(`
+    import fs from "node:fs";
+    import { scanCapabilities } from ${JSON.stringify(moduleUrl("../bin/capabilities.js"))};
+    const { size, shapes } = JSON.parse(fs.readFileSync(0, "utf8"));
+    for (const { name, unit, head = "", tail = "" } of shapes) {
+      const fill = size - head.length - tail.length;
+      const source = head + unit.repeat(Math.ceil(fill / unit.length)).slice(0, fill) + tail;
+      if (source.length !== size) throw new Error("wrong size for " + name);
+      const report = scanCapabilities(source);
+      console.log(JSON.stringify({
+        name, capabilities: [...new Set(report.findings.map(f => f.capability))].sort(),
+        lines: report.findings.map(f => f.line), sourceLines: source.split("\\n").length,
+      }));
+    }
+  `, { size: DOCTOR_LIMITS.sourceBytes, shapes }, 90_000);
+  const done = child.stdout.trim().split("\n").filter(Boolean).map(line => JSON.parse(line));
+  assert.equal(child.error, undefined, `the scan was still running at the deadline, after ${done.length} of ${shapes.length} shapes (stuck on "${shapes[done.length]?.name}")`);
+  assert.equal(child.status, 0, child.stderr.slice(-2000));
+  assert.deepEqual(done.map(d => d.name), shapes.map(s => s.name));
+  for (const [index, shape] of shapes.entries()) {
+    assert.deepEqual(done[index].capabilities, shape.expected, shape.name);
+    if (shape.lastLine) assert.deepEqual(done[index].lines, [done[index].sourceLines], shape.name);
+  }
+});
+
+test("scanner: an import statement is a keyword followed by a module specifier, in that order", () => {
+  const capabilities = src => [...new Set(scan(src).red.map(f => f.capability))];
+  assert.deepEqual(capabilities(`import a from "./a.mjs";`), ["import"]);
+  assert.deepEqual(capabilities(`export { a } from './a.mjs';`), ["import"]);
+  assert.deepEqual(capabilities(`export * from "./a.mjs"`), ["import"]);
+  assert.deepEqual(capabilities(`import a, { b } from "./a.mjs"; import c from "./c.mjs";`), ["import"]);
+  assert.deepEqual(capabilities(`export const a = 1; import b from "./b.mjs";`), ["import"]);
+  // the same words without the statement's shape
+  assert.deepEqual(capabilities(`export const from = 1;`), []);
+  assert.deepEqual(capabilities(`const important = exported.from;`), []);
+  assert.deepEqual(capabilities(`const origin = { from }; export const meta = { id: origin };`), []);
+});
+
+test("verify's capability line reads the doctor under the same size limit as the runner, and never calls an unscanned file clean", t => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "gate-size-"));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const violation = `fetch("https://x.example.com");\n//`;
+  const atLimit = path.join(dir, "at-limit.mjs");
+  fs.writeFileSync(atLimit, violation + "x".repeat(DOCTOR_LIMITS.sourceBytes - violation.length));
+  assert.equal(fs.statSync(atLimit).size, DOCTOR_LIMITS.sourceBytes);
+  const scanned = scanDoctorFile(atLimit);
+  assert.deepEqual(scanned.red.map(f => f.capability), ["network"]);
+  assert.match(capabilitySummary(scanned), /RED: network/);
+
+  const overLimit = path.join(dir, "over-limit.mjs");
+  fs.writeFileSync(overLimit, violation + "x".repeat(DOCTOR_LIMITS.sourceBytes - violation.length + 1));
+  for (const file of [overLimit, path.join(dir, "missing.mjs"), dir]) {
+    const report = scanDoctorFile(file);
+    assert.deepEqual(report.findings, [], file);
+    assert.match(capabilitySummary(report), /not scanned/, file);
+    assert.doesNotMatch(capabilitySummary(report), /reads via ctx only|no network/, file);
+  }
+  assert.match(capabilitySummary(scanDoctorFile(overLimit)), /size limit/);
+});
+
+test("runner: a legitimate doctor carrying a hostile megabyte-long line still runs to its finding", t => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "gate-slow-"));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const targetDir = path.join(dir, "target");
+  fs.mkdirSync(targetDir);
+  fs.writeFileSync(path.join(targetDir, "entry.ts"), "export const value = 1;\n");
+  const programPath = path.join(dir, "doctor.mjs");
+  fs.writeFileSync(programPath, [
+    "export const meta = { id: 'slow-scan', description: 'Synthetic test', severity: 'info' };",
+    "export async function doctor(ctx) { for (const file of ctx.files.list()) ctx.report.finding({ file, line: 1, message: 'seen' }); }",
+    "// " + "import x ".repeat(Math.ceil(1024 * 1024 / 9)),
+  ].join("\n"));
+  const child = inChild(`
+    import fs from "node:fs";
+    import { runDoctor } from ${JSON.stringify(moduleUrl("../bin/runner.js"))};
+    const result = await runDoctor(JSON.parse(fs.readFileSync(0, "utf8")));
+    console.log(JSON.stringify(result.findings.map(f => [f.file, f.line, f.message])));
+  `, { programPath, targetDir }, 60_000);
+  assert.equal(child.error, undefined, "the runner was still scanning at the deadline");
+  assert.equal(child.status, 0, child.stderr.slice(-2000));
+  assert.deepEqual(JSON.parse(child.stdout.trim().split("\n").pop()), [["entry.ts", 1, "seen"]]);
 });

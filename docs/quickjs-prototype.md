@@ -223,12 +223,13 @@ seeding, followed by synthetic hostile doctors run through the real runner.
 Local working tree on macOS arm64. This is one reviewer's bounded pass, not an
 audit, and it does not extend any claim to Windows or Linux.
 
-Five defects were found and fixed. The first three came from the adversarial
-pass; the last two came from a structural review of the same code later the
-same day, and the fourth corrects a claim the first pass made too broadly.
-Each has a regression test that failed on the previous build
-(`test/quickjs-boundary.test.mjs`, and `test/finding-state.test.mjs` for the
-fifth).
+Six defects were found and fixed. The first three came from the adversarial
+pass; the next two came from a structural review of the same code later the
+same day, and the fourth corrects a claim the first pass made too broadly. The
+sixth came from timing the static capability scan, which the first pass had
+listed as not reviewed. Each has a regression test that failed on the previous
+build (`test/quickjs-boundary.test.mjs`, `test/finding-state.test.mjs` for the
+fifth and `test/capabilities.test.mjs` for the sixth).
 
 1. **Structural search read outside the source inventory.** `ctx.search`
    accepted any ast-grep language and returned every match the engine found.
@@ -263,6 +264,23 @@ fifth).
    actor unchanged. A planted file set the terminal title and erased a line.
    The same control-character rule now applies when the file is loaded. This
    path does not involve a doctor or QuickJS.
+6. **A doctor file could stall the CLI before the sandbox started.** The
+   static capability scan runs in the CLI process on the doctor's source,
+   outside every doctor time budget. Two of its patterns rescanned the rest of
+   a line from every `import`, `export` or `fs.open(` on it, so the time grew
+   with the square of the line length: one 200 KB line took 6.9 seconds and one
+   800 KB line had not finished after 45 seconds, both inside the 4 MiB source
+   limit (Node 26.5.0, macOS arm64). Separately, the capability line that
+   `any-doctor verify` prints read the file with no size limit, and a 200 MiB
+   file ended the scan with a fatal V8 error. The import rule is now two
+   passes over the line, and that read uses the runner's 4 MiB bounded read; a
+   file it cannot scan is reported as not scanned instead of clean. The 25
+   hostile source shapes in the test, each 4 MiB, now scan in about 7 seconds
+   in total. The second slow pattern was meant to flag `fs.open(path, "w")`
+   and could never match, because it ran on text whose string quotes had
+   already been blanked; it was removed, so the scan does not flag `fs.open`
+   in write mode, as before. The impact was a hang or crash of the CLI, not a
+   read, a write or code execution.
 
 Probed without finding a defect:
 
@@ -299,20 +317,26 @@ Not covered by this review:
 - Files changed during a scan by another process with write access.
 - Memory safety of ast-grep, oxc-parser and the QuickJS WASM build.
 - The semantic query evaluators and recipes were exercised with malformed
-  input, not read line by line. The static capability scan was not reviewed;
-  it is not the hostile-code boundary. It reads the doctor file without a
-  size bound before the loader's bounded read.
+  input, not read line by line.
+- What the static capability scan detects. Its running time was measured
+  (defect 6); its rules were not reviewed for missed or false detections. It
+  is not the hostile-code boundary. Its patterns stay linear only by
+  construction and by the shapes in the test, not by a regex engine that
+  guarantees it.
 - Host-side search and analysis check that a file is inside the target root,
   not that it is a source inventory entry. Inventory membership is enforced
   once, in source authorization, before a request leaves the loader.
 
-Validation after all five fixes and the structural changes: the full suite
-passed 1,183 tests on Node 26.5.0 with no failures or skips. The security,
-host-resource and touched-module tests (145) passed on Node 22.22.2 and
-20.20.1. Before the last two fixes, 12 of the 70 security and host-resource
-tests failed on Node 18.17.1 because analysis is unavailable there; Node 18
-was not re-run, and the advertised `>=18` range is not supported by this
-evidence.
+Validation after all six fixes and the structural changes: the full suite
+passed 1,187 tests on Node 26.5.0 with no failures or skips. The
+`test:security` set (80 tests, including the capability scan tests) passed on
+Node 22.22.2; on Node 20.20.1, 79 passed and one was skipped because that
+runtime lacks `--permission`. A wider set of 145 security, host-resource and
+touched-module tests passed on Node 22.22.2 and 20.20.1 after the first five
+fixes and was not re-run after the sixth. Before the fourth and fifth fixes,
+12 of the 70 security and host-resource tests failed on Node 18.17.1 because
+analysis is unavailable there; Node 18 was not re-run, and the advertised
+`>=18` range is not supported by this evidence.
 
 ## Remaining release work
 

@@ -122,8 +122,11 @@ runner. The guest receives copied JSON and explicit SDK methods, with source
 inventory authorization, memory/output budgets, and no Node, network, or
 environment API. The child has a scrubbed environment. Initialization failures
 stop execution; no opt-out or Node fallback exists. Static scanning and Node
-host permission flags remain additional checks. This supersedes D17's original
-Node import-guard design, which `process.getBuiltinModule()` could bypass.
+host permission flags remain additional checks. The static scan runs in the
+CLI process before the guest starts, outside every doctor budget, so it reads
+the source under the runner's size limit and its cost must stay linear in that
+size. This supersedes D17's original Node import-guard design, which
+`process.getBuiltinModule()` could bypass.
 
 Search and analysis execute in a separate supervised host process shared by
 active loaders. Its external operation deadline, bounded request queue, source

@@ -1,4 +1,4 @@
-import * as fs from "fs";
+import { DOCTOR_LIMITS, DoctorLimit, readBoundedFile } from "./doctor-limits.js";
 import { maskNonCode } from "./mask.js";
 
 // The capability gate: a static scan of a doctor program's source before it
@@ -14,6 +14,12 @@ import { maskNonCode } from "./mask.js";
 // computed imports) can evade it. It is not the hostile-code boundary: every
 // doctor executes in QuickJS with no Node, network or environment API (see
 // docs/quickjs-prototype.md). The scan remains the fast, named first line.
+//
+// The scan runs in the CLI process, before the sandbox and outside every
+// doctor time budget, on text the doctor's author controls. Its cost must
+// therefore stay linear in the source size: the source is read under the
+// runner's size limit, and no rule may rescan the rest of a line from more
+// than one starting point.
 
 export type CapabilityLevel = "red" | "yellow";
 
@@ -28,6 +34,8 @@ export interface CapabilityReport {
   findings: CapabilityFinding[];
   red: CapabilityFinding[];
   yellow: CapabilityFinding[];
+  /** Why the source was not scanned. Absent when it was; no findings then means clean. */
+  unscanned?: string;
 }
 
 interface Rule {
@@ -40,6 +48,10 @@ interface Rule {
   // trigger call-site rules.
   on: "raw" | "masked";
   pattern: RegExp;
+  // When set, the rule matches only if this also matches after the leftmost
+  // `pattern` match, which must end on a word boundary. Two passes over the
+  // line; one `a[^\n]*b` expression restarts at every `a` and is quadratic.
+  followedBy?: RegExp;
 }
 
 const MODULE_SPEC = /(?:\bfrom\s+|\brequire\s*\(\s*)["'](node:)?/;
@@ -50,12 +62,12 @@ const RULES: Rule[] = [
   { capability: "network", level: "red", on: "masked", kind: "fetch", pattern: /\bfetch\s*\(/ },
   { capability: "network", level: "red", on: "masked", kind: "http call", pattern: /\bhttps?\s*\.\s*(?:get|request|createServer|Agent)\s*\(/ },
   { capability: "network", level: "red", on: "masked", kind: "WebSocket/XMLHttpRequest", pattern: /\bnew\s+(?:WebSocket|XMLHttpRequest)\b/ },
-  { capability: "file write", level: "red", on: "masked", kind: "fs write call", pattern: /\bfs\s*\.\s*(?:promises\s*\.\s*)?(?:writeFile|appendFile|createWriteStream|rm|unlink|rename|mkdir|rmdir|truncate|chmod|chown)\w*\s*\(|\bfs\s*\.\s*open\s*\(\s*[^,)]*,\s*["']w/ },
+  { capability: "file write", level: "red", on: "masked", kind: "fs write call", pattern: /\bfs\s*\.\s*(?:promises\s*\.\s*)?(?:writeFile|appendFile|createWriteStream|rm|unlink|rename|mkdir|rmdir|truncate|chmod|chown)\w*\s*\(/ },
   { capability: "file write", level: "red", on: "masked", kind: "write call (destructured import)", pattern: /\b(?:writeFile|appendFile|createWriteStream|rmSync|unlinkSync|rm|unlink)\s*\(/ },
   { capability: "subprocess", level: "red", on: "raw", kind: "child_process import", pattern: new RegExp(MODULE_SPEC.source + String.raw`child_process["']`) },
   { capability: "subprocess", level: "red", on: "masked", kind: "process spawn call", pattern: /(?<![.\w])(?:exec|execSync|spawn|spawnSync|execFile|execFileSync|fork)\s*\(/ },
   // A doctor is a single self-contained file: no imports of any kind.
-  { capability: "import", level: "red", on: "raw", kind: "import statement (doctors are single-file programs)", pattern: /(?:\bimport\b|\bexport\b)[^\n]*\bfrom\s*["'][^"']*["']/ },
+  { capability: "import", level: "red", on: "raw", kind: "import statement (doctors are single-file programs)", pattern: /\b(?:import|export)\b/, followedBy: /\bfrom\s*["'][^"']*["']/ },
   { capability: "import", level: "red", on: "raw", kind: "side-effect import (doctors are single-file programs)", pattern: /^\s*import\s*["'][^"']*["']/ },
   { capability: "import", level: "red", on: "masked", kind: "dynamic import (doctors are single-file programs)", pattern: /\bimport\s*\(/ },
 
@@ -75,7 +87,7 @@ export function scanCapabilities(source: string): CapabilityReport {
   for (let i = 0; i < rawLines.length; i++) {
     for (const rule of RULES) {
       const line = rule.on === "raw" ? rawLines[i] : maskedLines[i];
-      if (line !== undefined && rule.pattern.test(line)) {
+      if (line !== undefined && matches(rule, line)) {
         findings.push({
           capability: rule.capability,
           level: rule.level,
@@ -93,8 +105,15 @@ export function scanCapabilities(source: string): CapabilityReport {
   };
 }
 
-// One scan per file per process: the gate, verify's capability line, and
-// the tests all read the same report instead of re-scanning.
+function matches(rule: Rule, line: string): boolean {
+  const first = rule.pattern.exec(line);
+  if (first === null) return false;
+  return rule.followedBy === undefined || rule.followedBy.test(line.slice(first.index + first[0].length));
+}
+
+// One scan per file per process: verify's capability line and the tests read
+// the same report instead of re-scanning. The runner scans the source it has
+// already read and does not come through here.
 const scanCache = new Map<string, CapabilityReport>();
 
 export function scanDoctorFile(programPath: string): CapabilityReport {
@@ -108,16 +127,20 @@ export function scanDoctorFile(programPath: string): CapabilityReport {
 function readAndScan(programPath: string): CapabilityReport {
   let source = "";
   try {
-    source = fs.readFileSync(programPath, "utf8");
-  } catch {
-    // A missing file is the runner's error to report; the gate stays quiet
-    // so the layers don't talk over each other.
-    return { findings: [], red: [], yellow: [] };
+    source = readBoundedFile(programPath, DOCTOR_LIMITS.sourceBytes);
+  } catch (error) {
+    // Refusing the doctor is the runner's job. This report only must not
+    // describe a file nobody scanned as clean.
+    const unscanned = error instanceof DoctorLimit
+      ? `not a regular file within the ${DOCTOR_LIMITS.sourceBytes / (1024 * 1024)} MiB source size limit`
+      : "the file could not be read";
+    return { findings: [], red: [], yellow: [], unscanned };
   }
   return scanCapabilities(source);
 }
 
 export function capabilitySummary(report: CapabilityReport): string {
+  if (report.unscanned !== undefined) return `not scanned — ${report.unscanned}`;
   if (report.findings.length === 0) {
     return "reads via ctx only — no imports, no network, no writes, no subprocesses";
   }
