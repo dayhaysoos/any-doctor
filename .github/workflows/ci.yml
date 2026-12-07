@@ -39,6 +39,9 @@ jobs:
       - run: npm test
       # Installs the packed tarball into an empty project and scans with it.
       - run: npm run test:package
+      # An observation, not a limit: peak sampled memory of a real scan.
+      - if: matrix.node == '24'
+        run: node dev/resource-limits/sample-scan.mjs 2
 
   # Alpine uses musl instead of glibc. ast-grep publishes no musl binary and
   # Alpine's own package is too old, so structural search does not work there

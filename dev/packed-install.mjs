@@ -185,19 +185,20 @@ try {
   assert.match(escapeOutput, /process.*not defined/);
   assert.equal(fs.existsSync(marker), false, "the doctor did not write outside the sandbox");
 
-  // The search engine and the analysis parser are optional dependencies, so
-  // an install can succeed without them (a platform with no prebuilt binary,
-  // or --omit=optional). A doctor that searches must then stop with the
-  // reason. It must not report a clean scan.
+  // The search engine is an optional dependency, so an install can succeed
+  // without it (a platform with no prebuilt binary, or --omit=optional). A
+  // doctor that searches must then stop with the reason. It must not report a
+  // clean scan. npm versions disagree on whether --omit=optional leaves out a
+  // tarball's own optional packages, so the engine is removed by hand.
   const bare = path.join(work, "bare");
   fs.mkdirSync(path.join(bare, "src"), { recursive: true });
   fs.mkdirSync(path.join(bare, "doctors"));
   fs.writeFileSync(path.join(bare, "package.json"), JSON.stringify({ name: "bare", version: "0.0.0", private: true }) + "\n");
   fs.writeFileSync(path.join(bare, "src", "app.ts"), "debugger;\n");
   fs.writeFileSync(path.join(bare, "doctors", "search-probe.mjs"), probe);
-  const stripped = run("npm", ["install", "--no-audit", "--no-fund", "--omit=optional", quote(tarball)], { cwd: bare });
+  const stripped = run("npm", ["install", "--no-audit", "--no-fund", quote(tarball)], { cwd: bare });
   assert.equal(stripped.status, 0, stripped.stdout + stripped.stderr);
-  assert.equal(fs.existsSync(path.join(bare, "node_modules", "@ast-grep")), false, "the engine package was left out");
+  fs.rmSync(path.join(bare, "node_modules", "@ast-grep"), { recursive: true, force: true });
   const emptyPath = path.join(work, "empty-path");
   fs.mkdirSync(emptyPath);
   const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => name.toUpperCase() !== "PATH"));
