@@ -19,7 +19,7 @@
     "pretest": "npm run build",
     "test": "node --test --test-concurrency=4",
     "test:package": "node dev/packed-install.mjs",
-    "test:security": "npm run build && node --test test/quickjs-prototype.test.mjs test/quickjs-cleanup.test.mjs test/quickjs-limits.test.mjs test/quickjs-boundary.test.mjs test/source-authorization.test.mjs test/capabilities.test.mjs"
+    "test:security": "npm run build && node --test test/quickjs-prototype.test.mjs test/quickjs-cleanup.test.mjs test/quickjs-limits.test.mjs test/quickjs-boundary.test.mjs test/source-authorization.test.mjs test/capabilities.test.mjs test/path-forms.test.mjs"
   },
   "files": [
     "bin",
