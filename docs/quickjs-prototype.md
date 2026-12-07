@@ -325,10 +325,25 @@ Not covered by this review:
   and `dlopen`, import declarations split across lines, `EventSource` and
   `sendBeacon`, and notes `eval` and `new Function`. It still cannot see an
   aliased global (`const f = fetch`), computed member access, anything built
-  from a string, or `fs.open` in write mode. It still refuses some innocent
-  doctors: one whose string or comment contains a whole import statement or
-  `require("child_process")` on one line, one that calls any member named
-  `fetch`, and one that names its own function `exec`, `spawn` or `fork`.
+  from a string, or `fs.open` in write mode.
+  A later change stopped it refusing two kinds of innocent doctor. Module
+  names are now read as code: the keyword (`from`, `import`, `require(`,
+  `getBuiltinModule(`) must be outside every comment, string and regex
+  literal, and code inside a template's `${...}` counts as code. A doctor may
+  therefore quote an import statement in a message or search for
+  `require("child_process")`. The older reading, where such text counts
+  wherever it sits, still applies to any file that mentions `eval`,
+  `Function` or `constructor` anywhere, because those are how a string
+  becomes a program. A file that assembles one of those names at run time is
+  no longer flagged for the module text in its strings; QuickJS stops it. A
+  call to `exec`, `spawn`, `fork` or a sibling is not flagged when the file
+  declares a function under that name, which a doctor could use to hide a
+  call it reached through an alias. The same probe then flagged 29 of the 47
+  violations, as before, and 1 of the 19 lookalikes, down from 3: a member
+  call named `fetch` is still refused, because `anything.fetch(` is also how
+  an aliased global is called. The scan uses no parser: it runs in the CLI
+  process on text the doctor's author controls, and a parser there is a
+  larger thing to keep bounded than one linear pass.
   Its patterns stay linear by construction and by the shapes in the test, not
   by a regex engine that guarantees it. It is not the hostile-code boundary.
 - Host-side search and analysis check that a file is inside the target root,

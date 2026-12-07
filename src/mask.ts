@@ -27,11 +27,57 @@ const REGEX_PRECEDER_WORDS = new Set([
   "throw", "new", "do", "else", "yield", "await",
 ]);
 
-export function maskNonCode(source: string): string {
+export interface MaskOptions {
+  // Keep the code inside a template literal's `${...}` visible and blank only
+  // the template's text. Off by default: ctx.files.readMasked blanks a
+  // template whole, and doctors match against that. The capability gate turns
+  // it on, because an expression inside a template is code that runs.
+  templateExpressions?: boolean;
+}
+
+export function maskNonCode(source: string, options: MaskOptions = {}): string {
   const chars = source.split("");
   let index = 0;
   let lastCodeChar = "";
   let lastWord = "";
+  // One entry per open `${`: the brace depth of the code around that
+  // template, restored when the expression closes. A stack, not recursion:
+  // nesting depth is chosen by whoever wrote the source.
+  const enclosingDepths: number[] = [];
+  let braceDepth = 0;
+  // Blanks template text from `from` to the closing backtick or to the next
+  // `${`, and answers where code resumes.
+  const blankTemplateText = (from: number): number => {
+    let cursor = from;
+    let expression = false;
+    while (cursor < source.length) {
+      const c = source[cursor];
+      if (c === "\\") {
+        cursor += 2;
+      } else if (c === "`") {
+        cursor += 1;
+        break;
+      } else if (c === "$" && source[cursor + 1] === "{") {
+        cursor += 2;
+        expression = true;
+        break;
+      } else {
+        cursor += 1;
+      }
+    }
+    const stop = Math.min(cursor, source.length);
+    for (let position = from; position < stop; position += 1) {
+      if (chars[position] !== "\n") chars[position] = " ";
+    }
+    if (expression) {
+      enclosingDepths.push(braceDepth);
+      braceDepth = 0;
+      // An expression starts here, so a `/` opens a regex literal.
+      lastCodeChar = "(";
+      lastWord = "";
+    }
+    return stop;
+  };
 
   while (index < source.length) {
     const char = source[index];
@@ -51,6 +97,14 @@ export function maskNonCode(source: string): string {
         if (chars[cursor] !== "\n") chars[cursor] = " ";
       }
       index = stop;
+    } else if (char === "`" && options.templateExpressions) {
+      chars[index] = " ";
+      index = blankTemplateText(index + 1);
+    } else if (char === "}" && enclosingDepths.length > 0 && braceDepth === 0) {
+      // The `}` that closes a template expression: template text resumes.
+      chars[index] = " ";
+      braceDepth = enclosingDepths.pop() ?? 0;
+      index = blankTemplateText(index + 1);
     } else if (char === "'" || char === '"' || char === "`") {
       const quote = char;
       let cursor = index + 1;
@@ -99,6 +153,10 @@ export function maskNonCode(source: string): string {
       lastWord = "";
       index = cursor;
     } else {
+      if (enclosingDepths.length > 0) {
+        if (char === "{") braceDepth += 1;
+        else if (char === "}") braceDepth -= 1;
+      }
       if (/\S/.test(char)) {
         lastCodeChar = char;
         if (/[A-Za-z0-9_$]/.test(char)) {

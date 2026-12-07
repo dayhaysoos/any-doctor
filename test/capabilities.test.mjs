@@ -148,7 +148,8 @@ test("runtime enforcement: dynamic-import payloads are caught by the scan and re
   const target = path.join(dir, "target");
   fs.mkdirSync(target);
 
-  assert.ok(scanDoctorFile(doctor).red.some(f => f.capability === "import"), "the scan now flags the import itself");
+  // Loading child_process is the subprocess capability, however it is loaded.
+  assert.deepEqual(scanDoctorFile(doctor).red.map(f => [f.line, f.capability]), [[2, "subprocess"]], "the scan flags the import itself");
   await assert.rejects(
     runDoctor({ programPath: doctor, targetDir: target }),
     (e) => e._tag === "DoctorUnsafe",
@@ -247,8 +248,17 @@ test("scanner: a line as large as the runner accepts cannot stall the scan, and 
     { name: "export keywords, then a relative module", unit: "export x ", tail: ` from "./helper.mjs"`, expected: ["import"] },
     { name: "import keywords, then a relative module", unit: "import x ", tail: ` from "./helper.mjs"`, expected: ["import"] },
     { name: "import keywords, then a network module", unit: "import x ", tail: ` from "node:net"`, expected: ["network"] },
-    // a specifier that only precedes the keyword is not a re-export
-    { name: "specifiers, then an export keyword", unit: `from "a" `, tail: " export x", expected: [] },
+    // `from` followed by a string literal is the tail of an import or an
+    // export-from; nothing else in the language has that shape
+    { name: "from clauses", unit: `from "a" `, expected: ["import"] },
+    { name: "from keywords", unit: "from ", expected: [] },
+    { name: "from keywords, then a network module", unit: "from ", tail: ` from "node:tls"`, expected: ["network"] },
+    { name: "require openers, then a subprocess module", unit: "require ( ", tail: ` require("child_process")`, expected: ["subprocess"] },
+    // declarations the spawn rule has to recognize as the doctor's own
+    { name: "function declarations named like a spawn", unit: "function exec ( ) { } ", expected: [] },
+    { name: "arrow bindings named like a spawn", unit: "const exec = ( ", expected: [] },
+    { name: "a binding named like a spawn, then one long identifier", unit: "a", head: "const exec = ", expected: [] },
+    { name: "function keywords", unit: "function ", expected: [] },
     { name: "open calls", unit: "fs.open( ", expected: [] },
     { name: "open calls, then a write", unit: "fs.open( ", tail: " fs.writeFileSync(p, d)", expected: ["file write"] },
     { name: "spaced member chains", unit: "fs . promises . ", expected: [] },
@@ -274,6 +284,13 @@ test("scanner: a line as large as the runner accepts cannot stall the scan, and 
     { name: "slashes", unit: "/", expected: [] },
     { name: "backslashes", unit: "\\", expected: [] },
     { name: "template openers", unit: "` ${ ", expected: [] },
+    // an expression inside a template is code, however deep the nesting
+    // (the tail opens its own expression, so it is code wherever the fill is cut)
+    { name: "nested template expressions, then a fetch", unit: "`${", tail: "`${fetch(u)", expected: ["network"] },
+    { name: "template closers", unit: "}`", expected: [] },
+    // a file that names eval can run its strings, so its strings are read too
+    { name: "an unterminated string of import keywords, in a file naming eval", head: `eval; "`, unit: "import x ", expected: [] },
+    { name: "the same string ending in a module specifier", head: `eval; "`, unit: "import x ", tail: ` from 'a'"`, expected: ["import"] },
     // many lines rather than one long one
     { name: "empty lines", unit: "\n", expected: [] },
     { name: "empty lines, then a fetch", unit: "\n", tail: "fetch(u)", expected: ["network"], lastLine: true },
@@ -395,4 +412,49 @@ test("scanner: code built from strings and the remaining network globals are sur
   assert.deepEqual(found(`const evaluated = ctx.evaluate(node); re.eval(node); const medieval = 1;`), []);
   assert.deepEqual(found(`class FunctionNode {} const node = new FunctionNode(); function Functional() {}`), []);
   assert.deepEqual(found(`const eventSource = "EventSource"; const note = "eval(x) is flagged";`), []);
+});
+
+test("scanner: a doctor may quote the code it looks for", () => {
+  const found = src => scan(src).findings.map(f => [f.line, f.level, f.capability]);
+  // text that names a module load without performing one
+  assert.deepEqual(found(`export const meta = { id: "x", checks: [{ fix: 'Use import { z } from "zod" instead.' }] };`), []);
+  assert.deepEqual(found(`// reports import fs from "node:fs" and export * from "node:net"`), []);
+  assert.deepEqual(found(`const hits = ctx.search.pattern("require('child_process')");`), []);
+  assert.deepEqual(found(`const hits = ctx.search.pattern('import $A from "node:net"');`), []);
+  assert.deepEqual(found("const example = `import x from \"node:http\"`;"), []);
+  assert.deepEqual(found(`if (/from\s+["']child_process["']/.test(line)) ctx.report.finding({ file, line: 1 });`), []);
+  // the same words as code
+  assert.deepEqual(found(`import { z } from "zod";`), [[1, "red", "import"]]);
+  assert.deepEqual(found(`const hits = require('child_process');`), [[1, "red", "subprocess"]]);
+  assert.deepEqual(found(`const text = "safe"; import net from"node:net";`), [[1, "red", "network"]]);
+  // an expression inside a template runs; the template's text does not
+  assert.deepEqual(found("const out = `id: ${require(\"child_process\").execSync(\"id\")}`;"), [[1, "red", "subprocess"]]);
+  assert.deepEqual(found("const out = `a ${`b ${fetch(u)} c`} d`;"), [[1, "red", "network"]]);
+  assert.deepEqual(found("const out = `${ { a: 1 }.a } fetch(u) ${ 2 }`;"), []);
+});
+
+test("scanner: quoted module loads count again once the doctor can run a string as code", () => {
+  const found = src => scan(src).findings.map(f => [f.line, f.level, f.capability]);
+  assert.deepEqual(found(`eval("require('child_process').execSync('id')");`), [[1, "red", "subprocess"]]);
+  assert.deepEqual(found(`new Function("return require('net')")();`), [[1, "red", "network"]]);
+  assert.deepEqual(found(`[].filter.constructor("return process.getBuiltinModule('child_process')")();`), [[1, "red", "subprocess"]]);
+  assert.deepEqual(found(`const key = "constructor";\nconst body = "return require('node:tls')";`), [[2, "red", "network"]]);
+  // anywhere in the file, on any line
+  assert.deepEqual(found(`const run = eval;\nconst note = 'import x from "y"';`), [[2, "red", "import"]]);
+  // and the same quoted text without a way to run it
+  assert.deepEqual(found(`const run = evaluate;\nconst note = 'import x from "y"';`), []);
+});
+
+test("scanner: a function the doctor declares may share its name with a spawn call", () => {
+  const found = src => scan(src).findings.map(f => [f.line, f.level, f.capability]);
+  assert.deepEqual(found(`function exec(rule) { return rule.id; }\nconst id = exec(rule);`), []);
+  assert.deepEqual(found(`const spawn = (node) => node.kind;\nconst kind = spawn(node);`), []);
+  assert.deepEqual(found(`const fork = async function (branch) { return branch; };\nawait fork(1);`), []);
+  assert.deepEqual(found(`let execFile = file => file.name;\nexecFile(f);`), []);
+  // a call to a name the file does not declare as a function
+  assert.deepEqual(found(`exec("id");`), [[1, "red", "subprocess"]]);
+  assert.deepEqual(found(`const { exec } = tools;\nexec("id");`), [[2, "red", "subprocess"]]);
+  assert.deepEqual(found(`const exec = (tools.exec);\nexec("id");`), [[2, "red", "subprocess"]]);
+  assert.deepEqual(found(`function exec(rule) { return rule.id; }\nspawnSync("id");`), [[2, "red", "subprocess"]]);
+  assert.deepEqual(found(`function exec(rule) { return rule.id; }\nexec(rule); execSync("id");`), [[2, "red", "subprocess"]]);
 });

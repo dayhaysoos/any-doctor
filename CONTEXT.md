@@ -125,7 +125,9 @@ stop execution; no opt-out or Node fallback exists. Static scanning and Node
 host permission flags remain additional checks. The static scan runs in the
 CLI process before the guest starts, outside every doctor budget, so it reads
 the source under the runner's size limit and its cost must stay linear in that
-size. This supersedes D17's original Node import-guard design, which
+size. It reads code, not text: a module name counts where a keyword outside
+every comment and literal introduces it, and quoted code counts only in a file
+that can run a string as code. This supersedes D17's original Node import-guard design, which
 `process.getBuiltinModule()` could bypass.
 
 Search and analysis execute in a separate supervised host process shared by
