@@ -23,6 +23,11 @@ jobs:
         os: [ubuntu-latest, windows-latest, macos-latest]
         # The two declared minimums, then the newest release of each later line.
         node: ["20.19.0", "22.13.0", "24", "26"]
+        include:
+          # macos-latest is already arm64. These add ARM for the other two.
+          - { os: ubuntu-24.04-arm, node: "22.13.0" }
+          - { os: ubuntu-24.04-arm, node: "24" }
+          - { os: windows-11-arm, node: "24" }
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -32,3 +37,23 @@ jobs:
       - run: npm ci
       # Builds first (pretest), then runs every test file.
       - run: npm test
+      # Installs the packed tarball into an empty project and scans with it.
+      - run: npm run test:package
+
+  # Alpine uses musl instead of glibc, so the native ast-grep binary and the
+  # analysis parser binding are different files there.
+  musl:
+    name: alpine (musl) / Node ${{ matrix.node }}
+    runs-on: ubuntu-latest
+    container: node:${{ matrix.node }}-alpine
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        node: ["22", "24"]
+    steps:
+      - run: apk add --no-cache git
+      - uses: actions/checkout@v5
+      - run: npm ci
+      - run: npm test
+      - run: npm run test:package
