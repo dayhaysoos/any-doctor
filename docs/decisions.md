@@ -1473,6 +1473,48 @@ which answers with the platform separator.
 **Not done:** install-from-tarball testing, ARM and musl runners, Windows
 junction and case-folding probes, and memory measurements outside macOS.
 
+**Superseded in part by D36:** that list was worked through the same day. Item
+6 no longer describes the Convex scaling test: the doctor's quadratic work was
+removed and the test requires every row to complete on every runner.
+
+## D36 — What the remaining platform work settled
+
+**Date:** 2026-12-06
+
+**Context:** D35 left install-from-tarball, ARM and musl runners, Windows
+junction and case probes, and memory outside macOS as not done. Working
+through them changed code as well as coverage.
+
+**Decision:**
+
+1. **`@ast-grep/cli` is an optional dependency.** It has no musl build and
+   its install script fails there, which failed the whole install. Without it
+   the engine uses an ast-grep installed system-wide, and a doctor that
+   searches with no usable engine stops with the reason. The cost is that an
+   install can now succeed without structural search; the package check
+   requires that outcome to be reported as a stopped doctor and a partial
+   scan.
+2. **The fallback engine is `ast-grep` in the system's default program
+   directories, and nothing else.** The worker has no `PATH`, so a directory
+   the user's shell adds is not searched, and neither is one a scanned
+   repository can write to. The old name `sg` is not tried.
+3. **musl is supported for install and analysis, not for structural search.**
+   That is what CI checks there. D35's rule stands: nothing outside the matrix
+   is claimed, and inside it only what a job shows.
+4. **The inventory confirms a directory with `lstat` before descending.** A
+   directory listing's own type is not trusted to identify a link.
+5. **The permission model is used under either of its names**, so Node 20 has
+   the same host layer as later lines. Dropping Node 20 was the alternative
+   and was not needed.
+6. **The capability scan reads module names as code and keeps the stricter
+   reading for a file that can run a string.** It still uses no parser: it
+   runs in the CLI process on text the doctor's author controls.
+7. **CI runs the package check on every job** and prints a memory observation
+   on the Node 24 jobs. The observation gates nothing.
+
+**Supersedes:** the "Not done" list of D35, except memory enforcement, which
+no platform has.
+
 ## Historical open questions
 
 Retained from earlier planning. The active lifecycle questions and their owning

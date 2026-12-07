@@ -37,8 +37,10 @@ In 0.3.0:
 What this release does not do:
 
 - It has not been audited on any platform. The test suite passes in CI on
-  Linux, Windows and macOS for the supported Node versions; resource limits
-  were measured on macOS only.
+  Linux, Windows and macOS, on x64 and ARM, for the supported Node versions.
+  On Alpine and other musl Linux systems only installing and code analysis
+  are checked; structural search does not work there. Resource limits were
+  measured carefully on macOS only.
 - It is not an audited sandbox. The interpreter binding is unaudited upstream,
   and this release carries a local fix for a memory-growth bug in it.
 - It does not cap total memory use. A hostile doctor can still slow a machine
@@ -70,6 +72,10 @@ Details and limits: [docs/quickjs-prototype.md](docs/quickjs-prototype.md).
 - The Convex doctor took time proportional to the square of the number of
   calls in a file. A file with 3,000 calls took 13 seconds and now takes one.
 - The two example doctors under `demo/` did not pass `verify`.
+- On Windows with Node 20, a directory junction inside the scanned folder was
+  followed, so files outside the folder were listed to doctors as its source.
+- On Node 20 the process that hosts the sandbox ran without Node's permission
+  restrictions. Node 20 has them under an older flag name, which is now used.
 
 ### Changed
 

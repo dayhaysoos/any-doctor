@@ -364,82 +364,155 @@ afterwards.
 
 ## Cross-platform validation (2026-12-06)
 
-CI (`.github/workflows/ci.yml`) runs the full suite on GitHub-hosted Linux,
-Windows and macOS runners with Node 20.19.0, 22.13.0, 24 and 26: the two
-declared minimums and the newest release of each later line. All twelve jobs
-passed on the same commit. This is a test suite passing on shared runners. It
-is not an audit of any platform, and it says nothing about platforms or
-versions outside that matrix.
+CI (`.github/workflows/ci.yml`) runs the full suite on GitHub-hosted runners.
+All of these jobs passed on the same commit:
 
-| Platform | Passed of 1,192 | Skipped |
+- Linux x64, Windows x64 and macOS arm64, each with Node 20.19.0, 22.13.0, 24
+  and 26: the two declared minimums and the newest release of each later line.
+- Linux arm64 with Node 22.13.0 and 24, and Windows arm64 with Node 24.
+- Alpine Linux (musl) with Node 22 and 24, which runs the package check only;
+  see [musl Linux](#musl-linux) below.
+
+This is a test suite passing on shared runners. It is not an audit of any
+platform, and it says nothing about platforms or versions outside that matrix.
+
+| Platform | Passed of 1,199 | Skipped |
 |---|---|---|
-| macOS, Node 22.13.0, 24, 26 | 1,192 | 0 |
-| macOS, Node 20.19.0 | 1,191 | 1 |
-| Linux, Node 22.13.0, 24, 26 | 1,190 | 2 |
-| Linux, Node 20.19.0 | 1,189 | 3 |
-| Windows, Node 22.13.0, 24, 26 | 1,188 | 4 |
-| Windows, Node 20.19.0 | 1,187 | 5 |
+| macOS arm64, every Node version | 1,199 | 0 |
+| Linux x64 and arm64, every Node version | 1,196 | 3 |
+| Windows x64 and arm64, every Node version | 1,195 | 4 |
 
 Skipped, and therefore not validated there:
 
 - The two terminal dashboard tests need macOS `expect(1)`; they run on macOS
   only.
-- On Node 20.19.0, one test of Node's `--permission` flag. That runtime lacks
-  the flag, so the loader runs without that defense-in-depth layer on Node 20.
-  QuickJS confinement does not depend on it.
+- On Linux, the test that spells the target in another case. Its file system
+  distinguishes case, so there is nothing to show.
 - On Windows, the supervisor deadline test (it suspends the worker with a
   signal Windows does not have) and the unreadable decisions file test (`chmod`
   cannot remove read permission there).
 
-The four tests that run the real ast-grep binary directly were skipped on
-Windows in the first green run, because their gate looked only at `PATH`. The
-gate now uses the engine's own lookup and they pass there, including the one
-that checks match files are root-relative with forward slashes.
+Every job also runs the package check (`npm run test:package`,
+`dev/packed-install.mjs`): it packs the tarball, installs it into an empty
+project, and uses the installed command to verify a doctor that needs
+ast-grep, scan a file that needs the analysis provider, and run a doctor that
+evades the static scan and must be stopped by QuickJS. It then removes the
+search engine from a second install and requires a doctor that searches to be
+reported as stopped, with the scan marked partial.
 
-The supported Node range is now `^20.19.0 || ^22.13.0 || >=24`, the
-intersection of the runtime dependencies' declared ranges, and the CLI refuses
-to start outside it. On Node 18 the parser behind `ctx.analysis` does not load.
+The supported Node range is `^20.19.0 || ^22.13.0 || >=24`, the intersection
+of the runtime dependencies' declared ranges, and the CLI refuses to start
+outside it. On Node 18 the parser behind `ctx.analysis` does not load. Node 20
+names the host permission model `--experimental-permission`; the runner now
+uses whichever name the runtime accepts, so every supported line has that
+layer, and a test starts a real child with the runner's flags to show a scan
+can only read.
 
-Defects the first Windows run exposed (in the Node 24 job 107 of 943 tests
-failed, four of them test files that did not load), all fixed:
+### Defects found by running elsewhere
 
-1. **Cross-file analysis was wrong on Windows.** Module and file identities
+All fixed. The first Windows run failed 107 of 943 tests in its Node 24 job.
+
+1. **A junction out of the target was followed on Windows with Node 20.** The
+   source inventory skipped an entry its directory listing called a symbolic
+   link. Node 20 lists a Windows directory junction as a plain directory, so
+   files outside the target became source inventory entries; Node 22 and later
+   list it as a link. A directory is now confirmed with `lstat` before the
+   walk descends. Found by `test/path-forms.test.mjs`, which failed only on
+   that job. Windows was not available locally, so the fix is confirmed by CI.
+2. **Cross-file analysis was wrong on Windows.** Module and file identities
    were built with `path.relative`, which answers with backslashes there, and
    compared with source inventory entries, which use forward slashes. Imports
    did not resolve, so a doctor that asks who consumes an export got wrong
    answers, and the shared analysis worker returned file names in two
    spellings. One helper now makes every relative identity.
-2. **Host containment compared a resolved root with an unresolved base.**
+3. **Host containment compared a resolved root with an unresolved base.**
    Production passes a resolved base, so this was reachable only with a base
    written in another form.
-3. **`--base` refused a target inside the repository** when its path used an
+4. **`--base` refused a target inside the repository** when its path used an
    8.3 short name, as the Windows temp directory often does. Both sides are
    now canonicalized through the operating system.
-4. **Child processes held the caller's working directory.** The loader, the
+5. **Child processes held the caller's working directory.** The loader, the
    analysis worker and the `taskkill` helper that ends the worker started in
    it, and on Windows a directory in use cannot be removed or renamed. They now
    start in the package directory, and closing the supervisor waits for
    `taskkill`.
-5. **A legitimate doctor could be killed for "pipelined host request".** The
+6. **A legitimate doctor could be killed for "pipelined host request".** The
    transport released its slot in the flush callback of the previous response
    and refused any request that arrived before that callback. The loader can
    hold the whole response and ask again first; the platform does not fix the
    order of those two events. Seen once, on Windows, for one bundled doctor.
    One complete request may now wait for the flush; a second is still refused
    (`test/quickjs-limits.test.mjs`).
+7. **The engine fallback ran an unrelated program on Linux.** Without the
+   bundled binary the engine tried `ast-grep` and then its old name `sg`. The
+   analysis worker has no `PATH`, so both were looked up in the system's
+   default directories, where `sg` is a shadow-utils command; the doctor
+   reported that command's usage error. Only `ast-grep` is tried now.
+8. **The package could not be installed on musl Linux**, as described below.
+9. **The Convex doctor did quadratic work.** At every call it recomputed the
+   possible origins of the call's target, walking every write to that binding,
+   and for every call on a callback parameter it re-scanned all calls in the
+   file. The largest row of its scaling test (1,000 chained reassignments in a
+   49 KB file) took 13.4 seconds of guest execution on the reference machine
+   and more than the fixed 30-second allowance on CI runners. Both answers are
+   now computed once; the row takes 1.3 seconds, and the test requires every
+   row to complete on every runner.
 
-One limit showed on shared runners of every platform: the largest row of the
-Convex scaling test (1,000 chained reassignments in a 49 KB file) needs about
-13 seconds of guest execution on the machine the limits were measured on and
-more than the fixed 30 seconds on CI hardware. There the scan stops with
-"QuickJS execution deadline exceeded", exit 1 and a partial-scan marker, and
-the test accepts exactly that outcome for that one row on CI. The allowance
-cannot be raised by configuration.
+### Path forms
 
-Still not validated on Windows or Linux: junctions and case-only path
-differences, cleanup of ast-grep when the supervisor itself dies abruptly,
-installing from the packed tarball, memory behaviour (the measurements in
-`docs/evidence/resource-limits` are macOS only), and any ARM or musl runner.
+`test/path-forms.test.mjs` runs three cases through the real runner. A
+directory link out of the target (a junction on Windows) exposes nothing
+through list, read, search or analysis. A file is authorized under its exact
+name, so `ENTRY.TS` is refused where the inventory holds `entry.ts`, on file
+systems that ignore case too. A target spelled in another case scans the same
+files under their real names. A probe on macOS also showed that a directory
+named `Node_Modules` is scanned as source where the file system ignores case;
+only the exact name `node_modules` is excluded. That is extra input, not an
+escape, and it is left as it is.
+
+### musl Linux
+
+ast-grep publishes no musl binary, and its install script fails there, which
+failed the install of any-doctor. `@ast-grep/cli` is now an optional
+dependency, so the install succeeds without it. Alpine's own ast-grep package
+was 0.28.1 when tested, which lacks the `--config` option every query passes
+(the option that stops a scanned repository configuring the engine), so
+structural search does not work on Alpine today. CI checks exactly this much
+on musl, through the package check: the tarball installs, a doctor that uses
+analysis reports its finding, the sandbox stops an escape attempt, and a
+doctor that searches stops with the reason, once with no ast-grep and once
+with Alpine's old one. The test suite itself does not run on musl, because
+most of it needs the search engine. With no bundled binary the engine looks
+for an ast-grep installed system-wide, in the operating system's default
+program directories only; whether a current ast-grep built for musl works
+there is untested.
+
+### Memory observed on CI runners
+
+`dev/resource-limits/sample-scan.mjs` runs every bundled doctor over a copy of
+this repository's `src/` (55 files) through the CLI at the default
+concurrency and samples the resident memory of the whole process tree about
+ten times a second. The same 12 findings came back on every platform. These
+are single observations of one workload, taken with Node 24.22.3 on shared
+runners; they are not limits, sampling can miss a short peak, and the Windows
+figure is working set, which is not the same quantity as resident set size.
+
+| Runner | Peak sampled memory, larger of two runs |
+|---|---|
+| Linux x64 | 1,342 MiB |
+| Linux arm64 | 1,234 MiB |
+| macOS arm64 | 1,209 MiB |
+| Windows x64 | 1,050 MiB |
+| Windows arm64 | 1,037 MiB |
+
+The careful measurements in `docs/evidence/resource-limits` are still macOS
+only, and no platform has an enforced total-memory ceiling.
+
+### Still not validated
+
+Cleanup of ast-grep when the supervisor itself dies abruptly on Windows or
+Linux, structural search on musl, Windows volume mount points and other
+reparse points that are not junctions or symlinks, and any 32-bit runner.
 
 ## Remaining release work
 
@@ -456,8 +529,8 @@ OS-specific validation is still necessary.
 2. **Host boundary review and adversarial tests.** Validate every SDK request
    and all metadata, findings, fixtures, and output before use. Read, search
    and analysis now share the source inventory authorization; add a source snapshot or a
-   race-resistant read design; test symlinks, Windows junctions/case/path forms,
-   generated/test scope, and source changes. Restrict verify authority to its
+   race-resistant read design; symlinks, Windows junctions and case-different
+   names are now tested; test generated/test scope and source changes. Restrict verify authority to its
    exact fixture directories. The child environment is scrubbed now; reduce
    broad host reads. The unnecessary worker permission is now removed.
 3. **Reliable termination.** Analysis/search now executes in a separate worker
@@ -468,7 +541,8 @@ OS-specific validation is still necessary.
 4. **Portable packaging and compatibility.** The full suite, including the
    isolation tests and bundled certification cases, now runs in CI on macOS,
    Linux and Windows across the revised Node range (see Cross-platform
-   validation). Install-from-tarball is still untested. Measure end-to-end cold start,
+   validation), and every job installs the packed tarball and scans with it.
+   Measure end-to-end cold start,
    peak memory, and large-repository/cohort throughput. Preserve or explicitly
    migrate the limited URL API and fresh-per-fixture module semantics.
 5. **Review and release policy.** Independently review the interpreter binding
