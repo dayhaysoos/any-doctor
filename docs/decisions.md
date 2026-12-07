@@ -1437,6 +1437,42 @@ designs.
 
 ---
 
+## D35 — Supported platforms are what CI runs; relative identities have one form
+
+**Date:** 2026-12-06
+
+**Context:** The package declared Node `>=18` and had only ever been tested on
+macOS. The first CI run on Windows failed 107 tests. Most traced to one cause:
+relative file identities were made in several modules with `path.relative`,
+which answers with the platform separator.
+
+**Decision:**
+
+1. **The supported Node range is the intersection of the runtime dependencies'
+   declared ranges**, currently `^20.19.0 || ^22.13.0 || >=24`. The CLI refuses
+   to start outside it instead of running with analysis unavailable.
+2. **CI runs the full suite on Linux, Windows and macOS** at both declared
+   minimums and the newest release of each later line. A platform or version
+   outside that matrix is not claimed.
+3. **Source inventory entries, match files and module identities are
+   root-relative with forward slashes on every platform**, made by
+   `relativePath` in `src/file-scope.ts`. No other module turns an absolute
+   path into an identity.
+4. **Child processes start in the package directory.** They name every file
+   absolutely, and a child started in the caller's directory keeps it in use.
+5. **The host-request transport lets one complete request wait for the
+   previous response to flush.** The flush callback and the loader's next
+   request are separate events with no fixed order, so treating the second as
+   pipelining killed a legitimate doctor. A second waiting request is still
+   refused, which keeps one response in flight.
+6. **A test that depends on wall-clock speed names the outcome it accepts on
+   shared runners.** The largest Convex scaling row may stop at the fixed
+   guest execution deadline on CI and must then be reported as a partial scan;
+   on the reference machine it must complete.
+
+**Not done:** install-from-tarball testing, ARM and musl runners, Windows
+junction and case-folding probes, and memory measurements outside macOS.
+
 ## Historical open questions
 
 Retained from earlier planning. The active lifecycle questions and their owning

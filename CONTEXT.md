@@ -246,7 +246,10 @@ See [project consumer facts](docs/project-consumer-analysis.md) for the interfac
 The JavaScript and TypeScript files under a target that a doctor may see:
 files with a source extension, outside `node_modules`, hidden names, configured
 exclusions and symlinks. Test and generated modules are in it. It is wider than
-the Diagnostic scope, which decides where findings are sought.
+the Diagnostic scope, which decides where findings are sought. Its entries are
+root-relative paths with forward slashes on every platform. Match files and
+cross-file module identities use the same form, made by `relativePath` in
+`src/file-scope.ts`.
 
 ## Source authorization
 

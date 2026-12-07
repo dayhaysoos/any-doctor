@@ -36,7 +36,9 @@ In 0.3.0:
 
 What this release does not do:
 
-- It has been tested on macOS only. Linux and Windows are not yet validated.
+- It has not been audited on any platform. The test suite passes in CI on
+  Linux, Windows and macOS for the supported Node versions; resource limits
+  were measured on macOS only.
 - It is not an audited sandbox. The interpreter binding is unaudited upstream,
   and this release carries a local fix for a memory-growth bug in it.
 - It does not cap total memory use. A hostile doctor can still slow a machine
@@ -48,8 +50,23 @@ What this release does not do:
 
 Details and limits: [docs/quickjs-prototype.md](docs/quickjs-prototype.md).
 
+### Fixed
+
+- On Windows, cross-file analysis did not connect imports to the files they
+  name, so checks that depend on it could report code as unused or miss
+  findings. File names could also appear with backslashes.
+- On Windows, `--base` refused a target inside the repository when the path
+  was written in the short `PROGRA~1` form, which the temp directory often is.
+- On Windows, a scanned directory could not be deleted or renamed for a moment
+  after a scan, because a helper process was still using it.
+- A doctor could be stopped with "pipelined host request" although it had done
+  nothing wrong. It was seen once, on Windows, under load.
+
 ### Changed
 
+- Node 20.19 or newer in the 20 line, 22.13 or newer in the 22 line, or 24 and
+  newer is required. The package previously declared Node 18, where code
+  analysis did not load.
 - The check that reads a doctor before running it now also refuses a bare
   `require(`, `process.getBuiltinModule`, and import declarations split across
   lines. It remains a first check for obvious mistakes; the sandbox is what

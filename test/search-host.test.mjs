@@ -122,10 +122,12 @@ test("handleSearchLine: verify keeps test paths — the sandbox is the doctor's 
   assert.equal(out.matches.length, 1);
 });
 
-// The engine tries ast-grep first and falls back to sg — either binary
-// on PATH means the round trip can run.
-const hasEngine = ["ast-grep", "sg"].some((name) => spawnSync(name, ["--version"]).status === 0);
-const engineSkip = hasEngine ? false : "ast-grep not on PATH";
+// The same lookup the engine performs: the binary bundled with the package,
+// then ast-grep or its old name sg on PATH. Checking PATH alone skipped these
+// tests on Windows, where npm's PATH entry is a .cmd shim.
+const { resolveAstGrepBinary } = await import("../bin/engine.js");
+const hasEngine = resolveAstGrepBinary() !== null || ["ast-grep", "sg"].some((name) => spawnSync(name, ["--version"]).status === 0);
+const engineSkip = hasEngine ? false : "no bundled ast-grep binary and none on PATH";
 
 test("engine: a real ast-grep round trip through the one invocation module", { skip: engineSkip }, async () => {
   const { runEngine } = await import("../bin/engine.js");

@@ -61,7 +61,7 @@ test('abort terminates an active worker and settles the request', async t => {
   assert.throws(() => process.kill(pid, 0), { code: 'ESRCH' });
 });
 
-test('external deadline terminates an unresponsive worker while the parent remains responsive', { skip: process.platform === 'win32' }, async t => {
+test('external deadline terminates an unresponsive worker while the parent remains responsive', { skip: process.platform === 'win32' ? 'Windows has no signal that suspends a process' : false }, async t => {
   // The allowance also covers the worker's cold start on the first request,
   // which takes more than a second on slow runners with Node 20 and 22.
   const { host, request } = setup(t, 5000);
