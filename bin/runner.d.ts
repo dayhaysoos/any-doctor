@@ -59,6 +59,7 @@ export interface LoaderOutput {
     stdout: string;
     stderr: string;
 }
+export declare function permissionFlag(): Promise<string | null>;
 export declare function supportsPermissionModel(): Promise<boolean>;
 export declare function permissionArgs(allowTmpWrites: boolean): Promise<string[]>;
 export declare function deniedByPermissionModel(stderr: string): boolean;

@@ -80,27 +80,44 @@ export function causeSummaryLine(e) {
 }
 const DEFAULT_TIMEOUT_MS = 5 * 60 * 1000;
 const META_TIMEOUT_MS = 30 * 1000;
-// Feature probe, run once per process: does this runtime know --permission?
-// QuickJS isolation applies regardless of this host defense. Exported so tests
-// gate on the same answer the runner uses — no copied probes.
-export function supportsPermissionModel() {
-    return (probe !== null && probe !== void 0 ? probe : (probe = new Promise((resolve) => {
-        const child = spawn(process.execPath, ["--permission", "-e", "0"], { stdio: "ignore", env: quickjsEnvironment(), cwd: CHILD_CWD });
+// Feature probe, run once per process: which name does this runtime give the
+// permission model? Node 22.13 and later call it --permission; the Node 20
+// line has the same model as --experimental-permission. QuickJS isolation
+// applies regardless of this host defense. Exported so tests gate on the same
+// answer the runner uses — no copied probes.
+const PERMISSION_FLAGS = ["--permission", "--experimental-permission"];
+function accepts(flag) {
+    return new Promise((resolve) => {
+        const child = spawn(process.execPath, [flag, "-e", "0"], { stdio: "ignore", env: quickjsEnvironment(), cwd: CHILD_CWD });
         child.on("error", () => resolve(false));
         child.on("close", (code) => resolve(code === 0));
-    })));
+    });
+}
+export function permissionFlag() {
+    return (probe !== null && probe !== void 0 ? probe : (probe = (async () => {
+        for (const flag of PERMISSION_FLAGS)
+            if (await accepts(flag))
+                return flag;
+        return null;
+    })()));
+}
+export function supportsPermissionModel() {
+    return permissionFlag().then((flag) => flag !== null);
 }
 let probe;
 // Defense in depth for the trusted Node host. Guest code only runs in QuickJS.
 // Verify additionally needs temporary writes to seed and clean up fixtures.
-const PERMISSION_BASE = ["--permission", "--allow-fs-read=*", "--disable-warning=SecurityWarning"];
+// The experimental name would otherwise announce itself on the loader's
+// stderr, which carries the doctor's diagnostics.
+const PERMISSION_OPTIONS = ["--allow-fs-read=*", "--disable-warning=SecurityWarning", "--disable-warning=ExperimentalWarning"];
 // Exported so the loader tests can spawn children in exactly the
 // configuration production creates — no fictional flag sets.
 export async function permissionArgs(allowTmpWrites) {
     try {
-        if (!(await supportsPermissionModel()))
+        const flag = await permissionFlag();
+        if (flag === null)
             return [];
-        return allowTmpWrites ? [...PERMISSION_BASE, `--allow-fs-write=${os.tmpdir()}`] : [...PERMISSION_BASE];
+        return allowTmpWrites ? [flag, ...PERMISSION_OPTIONS, `--allow-fs-write=${os.tmpdir()}`] : [flag, ...PERMISSION_OPTIONS];
     }
     catch {
         return [];
