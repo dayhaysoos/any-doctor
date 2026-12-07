@@ -102,7 +102,11 @@ export function inventory(root, exts = DEFAULT_EXTS, config = readAnalysisConfig
                     entry.name.startsWith(".") ||
                     config.exclude.some((p) => matchesPath(rel, p)))
                     continue;
-                if (entry.isSymbolicLink()) {
+                // A Windows directory junction is a link out of the tree like any
+                // symlink, but the directory listing of Node 20 reports it as a plain
+                // directory. lstat reports it as a link on every supported runtime, so
+                // a directory is confirmed with it before the walk descends.
+                if (entry.isSymbolicLink() || entry.isDirectory() && fs.lstatSync(abs).isSymbolicLink()) {
                     reservePath(rel);
                     exclusions.add(rel + " (symlink)");
                     continue;
