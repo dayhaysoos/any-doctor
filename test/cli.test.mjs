@@ -446,9 +446,26 @@ test("demo repo: healthy doctors verify fixture-green, gate props are skipped an
     const out = logs.mock.calls.concat(errs.mock.calls).flatMap(c => c.arguments.map(String)).join("\n").replace(/\x1b\[[0-9;]*m/g, "");
     assert.equal(code, 1, "the two malicious doctors fail the command");
     assert.match(out, /2 doctors could be malicious — skipped: bad, evil/);
-    assert.match(out, /todo-doctor/);
-    assert.match(out, /console-log-doctor/);
-    assert.doesNotMatch(out, /✖/, "every healthy fixture passes");
+    // Each demo doctor's own section must show its fixtures passing. A doctor
+    // that crashes on load prints no ✖, so the absence of ✖ proves nothing.
+    const lines = out.split("\n");
+    const section = (id) => {
+      const start = lines.indexOf(id);
+      assert.notEqual(start, -1, id + " has a section");
+      const length = lines.slice(start + 1).findIndex(line => !line.startsWith("  "));
+      return lines.slice(start, length === -1 ? undefined : start + 1 + length).join("\n");
+    };
+    const consoleLog = section("console-log-doctor");
+    assert.match(consoleLog, /✔ reports a console\.log left in code/);
+    assert.match(consoleLog, /✔ reports each console\.log in a file at its own line/);
+    assert.match(consoleLog, /✔ a leveled logger is not flagged/);
+    assert.match(consoleLog, /✔ another console method is not flagged/);
+    const todo = section("todo-doctor");
+    assert.match(todo, /✔ reports a TODO comment/);
+    assert.match(todo, /✔ reports each TODO in a file at its own line/);
+    assert.match(todo, /✔ clean code is not flagged/);
+    assert.match(todo, /✔ an identifier named todo and a FIXME comment are not flagged/);
+    assert.doesNotMatch(out, /✖|crashed/, "no doctor fails a fixture or crashes");
   } finally {
     process.chdir(cwd);
   }

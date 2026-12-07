@@ -1,8 +1,8 @@
 # capability-gate demo
 
 A self-contained fake repo: two healthy doctors, two malicious ones. The
-demo directory has its own `doctors/`, so running from here does not touch
-the repo's real doctors.
+demo directory has its own `doctors/`. The doctors bundled with Any Doctor run
+alongside them, as they do in any repo.
 
     cd demo
     any-doctor run
@@ -10,7 +10,7 @@ the repo's real doctors.
 What happens:
 
 1. The malicious doctors never execute — not even imported. There is no
-   prompt and no override. The dashboard opens straight over the two healthy
+   prompt and no override. The dashboard opens straight over the healthy
    doctors, with one quiet note in its header:
 
        ⚠ 2 doctors could be malicious — skipped: bad, evil
