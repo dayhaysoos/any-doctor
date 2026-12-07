@@ -362,8 +362,8 @@ versions outside that matrix.
 | macOS, Node 20.19.0 | 1,191 | 1 |
 | Linux, Node 22.13.0, 24, 26 | 1,190 | 2 |
 | Linux, Node 20.19.0 | 1,189 | 3 |
-| Windows, Node 22.13.0, 24, 26 | 1,184 | 8 |
-| Windows, Node 20.19.0 | 1,183 | 9 |
+| Windows, Node 22.13.0, 24, 26 | 1,188 | 4 |
+| Windows, Node 20.19.0 | 1,187 | 5 |
 
 Skipped, and therefore not validated there:
 
@@ -375,10 +375,11 @@ Skipped, and therefore not validated there:
 - On Windows, the supervisor deadline test (it suspends the worker with a
   signal Windows does not have) and the unreadable decisions file test (`chmod`
   cannot remove read permission there).
-- On Windows, the four tests that run the real ast-grep binary directly were
-  skipped in that run because their gate looked only at `PATH`. The gate now
-  uses the engine's own lookup. Structural search itself ran on Windows
-  through the bundled doctors' certification tests.
+
+The four tests that run the real ast-grep binary directly were skipped on
+Windows in the first green run, because their gate looked only at `PATH`. The
+gate now uses the engine's own lookup and they pass there, including the one
+that checks match files are root-relative with forward slashes.
 
 The supported Node range is now `^20.19.0 || ^22.13.0 || >=24`, the
 intersection of the runtime dependencies' declared ranges, and the CLI refuses
