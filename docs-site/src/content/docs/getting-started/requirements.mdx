@@ -19,6 +19,11 @@ The analysis engine ships with the package. We use ast-grep to
 determine the shapes of written code and oxc parser for getting more
 details. The reports come back in JSON.
 
+On Alpine and other musl-based Linux systems the ast-grep package has
+no prebuilt binary. `any-doctor` still installs there, and doctors that
+use structural search need `ast-grep` on your `PATH` (`apk add ast-grep`
+on Alpine). Without it those doctors stop and say why.
+
 ## No Network
 
 The doctor runtime has no network access. They only can read your

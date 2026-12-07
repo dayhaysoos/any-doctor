@@ -151,6 +151,32 @@ try {
   assert.match(escapeOutput, /process.*not defined/);
   assert.equal(fs.existsSync(marker), false, "the doctor did not write outside the sandbox");
 
+  // The search engine and the analysis parser are optional dependencies, so
+  // an install can succeed without them (a platform with no prebuilt binary,
+  // or --omit=optional). A doctor that searches must then stop with the
+  // reason. It must not report a clean scan.
+  const bare = path.join(work, "bare");
+  fs.mkdirSync(path.join(bare, "src"), { recursive: true });
+  fs.mkdirSync(path.join(bare, "doctors"));
+  fs.writeFileSync(path.join(bare, "package.json"), JSON.stringify({ name: "bare", version: "0.0.0", private: true }) + "\n");
+  fs.writeFileSync(path.join(bare, "src", "app.ts"), "debugger;\n");
+  fs.writeFileSync(path.join(bare, "doctors", "search-probe.mjs"), probe);
+  const stripped = run("npm", ["install", "--no-audit", "--no-fund", "--omit=optional", quote(tarball)], { cwd: bare });
+  assert.equal(stripped.status, 0, stripped.stdout + stripped.stderr);
+  assert.equal(fs.existsSync(path.join(bare, "node_modules", "@ast-grep")), false, "the engine package was left out");
+  const emptyPath = path.join(work, "empty-path");
+  fs.mkdirSync(emptyPath);
+  const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => name.toUpperCase() !== "PATH"));
+  const engineless = spawnSync(process.execPath, [path.join(bare, "node_modules", "any-doctor", "bin", "cli.js"), "run", "doctors/search-probe.mjs", "--format", "json"],
+    { cwd: bare, encoding: "utf8", timeout: 120_000, env: { ...env, PATH: emptyPath } });
+  const enginelessOutput = plain(engineless.stdout + engineless.stderr);
+  assert.notEqual(engineless.status, 0, enginelessOutput);
+  assert.match(enginelessOutput, /ctx\.search needs the ast-grep engine/);
+  const partial = JSON.parse(engineless.stdout);
+  assert.deepEqual(partial.crashed.map(entry => entry.id), ["search-probe"], "the doctor is reported as stopped");
+  assert.equal(partial.score.partialScan, true, "the scan is marked partial, not clean");
+  assert.equal(partial.score.score, null);
+
   console.log(`packed install ok: ${path.basename(tarball)} on ${process.platform} ${process.arch}, Node ${process.versions.node}`);
 } finally {
   fs.rmSync(work, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });

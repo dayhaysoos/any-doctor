@@ -40,8 +40,9 @@ jobs:
       # Installs the packed tarball into an empty project and scans with it.
       - run: npm run test:package
 
-  # Alpine uses musl instead of glibc, so the native ast-grep binary and the
-  # analysis parser binding are different files there.
+  # Alpine uses musl instead of glibc. The npm package of ast-grep has no musl
+  # build, so the install leaves it out and the engine uses the one on PATH.
+  # The analysis parser binding is a different file there too.
   musl:
     name: alpine (musl) / Node ${{ matrix.node }}
     runs-on: ubuntu-latest
@@ -52,7 +53,8 @@ jobs:
       matrix:
         node: ["22", "24"]
     steps:
-      - run: apk add --no-cache git
+      - run: apk add --no-cache git ast-grep
+      - run: ast-grep --version
       - uses: actions/checkout@v5
       - run: npm ci
       - run: npm test
