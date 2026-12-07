@@ -40,9 +40,11 @@ jobs:
       # Installs the packed tarball into an empty project and scans with it.
       - run: npm run test:package
 
-  # Alpine uses musl instead of glibc. The npm package of ast-grep has no musl
-  # build, so the install leaves it out and the engine uses the one on PATH.
-  # The analysis parser binding is a different file there too.
+  # Alpine uses musl instead of glibc. ast-grep publishes no musl binary and
+  # Alpine's own package is too old, so structural search does not work there
+  # and most of the test suite cannot run. This job checks what is claimed for
+  # musl: the package installs, doctors that analyze work, the sandbox holds,
+  # and a doctor that searches stops with the reason.
   musl:
     name: alpine (musl) / Node ${{ matrix.node }}
     runs-on: ubuntu-latest
@@ -53,9 +55,11 @@ jobs:
       matrix:
         node: ["22", "24"]
     steps:
-      - run: apk add --no-cache git ast-grep
-      - run: ast-grep --version
       - uses: actions/checkout@v5
       - run: npm ci
-      - run: npm test
+      - run: npm run build
+      - run: npm run test:package
+      # Alpine's own ast-grep is older than any-doctor needs. With it
+      # installed, a doctor that searches must say the engine is too old.
+      - run: apk add --no-cache ast-grep && ast-grep --version
       - run: npm run test:package

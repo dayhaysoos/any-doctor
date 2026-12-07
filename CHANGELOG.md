@@ -61,6 +61,15 @@ Details and limits: [docs/quickjs-prototype.md](docs/quickjs-prototype.md).
   after a scan, because a helper process was still using it.
 - A doctor could be stopped with "pipelined host request" although it had done
   nothing wrong. It was seen once, on Windows, under load.
+- The package could not be installed on Alpine and other musl-based Linux
+  systems, because the search engine has no binary for them. It now installs
+  there. Doctors that only analyze code work; a doctor that searches stops
+  and says it needs ast-grep 0.45 or newer installed system-wide.
+- On Linux, when the bundled search engine was missing, any-doctor ran an
+  unrelated system program that is also named `sg` and reported its error.
+- The Convex doctor took time proportional to the square of the number of
+  calls in a file. A file with 3,000 calls took 13 seconds and now takes one.
+- The two example doctors under `demo/` did not pass `verify`.
 
 ### Changed
 
@@ -71,6 +80,10 @@ Details and limits: [docs/quickjs-prototype.md](docs/quickjs-prototype.md).
   `require(`, `process.getBuiltinModule`, and import declarations split across
   lines. It remains a first check for obvious mistakes; the sandbox is what
   stops a doctor that gets past it.
+- That check no longer refuses a doctor for quoting code. An import statement
+  or `require("child_process")` inside a string, a comment or a regex is
+  text, unless the doctor also mentions `eval`, `Function` or `constructor`.
+  A doctor may also declare its own function named `exec`, `spawn` or `fork`.
 - Doctors run two at a time by default.
 - `ctx.search` accepts only `"TypeScript"` and `"JavaScript"`.
 - `ctx.files.list` accepts only source extensions (`.ts`, `.tsx`, `.js`,

@@ -100,23 +100,20 @@ export function resolveAstGrepBinary() {
 // pattern (matching near-every node of a monorepo) fails loudly here
 // instead of buffering without end.
 const MAX_BUFFER_BYTES = DOCTOR_LIMITS.responseBytes;
-// ast-grep renamed its binary; old installs only have `sg`. Try the new
-// name first (no deprecation warning on stderr), fall back once. The
-// spawn options are one const so the fallback cannot drift from the
-// first try.
 const SPAWN_OPTS = { encoding: "utf8", timeout: HOST_LIMITS.operationMs, maxBuffer: MAX_BUFFER_BYTES };
 function invoke(args, root) {
     const bundled = resolveAstGrepBinary();
     if (bundled !== null) {
         return spawnSync(bundled, [...args, root], SPAWN_OPTS);
     }
-    // No bundled binary (unsupported platform or stripped install): the
-    // user's own ast-grep, then its old name.
-    let r = spawnSync("ast-grep", [...args, root], SPAWN_OPTS);
-    if (r.error && r.error.code === "ENOENT") {
-        r = spawnSync("sg", [...args, root], SPAWN_OPTS);
-    }
-    return r;
+    // No bundled binary (a platform without a prebuilt one, or an install
+    // without optional dependencies): an ast-grep installed system-wide. This
+    // process runs with a scrubbed environment that carries no PATH, so the
+    // name is looked up in the operating system's default program directories
+    // only. A directory the scanned repository can write to is never searched.
+    // ast-grep's old name `sg` is not tried: every version new enough has the
+    // new name, and on Linux `sg` is an unrelated system program.
+    return spawnSync("ast-grep", [...args, root], SPAWN_OPTS);
 }
 function missingEngine(r) {
     return Boolean(r.error && r.error.code === "ENOENT");
@@ -131,11 +128,13 @@ export function isBufferOverflow(r) {
     const code = (_a = r.error) === null || _a === void 0 ? void 0 : _a.code;
     return code === "ENOBUFS" || code === "ERR_CHILD_PROCESS_STDIO_MAXBUFFER";
 }
-// Rule queries need `scan --inline-rules`, which older ast-greps lack.
-// A clap complaint about the flag or the subcommand is an age problem,
-// not a rule problem — say so instead of forwarding CLI noise.
+// Every query passes `--config`, and rule queries pass `scan
+// --inline-rules`; older ast-greps lack them. A clap complaint about the flag
+// or the subcommand is an age problem, not a query problem — say so instead
+// of forwarding CLI noise. Only a system-wide ast-grep can be too old: the
+// bundled one is the version this module was written against.
 function tooOld(stderr) {
-    return /--inline-rules|unrecognized subcommand|unexpected argument/.test(stderr);
+    return /--inline-rules|--config|unrecognized subcommand|unexpected argument/.test(stderr);
 }
 // ast-grep discovers sgconfig.yml from the working directory upward, and that
 // file can name a native library to load as a custom language. An explicit
@@ -168,7 +167,7 @@ export function runEngine(query, language, root) {
     if (missingEngine(r)) {
         return {
             ok: false,
-            error: "ctx.search needs the ast-grep engine: it ships with any-doctor (@ast-grep/cli installs the binary for your platform automatically). It was not found in this install and is not on PATH — reinstall any-doctor, or install ast-grep separately and put it on PATH.",
+            error: "ctx.search needs the ast-grep engine: it ships with any-doctor as the optional package @ast-grep/cli, which has a binary for macOS, Windows and glibc Linux. It is missing from this install, and no ast-grep was found in the system's program directories — reinstall any-doctor with optional dependencies, or on a platform without a prebuilt binary install ast-grep 0.45 or newer system-wide.",
         };
     }
     if (isBufferOverflow(r)) {
@@ -178,8 +177,8 @@ export function runEngine(query, language, root) {
         };
     }
     if (r.status !== 0 && !String(r.stdout).trim()) {
-        if (query.op !== "pattern" && tooOld(String(r.stderr))) {
-            return { ok: false, error: "ctx.search.rule requires a newer ast-grep (no scan --inline-rules support) — upgrade: brew upgrade ast-grep" };
+        if (resolveAstGrepBinary() === null && tooOld(String(r.stderr))) {
+            return { ok: false, error: "ctx.search needs ast-grep 0.45 or newer: the system-wide ast-grep used in place of the bundled one does not accept the options any-doctor passes — upgrade it" };
         }
         return { ok: false, error: "ctx.search failed: " + (r.stderr || "ast-grep exited " + r.status) };
     }

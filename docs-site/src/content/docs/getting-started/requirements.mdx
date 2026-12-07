@@ -20,9 +20,11 @@ determine the shapes of written code and oxc parser for getting more
 details. The reports come back in JSON.
 
 On Alpine and other musl-based Linux systems the ast-grep package has
-no prebuilt binary. `any-doctor` still installs there, and doctors that
-use structural search need `ast-grep` on your `PATH` (`apk add ast-grep`
-on Alpine). Without it those doctors stop and say why.
+no prebuilt binary. `any-doctor` still installs there and doctors that
+only analyze code work. Doctors that use structural search need ast-grep
+0.45 or newer installed system-wide (in `/usr/bin` or `/usr/local/bin`),
+and Alpine's own package was older than that when we tested. Without a
+new enough ast-grep those doctors stop and say why.
 
 ## No Network
 

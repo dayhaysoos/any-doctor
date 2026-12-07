@@ -108,6 +108,23 @@ try {
   const installed = run("npm", ["install", "--no-audit", "--no-fund", quote(tarball)], { cwd: project });
   assert.equal(installed.status, 0, installed.stdout + installed.stderr);
 
+  // ast-grep publishes no binary for musl Linux. Its package is optional, so
+  // the install must still succeed there, without the engine. Anywhere else a
+  // missing engine is a failure of this check.
+  const musl = process.platform === "linux" && process.report.getReport().header.glibcVersionRuntime === undefined;
+  const bundled = fs.existsSync(path.join(project, "node_modules", "@ast-grep", "cli"));
+  assert.equal(bundled, !musl, bundled ? "musl Linux unexpectedly has a bundled engine: extend this check" : "the bundled search engine is missing on a platform that has one");
+  // Without the bundled engine any-doctor looks for a system-wide ast-grep,
+  // from a process that has no PATH. The same lookup, to know what to expect.
+  const systemWide = (() => {
+    const found = spawnSync("ast-grep", ["--version"], { encoding: "utf8", env: windows ? { SystemRoot: process.env.SystemRoot } : {} });
+    const version = /(\d+)\.(\d+)\.\d+/.exec(found.stdout ?? "");
+    if (found.error || version === null) return "none";
+    return Number(version[1]) > 0 || Number(version[2]) >= 45 ? "current" : "old";
+  })();
+  const engine = bundled || systemWide === "current";
+  const stopped = systemWide === "old" ? /ctx\.search needs ast-grep 0\.45 or newer/ : /ctx\.search needs the ast-grep engine/;
+
   const command = path.join(project, "node_modules", ".bin", windows ? "any-doctor.cmd" : "any-doctor");
   assert.ok(fs.existsSync(command), "the install created the any-doctor command");
   const anyDoctor = (args) => run(quote(command), args, { cwd: project });
@@ -128,20 +145,37 @@ try {
 
   const verified = anyDoctor(["verify", "doctors/search-probe.mjs"]);
   const verifyOutput = plain(verified.stdout + verified.stderr);
-  assert.equal(verified.status, 0, verifyOutput);
-  assert.match(verifyOutput, /✔ reports each debugger statement at its own line/);
-  assert.match(verifyOutput, /✔ the word in a string or a comment is not flagged/);
+  if (engine) {
+    assert.equal(verified.status, 0, verifyOutput);
+    assert.match(verifyOutput, /✔ reports each debugger statement at its own line/);
+    assert.match(verifyOutput, /✔ the word in a string or a comment is not flagged/);
+  } else {
+    assert.notEqual(verified.status, 0, verifyOutput);
+    assert.match(verifyOutput, stopped);
+    assert.doesNotMatch(verifyOutput, /✔ reports each debugger statement/);
+  }
 
   const scanned = anyDoctor(["run", "--all", "--format", "json"]);
-  assert.equal(scanned.status, 0, scanned.stdout + scanned.stderr);
   const report = JSON.parse(scanned.stdout);
   assert.equal(report.analysisAvailable, true, "the analysis provider loaded from the installed package");
   const found = report.groups.flatMap(group => group.checks.flatMap(check =>
     check.findings.map(finding => `${group.doctor}/${check.rule} ${finding.file}:${finding.line}`)));
-  assert.deepEqual(found.sort(), [
-    "async/unawaited-async-map src/app.ts:2",
-    "search-probe/debugger-statement src/app.ts:3",
-  ]);
+  if (engine) {
+    assert.equal(scanned.status, 0, scanned.stdout + scanned.stderr);
+    assert.deepEqual(found.sort(), [
+      "async/unawaited-async-map src/app.ts:2",
+      "search-probe/debugger-statement src/app.ts:3",
+    ]);
+    assert.deepEqual(report.crashed, []);
+  } else {
+    // Without the engine the doctors that analyze still report, and each
+    // doctor that searches is named as stopped, with the reason.
+    assert.notEqual(scanned.status, 0, scanned.stdout + scanned.stderr);
+    assert.deepEqual(found, ["async/unawaited-async-map src/app.ts:2"]);
+    assert.ok(report.crashed.some(entry => entry.id === "search-probe"), JSON.stringify(report.crashed));
+    for (const entry of report.crashed) assert.match(entry.detail, stopped, entry.id);
+    assert.equal(report.score.partialScan, true);
+  }
 
   const marker = path.join(work, "escaped.txt");
   fs.writeFileSync(path.join(project, "doctors", "escape.mjs"), escape(marker));
@@ -170,14 +204,18 @@ try {
   const engineless = spawnSync(process.execPath, [path.join(bare, "node_modules", "any-doctor", "bin", "cli.js"), "run", "doctors/search-probe.mjs", "--format", "json"],
     { cwd: bare, encoding: "utf8", timeout: 120_000, env: { ...env, PATH: emptyPath } });
   const enginelessOutput = plain(engineless.stdout + engineless.stderr);
-  assert.notEqual(engineless.status, 0, enginelessOutput);
-  assert.match(enginelessOutput, /ctx\.search needs the ast-grep engine/);
-  const partial = JSON.parse(engineless.stdout);
-  assert.deepEqual(partial.crashed.map(entry => entry.id), ["search-probe"], "the doctor is reported as stopped");
-  assert.equal(partial.score.partialScan, true, "the scan is marked partial, not clean");
-  assert.equal(partial.score.score, null);
+  if (systemWide === "current") {
+    console.log("a current system-wide ast-grep is installed, so the missing-engine case cannot be shown on this machine");
+  } else {
+    assert.notEqual(engineless.status, 0, enginelessOutput);
+    assert.match(enginelessOutput, stopped);
+    const partial = JSON.parse(engineless.stdout);
+    assert.deepEqual(partial.crashed.map(entry => entry.id), ["search-probe"], "the doctor is reported as stopped");
+    assert.equal(partial.score.partialScan, true, "the scan is marked partial, not clean");
+    assert.equal(partial.score.score, null);
+  }
 
-  console.log(`packed install ok: ${path.basename(tarball)} on ${process.platform} ${process.arch}, Node ${process.versions.node}`);
+  console.log(`packed install ok: ${path.basename(tarball)} on ${process.platform} ${process.arch}${bundled ? "" : ` (no bundled search engine; system-wide ast-grep: ${systemWide})`}, Node ${process.versions.node}`);
 } finally {
   fs.rmSync(work, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
 }
