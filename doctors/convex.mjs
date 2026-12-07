@@ -360,7 +360,17 @@ function model(facts,ctx,file) {
   function registration(t){return registrationOrigin(resolveTarget(t));}
   // Candidate provenance survives unsupported selection/reassignment. A local
   // ordinary function with no imported registration origin is still outside scope.
-  function possibleTargets(t,seen=new Set(),visited=new Set()) {
+  // A chain that reassigns one binding repeats the same target at every call,
+  // and each lookup walks every write to that binding. The answer depends only
+  // on the target and the immutable facts, so it is computed once per target.
+  const possibleByTarget=new Map();
+  function possibleTargets(t){
+    if(!t)return [];
+    const key=JSON.stringify(t);let result=possibleByTarget.get(key);
+    if(!result){result=possibleTargetsFrom(t);possibleByTarget.set(key,result);}
+    return result;
+  }
+  function possibleTargetsFrom(t,seen=new Set(),visited=new Set()) {
     if(!t || seen.has(t.binding))return [];
     if(t.source||t.binding===null)return [t];
     const key=JSON.stringify(['binding',t.binding,t.members]);
@@ -377,10 +387,11 @@ function model(facts,ctx,file) {
     const v=values.get(id);if(!v)return [];
     if(v.kind==='alias')return possibleValueTargets(v.value,seen,visited,suffix);
     if(v.kind==='choice')return v.alternatives.flatMap(id=>possibleValueTargets(id,seen,visited,suffix));
-    if(v.kind==='reference')return possibleTargets({...v.target,members:[...v.target.members,...suffix]},seen,visited);
+    if(v.kind==='reference')return possibleTargetsFrom({...v.target,members:[...v.target.members,...suffix]},seen,visited);
     return [];
   }
   const registrations=[], handlers=new Map();
+  let invocations=null;
   for(const call of facts.calls){
     const known=registration(call.target),possible=known?[known]:possibleTargets(call.target).map(registrationOrigin).filter(Boolean);
     if(!possible.length)continue;
@@ -391,7 +402,24 @@ function model(facts,ctx,file) {
     if(handler?.kind==='function'){
       const old=handlers.get(handler.value);
       handlers.set(handler.value,old?{...entry,kinds:[...new Set([...old.kinds,...entry.kinds])],uncertain:old.kind!==entry.kind||old.uncertain&&entry.uncertain}:entry);
+      invocations=null;
     }
+  }
+  // The calls that invoke each local function, found in one pass over the
+  // calls instead of one pass per parameter. Resolving a value consults the
+  // registered handlers, so the index is discarded when a handler is added.
+  function invocationsOf(functionStart){
+    if(!invocations){
+      invocations=new Map();
+      for(const call of facts.calls){
+        const t=resolveTarget(call.target),local=t && bindings.get(t.binding);
+        const fn=local?.initializer!==undefined?resolveValue(local.initializer):null;
+        if(fn?.kind!=='function')continue;
+        const known=invocations.get(fn.value);
+        if(known)known.push(call);else invocations.set(fn.value,[call]);
+      }
+    }
+    return invocations.get(functionStart)??[];
   }
   function context(t,seen=new Set(),uncertain=false){
     t=resolveTarget(t)??(uncertain?t:null);if(!t || t.binding===null)return null;
@@ -408,11 +436,7 @@ function model(facts,ctx,file) {
     if(declared.length && declared.every(d=>d && d.members.join('.')===declared[0].members.join('.')))
       return {...declared[0],kinds:[...new Set(declared.map(d=>d.kind))],kind:declared.every(d=>d.kind===declared[0].kind)?declared[0].kind:'mixed'};
     if(b.parameter){
-      const incoming=facts.calls.filter(call=>{
-        const t=resolveTarget(call.target),local=t && bindings.get(t.binding);
-        const fn=local?.initializer!==undefined?resolveValue(local.initializer):null;
-        return fn?.kind==='function' && fn.value===b.parameter.functionStart;
-      });
+      const incoming=invocationsOf(b.parameter.functionStart);
       const origins=incoming.map(call=>{
         const arg=call.arguments[b.parameter.index],v=arg && resolveValue(arg.start);
         return v?.kind==='reference'?context(v.target,seen):null;
